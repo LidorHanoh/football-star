@@ -123,6 +123,50 @@ describe("v7: offers, manager talk, call-ups", () => {
     expect(askedToLeave(after)).toBe(!!worst.leave);
     // Only one reaction per season.
     expect(reactInOffice(after, topic.reactions[0].id)).toBe(after);
+    expect(topic.reactions.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it("the agent in the office: welcome at a money talk, a tip that's better from a better agent", async () => {
+    const { officeTopic, officeTip, officeReactions, reactInOffice, AGENT_DEAL, AGENT_UNWANTED_TRUST } = await import("./office");
+    let rightWeak = 0;
+    let rightTop = 0;
+    let money = 0;
+    let football = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const s = pro(seed);
+      const ended = { ...s, season: playHalf(playHalf(s, world).save, world).save.season! };
+      const weak = { ...ended, agent: { id: `w${seed}`, name: "W", face: 1, quality: 1, commission: 4 } };
+      const top = { ...ended, agent: { id: `t${seed}`, name: "T", face: 2, quality: 5, commission: 14 } };
+      if (officeTip(weak, true)!.right) rightWeak++;
+      if (officeTip(top, true)!.right) rightTop++;
+      expect(officeTip(top, false)).toBeNull();
+      const topic = officeTopic(top);
+      const first = topic.reactions[0];
+      const alone = reactInOffice(top, first.id, false);
+      const withAgent = reactInOffice(top, first.id, true);
+      if (topic.money) {
+        money++;
+        expect(officeReactions(top, true).some((r) => r.id === AGENT_DEAL)).toBe(true);
+        expect(withAgent.bars.trust).toBe(alone.bars.trust);
+      } else {
+        football++;
+        expect(officeReactions(top, true).some((r) => r.id === AGENT_DEAL)).toBe(false);
+        expect(withAgent.bars.trust - alone.bars.trust).toBe(Math.max(AGENT_UNWANTED_TRUST, -alone.bars.trust));
+      }
+    }
+    expect(rightTop).toBeGreaterThan(rightWeak);
+    expect(money + football).toBe(60);
+  });
+
+  it("money is harder: tax and staff wages come off every half's pay", async () => {
+    const { halfPay, staffCost, staffTips } = await import("./shop");
+    const s = pro(2);
+    expect(halfPay(s, 1000)).toBe(13000);
+    const rich = { ...s, items: ["skillsCoach", "analyst", "physio"] };
+    expect(staffCost(rich)).toBeGreaterThan(0);
+    expect(halfPay(rich, 1000)).toBe(13000 - staffCost(rich));
+    expect(staffTips(s)).toEqual([]);
+    expect(staffTips(rich).map((x) => x.who)).toEqual(["skillsCoach", "analyst", "physio"]);
   });
 
   it("younger youth players get called up a bit earlier", async () => {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { canNegotiate, negotiate, negotiationChance, signingBonus } from "./negotiation";
 import { askForMore, createCareer, readPotential, signOffer, startOffers, newSeason } from "./career";
 import { playHalf, roundRobin } from "./season";
 import { reactInOffice, officeTopic } from "./office";
@@ -59,8 +60,10 @@ describe("player career", () => {
     for (const o of save.offers) expect(o.wage).toBeGreaterThan(0);
   });
 
-  it("ask for more is roughly 50/50: win raises the wage, loss lowers trust", () => {
+  it("negotiating: a yes raises the wage; a no lowers wage and trust (maybe the role); a second no can lose the offer", () => {
     let wins = 0;
+    let withdrawn = 0;
+    let bigWins = 0;
     for (let seed = 1; seed <= 400; seed++) {
       const save = startOffers(createCareer({ name: "A", nationality: "Israel", position: "ST", foot: "right" }, seed), world, "isr");
       const before = save.offers[0];
@@ -70,12 +73,34 @@ describe("player career", () => {
         expect(offer.wage).toBeGreaterThan(before.wage);
         expect(offer.trust).toBe(before.trust);
       } else {
-        expect(offer.wage).toBe(before.wage);
+        expect(offer.wage).toBeLessThan(before.wage);
         expect(offer.trust).toBeLessThan(before.trust);
+        // Try again: it can be withdrawn, never a third time.
+        const again = negotiate({ ...save, offers: save.offers.map((o) => (o.id === before.id ? offer : o)) }, before.id, "medium", false);
+        if (again.result!.withdrawn) {
+          withdrawn++;
+          expect(again.save.offers.some((o) => o.id === before.id)).toBe(false);
+        } else expect(canNegotiate(again.result!.after!)).toBe(false);
       }
+      if (negotiate(save, before.id, "big", false).result!.won) bigWins++;
     }
-    expect(wins).toBeGreaterThan(125); // no agent: 40%
-    expect(wins).toBeLessThan(240);
+    expect(wins).toBeGreaterThan(150); // medium, no agent: ~46%
+    expect(wins).toBeLessThan(230);
+    expect(bigWins).toBeLessThan(wins); // asking for a lot works less often
+    expect(withdrawn).toBeGreaterThan(20);
+  });
+
+  it("a good agent is worth it: better odds, a signing bonus, smarter tips", () => {
+    const save = startOffers(createCareer({ name: "A", nationality: "Israel", position: "ST", foot: "right" }, 3), world, "isr");
+    const offer = save.offers[0];
+    const weak = { id: "w", name: "W", face: 1, quality: 1, commission: 4 };
+    const top = { id: "t", name: "T", face: 2, quality: 5, commission: 14 };
+    expect(negotiationChance(top, offer, "medium", true)).toBeGreaterThan(negotiationChance(weak, offer, "medium", true));
+    expect(negotiationChance(top, offer, "medium", true)).toBeGreaterThan(negotiationChance(null, offer, "medium", false));
+    expect(signingBonus(offer, top)).toBeGreaterThan(signingBonus(offer, weak));
+    expect(signingBonus(offer, null)).toBe(0);
+    const signed = signOffer({ ...save, agent: top }, offer.id, world);
+    expect(signed.wallet!.balance).toBe((save.wallet?.balance ?? 0) + signingBonus(offer, top));
   });
 
   it("full careers with season-end talks and transfers", () => {

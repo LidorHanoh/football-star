@@ -7,6 +7,7 @@ import { hash, type Kit, personName } from "@/lib/engine/people";
 import { optionBars, type Reactor, resolveAttr, scaledBars, type Situation, type SituationOption, trialTarget } from "@/lib/engine/situations";
 import type { CareerSave, EuroComp, WorldClub } from "@/lib/engine/types";
 import { cn } from "@/lib/utils";
+import { type Effect, EffectChip } from "./effect-chip";
 import { Crest } from "./crest";
 import type { CareerDict } from "./helpers";
 import type { SquadPlayer } from "./use-squad";
@@ -174,12 +175,12 @@ export function SituationTakeover({ save, situation, t, cast, won, half, onChoos
     return () => clearTimeout(timer);
   }, [picked, spinning]);
 
-  // Before you choose you only see which way things go; after, the real (bigger, a bit random) numbers.
+  // Arrows show how much things move: before you choose, roughly; after, what really happened.
   const effects = (o: SituationOption, result = won, exact = false) => {
-    const out: { label: string; good: boolean }[] = [];
-    for (const [k, v] of Object.entries(o.attrs ?? {})) out.push({ label: `+${v} ${attrLabels[resolveAttr(save, k as never)]}`, good: v > 0 });
+    const out: Effect[] = [];
+    for (const [k, v] of Object.entries(o.attrs ?? {})) out.push({ label: attrLabels[resolveAttr(save, k as never)], value: v, kind: "attr", good: v > 0 });
     const bars = exact ? scaledBars(save, half, situation.id, o, result) : optionBars(o, result);
-    for (const [k, v] of Object.entries(bars)) out.push({ label: exact ? `${v > 0 ? "+" : ""}${v} ${t.bars[k as keyof typeof t.bars]}` : `${v > 0 ? "▲" : "▼"} ${t.bars[k as keyof typeof t.bars]}`, good: v > 0 });
+    for (const [k, v] of Object.entries(bars)) if (v) out.push({ label: t.bars[k as keyof typeof t.bars], value: v, good: v > 0 });
     if (o.risk) out.push({ label: st.risk, good: false });
     return out;
   };
@@ -225,11 +226,7 @@ export function SituationTakeover({ save, situation, t, cast, won, half, onChoos
                   {o.gamble ? (
                     <span className="rounded-md bg-amber-400/25 px-2 py-0.5 text-xs font-bold text-amber-100">🎲 {st.gamble.chip}</span>
                   ) : (
-                    effects(o).map((e) => (
-                      <span key={e.label} className={cn("rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums", e.good ? "bg-emerald-400/20 text-emerald-200" : "bg-rose-400/20 text-rose-200")}>
-                        {e.label}
-                      </span>
-                    ))
+                    effects(o).map((e) => <EffectChip key={e.label} e={e} dark />)
                   )}
                 </span>
               )}
@@ -268,9 +265,7 @@ export function SituationTakeover({ save, situation, t, cast, won, half, onChoos
             <>
               <div className="mt-4 flex flex-wrap justify-center gap-1.5">
                 {effects(picked, won, true).map((e, i) => (
-                  <span key={e.label} className={cn("animate-pop rounded-full px-3 py-1 text-sm font-bold tabular-nums", e.good ? "bg-emerald-400/25 text-emerald-100" : "bg-rose-400/25 text-rose-100")} style={{ animationDelay: `${i * 90}ms` }}>
-                    {e.label}
-                  </span>
+                  <EffectChip key={e.label} e={e} dark size="md" className="animate-pop" style={{ animationDelay: `${i * 90}ms` }} />
                 ))}
               </div>
               <Button size="lg" className="animate-rise mt-5 h-14 w-full bg-white text-base font-bold text-black hover:bg-white/90" onClick={() => onChoose(picked.id)} autoFocus>

@@ -1,6 +1,6 @@
 "use client";
 
-import { FastForwardIcon, PlayIcon, SkipForwardIcon } from "lucide-react";
+import { SkipForwardIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { Locale } from "@/i18n/config";
@@ -63,7 +63,6 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
   const [pos, setPos] = useState<{ i: number; step: Step; qi: number }>({ i: 0, step: "pre", qi: 0 });
   const { i, step, qi } = pos;
   const [clipIndex, setClipIndex] = useState(0);
-  const [fast, setFast] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const offset = before.season!.matches.length;
   const half = after.season!.halvesPlayed as 1 | 2;
@@ -183,7 +182,7 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
       }
       q.push(...compMoments(k));
       const fan = fanAfter.get(k);
-      if (fan && !fast) q.push({ kind: "fans", moment: fan });
+      if (fan) q.push({ kind: "fans", moment: fan });
     }
     return q;
   };
@@ -252,7 +251,7 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
       } else if (st === "post" && !queue(k, "post")[q]) {
         q = 0;
         const x = matches[k];
-        if (clipsOf(k).length && !fast) {
+        if (clipsOf(k).length) {
           setClipIndex(0);
           st = "clip";
         } else if (x.setPiece && !x.setPiece.result) st = "setpiece";
@@ -273,7 +272,7 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
   const next = () => (i + 1 < matches.length ? go(i + 1, "pre") : go(i, "end"));
 
   function afterClip() {
-    if (clipIndex + 1 < clips.length && !fast) setClipIndex(clipIndex + 1);
+    if (clipIndex + 1 < clips.length) setClipIndex(clipIndex + 1);
     else if (m!.setPiece && !m!.setPiece.result) go(i, "setpiece");
     else next();
   }
@@ -409,7 +408,7 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
             <div className="flex items-baseline justify-between text-xs font-semibold">
               <span>{fill(t.play.matchOf, { n: Math.min(i + 1, matches.length), total: matches.length })}</span>
               <span className="flex gap-2.5 tabular-nums">
-                <span key={`g${goals}`} className="animate-pop">
+                <span key={`g${goals}`} className={cn("animate-pop", goals > 0 && "rounded-full bg-amber-400 px-1.5 text-black")}>
                   ⚽ {goals}
                 </span>
                 <span key={`a${assists}`} className="animate-pop">
@@ -422,10 +421,6 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
               <div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${((i + (step === "score" || step === "pre" ? 0.5 : 1)) / matches.length) * 100}%` }} />
             </div>
           </div>
-          <Button size="sm" variant={fast ? "default" : "outline"} className="h-10 shrink-0 px-3" onClick={() => setFast(!fast)} aria-pressed={fast} aria-label={fast ? t.play.normal : t.play.faster}>
-            {fast ? <PlayIcon aria-hidden /> : <FastForwardIcon aria-hidden />}
-            <span className="hidden sm:inline">{fast ? t.play.normal : t.play.faster}</span>
-          </Button>
         </div>
         <Toasts items={toasts} />
       </div>
@@ -494,7 +489,7 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
             surname={surname}
             seed={hash(`${after.id}:${half}:${i}`)}
             goalMinutes={save.season!.highlights.filter((h) => h.half === half && h.round === m.round && h.opponentId === m.opponentId && h.kind === "goal").map((h) => h.minute)}
-            fast={fast}
+            isKeeper={before.player.position === "GK"}
             running={step === "score"}
             t={t}
             onDone={() => {
@@ -520,58 +515,104 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
 }
 
 /**
- * The match, live: the clock runs to 90', goals pop in at their minute
- * (yours with your name), then your rating. A few seconds; faster when sped up.
+ * The match, live: the clock runs to 90' at one steady pace. Goals go in at
+ * their minute; yours stop the clock — the whole card celebrates, with your
+ * name. A ticker under the score tells the story (your chances, saves, your
+ * assists), and a timeline marks every goal. Then the final whistle and your rating.
  */
-function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed, goalMinutes, fast, running, t, onDone }: { m: MatchResult; myClub: WorldClub; opp: WorldClub; myName: string; oppName: string; comp: string | null; stage: string | null; surname: string; seed: number; goalMinutes: number[]; fast: boolean; running: boolean; t: CareerDict; onDone: () => void }) {
+type LiveEvent = { min: number; kind: "goal" | "against" | "chanceMe" | "chance" | "oppChance" | "saveMe"; me?: boolean; assist?: boolean };
+const TICK_MS = 22;
+const HOLD_MS: Record<LiveEvent["kind"], number> = { goal: 700, against: 650, chanceMe: 350, chance: 0, oppChance: 0, saveMe: 350 };
+
+function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed, goalMinutes, isKeeper, running, t, onDone }: { m: MatchResult; myClub: WorldClub; opp: WorldClub; myName: string; oppName: string; comp: string | null; stage: string | null; surname: string; seed: number; goalMinutes: number[]; isKeeper: boolean; running: boolean; t: CareerDict; onDone: () => void }) {
   const [minute, setMinute] = useState(0);
   const [finished, setFinished] = useState(false);
-  // When the goals go in (seeded): yours at your highlight minutes, the rest spread out.
-  const timeline = useMemo(() => {
+  // When things happen (seeded): your goals at your highlight minutes, the rest spread out.
+  const events = useMemo(() => {
     const rng = new Rng(seed);
     const r = () => rng.next();
+    const on = m.minutes ? (m.started ? 1 : Math.max(1, 90 - m.minutes)) : 91;
+    const off = m.minutes && m.started ? Math.min(90, m.minutes) : 90;
+    const inPlay = () => on + Math.floor(r() * Math.max(1, off - on));
     const mine = [...goalMinutes].slice(0, m.goals);
-    while (mine.length < m.goals) mine.push(1 + Math.floor(r() * 89));
-    const ours = mine.map((min) => ({ min, us: true, me: true }));
-    while (ours.length < m.goalsFor) ours.push({ min: 1 + Math.floor(r() * 89), us: true, me: false });
-    const theirs = Array.from({ length: m.goalsAgainst }, () => ({ min: 1 + Math.floor(r() * 89), us: false, me: false }));
-    return [...ours, ...theirs].sort((a, b) => a.min - b.min);
-  }, [seed, goalMinutes, m.goals, m.goalsFor, m.goalsAgainst]);
+    while (mine.length < m.goals) mine.push(inPlay());
+    const out: LiveEvent[] = mine.map((min) => ({ min, kind: "goal", me: true }));
+    let assists = m.assists;
+    while (out.length < m.goalsFor) {
+      const assist = assists > 0;
+      if (assist) assists--;
+      out.push({ min: assist ? inPlay() : 1 + Math.floor(r() * 89), kind: "goal", assist });
+    }
+    for (let k = 0; k < m.goalsAgainst; k++) out.push({ min: 1 + Math.floor(r() * 89), kind: "against" });
+    // A bit of story: your near misses (or saves, in goal), a chance each way.
+    if (m.minutes) for (let k = 0; k < 1 + Math.floor(r() * 2); k++) out.push({ min: inPlay(), kind: isKeeper ? "saveMe" : "chanceMe" });
+    out.push({ min: 1 + Math.floor(r() * 89), kind: "chance" }, { min: 1 + Math.floor(r() * 89), kind: "oppChance" });
+    const taken = new Set<number>();
+    return out
+      .sort((a, b) => a.min - b.min)
+      .map((e) => {
+        let min = Math.min(90, Math.max(1, e.min));
+        while (taken.has(min) && min < 90) min++;
+        taken.add(min);
+        return { ...e, min };
+      });
+  }, [seed, goalMinutes, isKeeper, m.goals, m.goalsFor, m.goalsAgainst, m.assists, m.minutes, m.started]);
 
   useEffect(() => {
     if (!running) return;
     if (finished) {
-      const timer = setTimeout(onDone, fast ? 250 : 1100);
+      const timer = setTimeout(onDone, 1000);
       return () => clearTimeout(timer);
     }
-    const timer = setTimeout(
-      () => {
-        if (minute >= 90) setFinished(true);
-        else setMinute((x) => Math.min(90, x + (fast ? 3 : 1)));
-      },
-      fast ? 8 : 34,
-    );
+    // The clock stops for a moment when something happens — longest for your goal.
+    const now = events.find((e) => e.min === minute);
+    const hold = now ? (now.me ? 1600 : HOLD_MS[now.kind]) : 0;
+    const timer = setTimeout(() => {
+      if (minute >= 90) setFinished(true);
+      else setMinute((x) => x + 1);
+    }, TICK_MS + hold);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a clock: re-run on every tick
-  }, [minute, running, finished, fast]);
+  }, [minute, running, finished, events]);
 
-  const scored = timeline.filter((g) => g.min <= minute);
-  const gf = scored.filter((g) => g.us).length;
-  const ga = scored.length - gf;
-  const last = scored.at(-1);
-  const flash = last && minute - last.min < 6 ? last : null;
+  const happened = events.filter((e) => e.min <= minute);
+  const goals = happened.filter((e) => e.kind === "goal" || e.kind === "against");
+  const gf = goals.filter((g) => g.kind === "goal").length;
+  const ga = goals.length - gf;
+  const latest = happened.at(-1);
+  const fresh = latest && minute - latest.min < 8 ? latest : null;
+  const myGoalNow = !!fresh?.me && minute - fresh.min < 5 && !finished;
   const [hName, aName, hClub, aClub, hG, aG] = m.home ? [myName, oppName, myClub, opp, gf, ga] : [oppName, myName, opp, myClub, ga, gf];
   const res = m.goalsFor > m.goalsAgainst ? "w" : m.goalsFor === m.goalsAgainst ? "d" : "l";
+  const tk = t.play.ticker;
+  const line = (e: LiveEvent) =>
+    e.kind === "goal" ? (e.me ? fill(tk.goalMe, { name: surname }) : e.assist ? fill(tk.assist, { name: surname }) : tk.goal) : e.kind === "against" ? fill(tk.against, { club: oppName }) : e.kind === "chanceMe" ? fill(tk.chanceMe, { name: surname }) : e.kind === "saveMe" ? fill(tk.saveMe, { name: surname }) : e.kind === "chance" ? tk.chance : fill(tk.oppChance, { club: oppName });
 
   return (
     <div
       className={cn(
-        "animate-rise relative overflow-hidden rounded-3xl p-5 text-white shadow-xl",
+        "animate-rise relative overflow-hidden rounded-3xl p-5 text-white shadow-xl transition-shadow",
         m.comp === "cl" ? "bg-gradient-to-br from-blue-900 via-indigo-950 to-slate-950" : m.comp === "el" ? "bg-gradient-to-br from-orange-800 via-stone-900 to-stone-950" : m.comp === "cup" ? "bg-gradient-to-br from-amber-700 via-stone-900 to-stone-950" : "bg-gradient-to-br from-emerald-800 via-slate-900 to-slate-950",
+        myGoalNow && "shadow-[0_0_0_4px_rgba(251,191,36,0.9),0_0_60px_rgba(251,191,36,0.6)]",
       )}
     >
       {/* pitch stripes */}
       <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ background: "repeating-linear-gradient(90deg, #fff 0 24px, transparent 24px 48px)" }} />
+      {/* Your goal: the card goes gold */}
+      {myGoalNow && (
+        <div key={`me${fresh!.min}`} aria-live="assertive" className="pointer-events-none absolute inset-0 z-20 grid place-items-center animate-pop bg-gradient-to-br from-amber-300 via-amber-500 to-orange-600 text-black">
+          <div className="text-center">
+            <p className="text-5xl" aria-hidden>
+              ⚽🔥
+            </p>
+            <p className="font-heading text-5xl font-black tracking-tight uppercase">{t.play.goal}!</p>
+            <p className="font-heading text-2xl font-black">{surname}</p>
+            <p className="text-sm font-bold tabular-nums">
+              {fresh!.min}&apos; · {hG}–{aG}
+            </p>
+          </div>
+        </div>
+      )}
       <div className="relative">
         <div className="mb-3 flex items-center justify-between gap-2 text-xs font-bold text-white/70">
           <span className="truncate">{comp ? `${comp}${stage ? ` · ${stage}` : ""}` : t.comps.league}</span>
@@ -596,11 +637,22 @@ function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed
             <span className={cn("line-clamp-2 text-sm leading-tight", !m.home && "font-bold")}>{aName}</span>
           </div>
         </div>
-        {/* Goal flash, then your rating */}
-        <div className="mt-3 flex min-h-9 items-center justify-center">
-          {flash && !finished && (
-            <span key={`${flash.min}${flash.us}`} className={cn("rounded-full px-4 py-1.5 font-heading text-lg font-black motion-safe:animate-[goal-flash_1.2s_ease-out_both]", flash.us ? "bg-emerald-500" : "bg-rose-600")}>
-              {flash.me ? `⚽ ${t.play.goal} ${surname}!` : flash.us ? `⚽ ${t.play.goal}!` : `😖 ${t.play.conceded}`}
+
+        {/* Timeline: the clock and every goal on it (yours in gold) */}
+        <div dir="ltr" className="relative mt-4 h-2 rounded-full bg-white/10" aria-hidden>
+          <div className="absolute inset-y-0 left-0 rounded-full bg-white/35" style={{ width: `${(minute / 90) * 100}%` }} />
+          {goals.map((g) => (
+            <span key={`${g.kind}${g.min}`} className={cn("animate-pop absolute top-1/2 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-[9px]", g.me ? "size-5 bg-amber-400 ring-2 ring-white" : g.kind === "goal" ? "size-3.5 bg-emerald-400" : "size-3.5 bg-rose-500")} style={{ left: `${(g.min / 90) * 100}%` }}>
+              {g.me ? "⚽" : ""}
+            </span>
+          ))}
+        </div>
+
+        {/* Ticker, then the final whistle and your rating */}
+        <div className="mt-3 flex min-h-10 items-center justify-center text-center">
+          {!finished && fresh && !myGoalNow && (
+            <span key={`${fresh.kind}${fresh.min}`} className={cn("animate-rise rounded-full px-3 py-1 text-sm font-bold", fresh.kind === "goal" ? (fresh.assist ? "bg-amber-400 text-black" : "bg-emerald-500") : fresh.kind === "against" ? "bg-rose-600" : fresh.kind === "chanceMe" || fresh.kind === "saveMe" ? "bg-white/20" : "bg-white/10 text-white/80")}>
+              <span className="tabular-nums opacity-80">{fresh.min}&apos;</span> {line(fresh)}
             </span>
           )}
           {finished && (
@@ -611,6 +663,8 @@ function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed
                 <>
                   <span className={cn("rounded-lg px-2 py-0.5 text-base text-white tabular-nums", m.rating! >= 7.5 ? "bg-emerald-500" : m.rating! >= 6.5 ? "bg-amber-500" : "bg-rose-600")}>{m.rating}</span>
                   <span className="text-white/80">{m.started ? t.play.started : fill(t.play.subOn, { min: m.minutes })}</span>
+                  {m.goals > 0 && <span className="rounded-full bg-amber-400 px-2 py-0.5 text-black">⚽×{m.goals}</span>}
+                  {m.assists > 0 && <span className="rounded-full bg-sky-400 px-2 py-0.5 text-black">🅰×{m.assists}</span>}
                 </>
               ) : (
                 <span className="text-white/70">{t.dashboard.didNotPlay}</span>
@@ -658,7 +712,7 @@ function MatchCard({ m, myName, oppName, myClub, opp, comp, t, big }: { m: Match
         {m.minutes ? (
           <>
             <span className={cn("rounded px-1.5 py-0.5 font-bold text-white tabular-nums", m.rating! >= 7.5 ? "bg-emerald-600" : m.rating! >= 6.5 ? "bg-amber-500" : "bg-rose-600")}>{m.rating}</span>
-            {m.goals > 0 && <span>⚽×{m.goals}</span>}
+            {m.goals > 0 && <span className="rounded bg-amber-400 px-1.5 py-0.5 font-bold text-black">⚽×{m.goals}</span>}
             {m.assists > 0 && <span>🅰×{m.assists}</span>}
             {m.injured && <span className="font-semibold text-rose-600">🩹 {t.injury.kinds[m.injured]}</span>}
             {sp && <span>{sp.outcome === "goal" ? (m.setPiece!.kind === "penaltySave" ? "🥅✗" : "🎯✓") : m.setPiece!.kind === "penaltySave" ? "🧤✓" : "🎯✗"}</span>}

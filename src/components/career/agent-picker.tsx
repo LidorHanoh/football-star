@@ -4,6 +4,7 @@ import { LockIcon, UserXIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { agentTierFor, agentUnlockFans, agentUnlockRating, hireAgent, rollAgents } from "@/lib/engine/career";
 import type { Agent } from "@/lib/engine/types";
+import { BALANCE } from "@/lib/engine/balance";
 import { cn } from "@/lib/utils";
 import type { ScreenProps } from "./career-app";
 import { Face } from "./face";
@@ -64,6 +65,7 @@ export function AgentCard({ agent: a, t, locked, onHire, hireLabel }: { agent: A
         {t.agent.commission}: <strong className="tabular-nums">{a.commission}%</strong>
       </p>
       <p className="text-xs text-muted-foreground">{t.agent.pitch[a.quality - 1]}</p>
+      <p className="rounded-lg bg-emerald-500/10 p-2 text-xs font-semibold text-emerald-800 dark:text-emerald-200">{fill(t.agent.perks, { wage: BALANCE.agents.wageBoost[a.quality], offers: BALANCE.offers.count + BALANCE.agents.extraOffers[a.quality], bonus: a.quality * 1.5 })}</p>
       {locked ? (
         <p className="mt-auto flex items-center gap-2 rounded-xl bg-muted px-3 py-2.5 text-sm font-semibold">
           <LockIcon className="size-4 shrink-0" aria-hidden /> {fill(t.agent.locked, { n: agentUnlockRating(a.quality), fans: agentUnlockFans(a.quality) })}

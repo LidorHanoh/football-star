@@ -284,7 +284,7 @@
       "trust": "Coach trust",
       "sign": "Sign",
       "askMore": "Ask for more",
-      "askMoreHint": "A better agent means a better chance of a raise. If it fails, the club trusts you less.",
+      "askMoreHint": "Choose how much to ask for and who talks. A \"no\" costs you: a lower wage, less trust, maybe a smaller role.",
       "spinning": "Negotiating…",
       "won": "They agreed! New wage: {wage}/week",
       "lost": "They didn't like that. The coach trusts you less.",
@@ -328,7 +328,8 @@
         "Super-agent: one call opens any door."
       ],
       "lockedHint": "You're still young — only starter agents will work with you. Improve and bigger agents will want to represent you.",
-      "locked": "Wants players rated {n}+ with {fans}+ fans"
+      "locked": "Wants players rated {n}+ with {fans}+ fans",
+      "perks": "What he gets you: wages ×{wage} · {offers} offers each summer · a signing bonus of {bonus} weeks' wages · stronger negotiations"
     },
     "dashboard": {
       "season": "Season {year}",
@@ -551,6 +552,16 @@
         "w": "Win",
         "d": "Draw",
         "l": "Loss"
+      },
+      "ticker": {
+        "goalMe": "Goal! {name} scores!",
+        "assist": "Goal! Set up by {name}",
+        "goal": "Goal for us!",
+        "against": "{club} score",
+        "chanceMe": "{name} shoots — just over the bar!",
+        "saveMe": "Big save from {name}!",
+        "chance": "Good chance for us — wide",
+        "oppChance": "{club} threaten — wide"
       }
     },
     "setPiece": {
@@ -1477,7 +1488,7 @@
     },
     "office": {
       "trust": "manager's trust",
-      "raise": "+15% wage, longer contract",
+      "raise": "20% raise, longer contract",
       "leave": "Your agent will look for a club",
       "howReact": "How do you react?",
       "wentWell": "He liked that 👍",
@@ -1488,12 +1499,16 @@
           "reactions": {
             "thanks": "Thanks, boss. It's down to the whole team.",
             "raise": "Then I deserve a raise.",
-            "startEvery": "Then promise me I start every game."
+            "startEvery": "Then promise me I start every game.",
+            "moreGoals": "Next season I want to do even more.",
+            "humble": "(smiles and nods)"
           },
           "replies": {
             "thanks": "That's exactly the attitude. That's how you keep growing.",
             "raise": "Money? I came to talk football. Not what I wanted to hear.",
-            "startEvery": "Nobody gets promises from me. Not even you."
+            "startEvery": "Nobody gets promises from me. Not even you.",
+            "moreGoals": "That's the hunger I like to see.",
+            "humble": "Humble. The lads love that about you."
           }
         },
         "captaincy": {
@@ -1501,12 +1516,16 @@
           "reactions": {
             "proud": "It would be a huge honour. I won't let you down.",
             "notReady": "I'm not sure I'm ready for that.",
-            "onlyWithRaise": "Only if I get a raise."
+            "onlyWithRaise": "Only if I get a raise.",
+            "askTeam": "Ask the dressing room first.",
+            "vice": "Let me start as vice-captain."
           },
           "replies": {
             "proud": "I knew it. The lads look up to you.",
             "notReady": "Shame. I thought you were a leader.",
-            "onlyWithRaise": "You don't buy the armband. Forget it."
+            "onlyWithRaise": "You don't buy the armband. Forget it.",
+            "askTeam": "I already did. They want you.",
+            "vice": "Smart. We'll start like that and see."
           }
         },
         "bigClubs": {
@@ -1514,12 +1533,16 @@
           "reactions": {
             "staying": "I'm here. We've got work to finish.",
             "seeOffers": "Let's see what comes. I'm open to offers.",
-            "wantToGo": "I want to move to a bigger club."
+            "wantToGo": "I want to move to a bigger club.",
+            "showIt": "Then show me you believe in me — with a new contract.",
+            "ifRight": "Only if the right project comes along."
           },
           "replies": {
             "staying": "That's what I wanted to hear. The club won't forget it.",
             "seeOffers": "I understand... but that doesn't reassure me.",
-            "wantToGo": "If your head is somewhere else, maybe it's better you go."
+            "wantToGo": "If your head is somewhere else, maybe it's better you go.",
+            "showIt": "Fair. I'll talk to the board, you'll get a raise.",
+            "ifRight": "\"The right project\"... I can hear your agent talking."
           }
         },
         "newContract": {
@@ -1527,12 +1550,16 @@
           "reactions": {
             "signNow": "Where do I sign?",
             "agentTalks": "My agent will talk to you.",
-            "wantMore": "The offer is too low for me."
+            "wantMore": "The offer is too low for me.",
+            "longer": "Give me five years. I want to stay here.",
+            "thinkAboutIt": "I'll think about it over the summer."
           },
           "replies": {
             "signNow": "Brilliant! Three more years and more money. You've earned it.",
             "agentTalks": "Fine, that's how it's done. We'll talk to your agent.",
-            "wantMore": "Too low? It's a fair offer. Don't push it."
+            "wantMore": "Too low? It's a fair offer. Don't push it.",
+            "longer": "That's what I wanted to hear! Five years, done.",
+            "thinkAboutIt": "Don't think too long. The offer won't wait forever."
           }
         },
         "wantMore": {
@@ -1540,12 +1567,16 @@
           "reactions": {
             "workHarder": "You're right. I'll work harder this summer.",
             "needMinutes": "Give me more minutes and you'll see more.",
-            "blameSystem": "Your system doesn't suit me."
+            "blameSystem": "Your system doesn't suit me.",
+            "extraSessions": "I'll come in early for every session.",
+            "askHelp": "Tell me exactly what you want from me."
           },
           "replies": {
             "workHarder": "That's what I like to hear. We start from the first session.",
             "needMinutes": "Minutes are earned in training, not asked for.",
-            "blameSystem": "My system? I'm the coach here. Think about that."
+            "blameSystem": "My system? I'm the coach here. Think about that.",
+            "extraSessions": "I'll check. Do that and you'll play.",
+            "askHelp": "More running off the ball, quicker decisions. We'll work on it."
           }
         },
         "newSigning": {
@@ -1553,12 +1584,16 @@
           "reactions": {
             "competition": "Great. Competition will only make me better.",
             "leaveThen": "Then maybe it's better I leave.",
-            "noChance": "He's got no chance of taking my place."
+            "noChance": "He's got no chance of taking my place.",
+            "helpHim": "I'll help him settle in.",
+            "showMe": "Then I'll show you in pre-season."
           },
           "replies": {
             "competition": "A winner's attitude. May the best man win.",
             "leaveThen": "Giving up before it starts? Disappointing.",
-            "noChance": "Confidence is good. Show it on the pitch."
+            "noChance": "Confidence is good. Show it on the pitch.",
+            "helpHim": "That's a team player. Well done.",
+            "showMe": "I'm waiting to see it."
           }
         },
         "fitness": {
@@ -1566,12 +1601,16 @@
           "reactions": {
             "summerGym": "I'll do a fitness programme all summer.",
             "imFine": "I feel great, no problem.",
-            "physioPlan": "I'll work out a plan with the physio."
+            "physioPlan": "I'll work out a plan with the physio.",
+            "dietPlan": "I'll get a nutritionist and change my diet.",
+            "blameLoad": "You played me too much."
           },
           "replies": {
             "summerGym": "Good. I want to see you come back stronger.",
             "imFine": "The numbers say otherwise. Don't argue with me.",
-            "physioPlan": "Smart. We'll help you."
+            "physioPlan": "Smart. We'll help you.",
+            "dietPlan": "Good. A pro's body starts on the plate.",
+            "blameLoad": "I'm the manager. I decide when you play."
           }
         },
         "position": {
@@ -1579,12 +1618,16 @@
           "reactions": {
             "tryIt": "I'm open to it. I'll try.",
             "myPosition": "I only want to play in my position.",
-            "ifIPlay": "If it means more minutes — gladly."
+            "ifIPlay": "If it means more minutes — gladly.",
+            "trainIt": "I'll train in that position every day.",
+            "askWhy": "Why me?"
           },
           "replies": {
             "tryIt": "Open mind. It'll help you and the team.",
             "myPosition": "A team isn't a menu. I decide who plays where.",
-            "ifIPlay": "At least you're honest. Let's see how it goes."
+            "ifIPlay": "At least you're honest. Let's see how it goes.",
+            "trainIt": "That's the attitude. Start tomorrow.",
+            "askWhy": "Because you've got the head for it. Trust me."
           }
         },
         "benched": {
@@ -1592,12 +1635,16 @@
           "reactions": {
             "proveWrong": "I'll prove you wrong.",
             "loanMe": "Then loan me out.",
-            "slamDoor": "(Slams the door and walks out)"
+            "slamDoor": "(Slams the door and walks out)",
+            "whatToDo": "What do I need to do to play?",
+            "publicMoan": "(complains to the press)"
           },
           "replies": {
             "proveWrong": "That's what I want to see. Prove it in training.",
             "loanMe": "Maybe that's best for you. I'll talk to the board.",
-            "slamDoor": "Don't you dare do that in my office again!"
+            "slamDoor": "Don't you dare do that in my office again!",
+            "whatToDo": "Show me in training that you're hungry. The door is open.",
+            "publicMoan": "I read the interview. This won't end well for you."
           }
         },
         "attitude": {
@@ -1605,12 +1652,16 @@
           "reactions": {
             "sorry": "You're right. It won't happen again.",
             "notTrue": "That's not true, someone's stirring.",
-            "silence": "(Stays silent, staring at the floor)"
+            "silence": "(Stays silent, staring at the floor)",
+            "changeNow": "You'll see a different player next season.",
+            "blameOthers": "It's not me, it's the others."
           },
           "replies": {
             "sorry": "I appreciate the honesty. Clean slate.",
             "notTrue": "Everyone's lying except you? Really?",
-            "silence": "Silence isn't an answer. I expect more."
+            "silence": "Silence isn't an answer. I expect more.",
+            "changeNow": "I'll hold you to that.",
+            "blameOthers": "That's exactly the problem. You always blame someone else."
           }
         },
         "notReady": {
@@ -1618,12 +1669,16 @@
           "reactions": {
             "learn": "Okay. I'll learn and be ready.",
             "readyNow": "I'm ready now, give me a chance.",
-            "youthAgain": "Then I'll be the best in the youth team."
+            "youthAgain": "Then I'll be the best in the youth team.",
+            "watchSeniors": "I'll learn from the senior players.",
+            "loanMe": "Loan me out so I can play."
           },
           "replies": {
             "learn": "Exactly. Patience will pay off.",
             "readyNow": "Hunger is good, but I haven't seen it yet.",
-            "youthAgain": "Good. Get yourself noticed there."
+            "youthAgain": "Good. Get yourself noticed there.",
+            "watchSeniors": "Watch them closely. That's how you grow.",
+            "loanMe": "Not a bad idea. I'll see where you'd get minutes."
           }
         },
         "lastChance": {
@@ -1631,14 +1686,57 @@
           "reactions": {
             "allIn": "I'll give everything. You won't be disappointed.",
             "agentCall": "I'm calling my agent.",
-            "shrug": "(Shrugs) Whatever happens, happens."
+            "shrug": "(Shrugs) Whatever happens, happens.",
+            "fullPreseason": "Give me pre-season to prove myself.",
+            "loanMe": "Maybe it's better if you loan me out."
           },
           "replies": {
             "allIn": "I hope so. I want to believe in you.",
             "agentCall": "Do what you want. I won't stop you.",
-            "shrug": "That's exactly what worries me about you."
+            "shrug": "That's exactly what worries me about you.",
+            "fullPreseason": "You've got it. Don't waste it.",
+            "loanMe": "If that's what you want... we'll find you a place."
           }
         }
+      },
+      "where": "End of season · The manager's office",
+      "mood": {
+        "happy": "Happy with you",
+        "neutral": "Expects more",
+        "unhappy": "Not happy"
+      },
+      "atTable": "Your side:",
+      "youAndAgent": "You and your agent {name}",
+      "justYou": "Just you",
+      "agentRole": "Your agent",
+      "come": {
+        "yes": "I've got a feeling this one's about money and your future. I should come with you.",
+        "no": "Sounds like a football talk to me. Go alone — managers don't like seeing agents in the room.",
+        "hint": "In a contract talk your agent can speak for you. In a football talk the manager won't want him there."
+      },
+      "goAlone": "Go alone",
+      "bringAgent": "Come with me, {name}",
+      "agentWelcome": "Good, you brought your agent. Let's talk.",
+      "agentUnwanted": "What's your agent doing here? This is about football.",
+      "unwantedNote": "The manager didn't like you bringing an agent to a football talk.",
+      "whispers": "whispers to you",
+      "tip": {
+        "low": "Umm... maybe say something like: \"{answer}\". I'm not sure.",
+        "mid": "I'd go with: \"{answer}\".",
+        "high": "Trust me, I know him. Say: \"{answer}\""
+      },
+      "tipAvoid": "And whatever you do — don't say \"{answer}\".",
+      "recommended": "Agent's pick",
+      "agentDeal": {
+        "say": "My client had a great season. We expect a contract that shows it.",
+        "won": "Fine, fine. We'll do it. Send me the numbers.",
+        "lost": "I don't negotiate with agents in my office. His contract is fine as it is.",
+        "chip": "Your agent speaks for you · {pct}% chance"
+      },
+      "tipDeal": {
+        "low": "Maybe... let me talk to him about the contract? We'll see.",
+        "mid": "Let me handle the money. I think I can get you a raise.",
+        "high": "Leave this one to me. I'll get you a new contract — trust me."
       }
     },
     "close": "Close",
@@ -1864,7 +1962,7 @@
     "shop": {
       "balance": "In the bank",
       "earned": "Career earnings: {total}",
-      "hint": "Wages come in every half season. Each item is bought once — and helps a little.",
+      "hint": "Wages come in every half season — after tax and living costs (50%) and after paying your staff. Each item is bought once.",
       "owned": "Yours",
       "after": "After: {item}",
       "cats": {
@@ -1946,6 +2044,32 @@
           "name": "Charity foundation",
           "desc": "Give back to the neighbourhood"
         }
+      },
+      "nextPay": "Coming in next half",
+      "staffCost": "Staff wages",
+      "upkeep": "Wage: {cost} every half season",
+      "perks": {
+        "skillsCoach": "Tells you what to train next (marked in training)",
+        "analyst": "Tells you which relationship needs work: manager, team, fans or form",
+        "chef": "Keeps an eye on your fitness and warns you in time",
+        "physio": "Fewer injuries (−20%) and fitness checks",
+        "cryo": "Fewer injuries (−35%)",
+        "flat": "Better mood every summer",
+        "house": "Better mood every summer (more than the flat)",
+        "villa": "The best mood every summer"
+      },
+      "tips": {
+        "title": "Your staff recommend",
+        "train": "Put your next point into {attr} — it's the weak spot among the skills that matter most for your position.",
+        "coachPick": "Coach's pick",
+        "bars": {
+          "trust": "The manager isn't sure about you yet. Train hard and pick team-first answers.",
+          "chemistry": "Your chemistry with the team is low. Help your teammates, drop the solo runs.",
+          "fans": "The fans aren't with you yet. Big games and goals will win them over.",
+          "form": "Your form has dipped. Good training and rest will bring it back."
+        },
+        "fitOk": "Your fitness is {n} — you're in good shape. Keep it up.",
+        "fitLow": "Your fitness is only {n}. Rest, or you'll get injured."
       }
     },
     "retired": {
@@ -1965,6 +2089,152 @@
       "asManager": "Continue as a manager",
       "asManagerText": "Same world, next season. Clubs are already calling.",
       "replaceManager": "You already have a manager career. Replace it with this one?"
+    },
+    "nego": {
+      "title": "Negotiation",
+      "howMuch": "How much to ask for?",
+      "asks": {
+        "small": "A little",
+        "medium": "Some",
+        "big": "A lot"
+      },
+      "agentPick": "Agent",
+      "whoTalks": "Who does the talking?",
+      "myself": "Me, alone",
+      "agentSays": "Your agent: \"I'd ask for {ask}.\"",
+      "agentSaysSure": "Your agent: \"I know these people. Ask for {ask} — it'll work.\"",
+      "agentSaysUnsure": "Your agent: \"Maybe {ask}? Hard to say.\"",
+      "odds": "Chance they say yes",
+      "ifNo": "If they say no:",
+      "riskWage": "The offered wage drops {lo}–{hi}%",
+      "riskTrust": "The manager there starts out trusting you less",
+      "riskRole": "{pct}% chance your role drops a level",
+      "riskWithdraw": "{pct}% chance they withdraw the offer",
+      "go": "Ask (try {n} of {max})",
+      "secondTry": "You already failed once. Another \"no\" and they may walk away: \"a problem player\".",
+      "call": {
+        "open": "{who} calls the club's sporting director...",
+        "pitchAgent": "\"My client is worth more. We're asking for {pct} on top.\"",
+        "pitchYou": "\"I think I deserve more. I'm asking for {pct} on top.\"",
+        "wait": "They're talking it over..."
+      },
+      "stamp": {
+        "won": "Deal!",
+        "lost": "No",
+        "withdrawn": "Offer withdrawn"
+      },
+      "result": {
+        "won": "{club} said yes. The new contract is waiting for your signature.",
+        "lost": "They said no — and the offer got worse.",
+        "withdrawn": "\"We don't need a problem player.\" The club has withdrawn the offer."
+      },
+      "futureTrust": "Manager trust when you arrive",
+      "warnAgain": "You can try again — but fail once more and they may withdraw the offer.",
+      "again": "Try again",
+      "afterLoss": "The talks failed: the wage went down and the manager will trust you less when you arrive. Fail again and the offer may be withdrawn."
+    },
+    "recap": {
+      "title": "Season report",
+      "grade": "Grade",
+      "tones": {
+        "legend": "A historic season",
+        "great": "A huge season",
+        "good": "A good season",
+        "ok": "An okay season",
+        "poor": "A tough season",
+        "bench": "A season on the bench"
+      },
+      "facts": {
+        "goals": "{n} goals",
+        "assists": "{n} assists",
+        "hatTricks": "{n} hat-tricks",
+        "best": "Best game: {rating} vs {club}",
+        "rating": "Rating {from} → {to}",
+        "caps": "{n} caps",
+        "debut": "First-team debut",
+        "apps": "{n} appearances"
+      },
+      "paper": "The paper",
+      "fans": "Fans online",
+      "pundit": "TV pundit",
+      "press": {
+        "legend": [
+          "{name} writes his name into {club} history",
+          "Dream season: {name} on top of the world"
+        ],
+        "great": [
+          "{name} is the story of the season",
+          "{goals} goals, endless smiles: {name}'s season"
+        ],
+        "good": [
+          "{name} keeps growing at {club}",
+          "A steady season for {name} — and the future looks bright"
+        ],
+        "ok": [
+          "{name}: a season of ups and downs",
+          "Question marks over {name} ahead of next season"
+        ],
+        "poor": [
+          "{name} disappoints — is he on his way out of {club}?",
+          "A season to forget for {name}"
+        ],
+        "bench": [
+          "Where is {name}? A whole season on the bench",
+          "{name} waits for a chance that never comes"
+        ]
+      },
+      "fanLines": {
+        "legend": [
+          "Build him a statue outside the stadium!!! 🐐",
+          "Never seen a player like this. A king."
+        ],
+        "great": [
+          "Every week he does something crazy 🔥",
+          "{name} is the reason I buy a season ticket"
+        ],
+        "good": [
+          "Serious player, hope he stays",
+          "He gets better every game, give him time"
+        ],
+        "ok": [
+          "There's something there, but we need more",
+          "Sometimes brilliant, sometimes invisible"
+        ],
+        "poor": [
+          "What happened to him this season? 🤦",
+          "Time to replace him"
+        ],
+        "bench": [
+          "Let him play already!",
+          "I forgot he was even in the squad"
+        ]
+      },
+      "punditLines": {
+        "legend": [
+          "One of the best seasons I've seen from a player. He's in another league.",
+          "{name} carried the team. That's what a real star looks like."
+        ],
+        "great": [
+          "{name} is the main reason for {club}'s season.",
+          "A player who wins games. Big clubs are already watching."
+        ],
+        "good": [
+          "A good season, but I want to see one more step from him.",
+          "He's on the right path. Another season like this and he'll break through."
+        ],
+        "ok": [
+          "An average season. He has to decide what he wants to be.",
+          "The talent is there, the consistency isn't."
+        ],
+        "poor": [
+          "A disappointing season. He needs to take a hard look at himself.",
+          "I'm not sure he's right for {club}."
+        ],
+        "bench": [
+          "Hard to judge a player who doesn't play. He needs minutes — maybe on loan.",
+          "In his place I'd ask to leave."
+        ]
+      }
     }
   },
   "notFound": {

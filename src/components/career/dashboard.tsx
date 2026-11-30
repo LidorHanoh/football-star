@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import type { ScreenProps } from "./career-app";
 import { CareerHistory } from "./career-history";
 import { HypeCard } from "./hype";
-import { ShopTab } from "./shop";
+import { ShopTab, StaffTips } from "./shop";
 import { Crest } from "./crest";
 import { Face } from "./face";
 import { clubName, fill, leagueRating, money, teamName } from "./helpers";
@@ -170,6 +170,9 @@ export function Dashboard({ save, world, t, locale, onChange }: ScreenProps) {
           <StatusBars bars={view.bars} t={t} />
         </div>
         <HypeCard save={view} t={t} />
+        <div className="mt-3">
+          <StaffTips save={view} t={t} />
+        </div>
         {/* Tabs on a computer */}
         <nav className="mt-5 hidden gap-1 rounded-xl bg-muted p-1 md:flex" aria-label={t.tabs.label}>
           {TABS.map(([k, Icon]) => (

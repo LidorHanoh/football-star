@@ -3,6 +3,8 @@ import { BALANCE } from "./balance";
 import { isLeague, runOf } from "./competitions";
 import { intlTotals } from "./international";
 import { contractFor, loanClubFor, netWage, newSeason, offerRole, readPotential, seniorWage, youthWage } from "./career";
+import { signingBonus } from "./negotiation";
+import { askedForLoan, askedToLeave } from "./office";
 import { homeMorale } from "./shop";
 import { clamp, Rng } from "./rng";
 import { sortTable } from "./season";
@@ -93,7 +95,7 @@ export function agentReport(save: CareerSave, world: World): { save: CareerSave;
         clubId: myClub.id,
         level,
         years: rng.int(2, 4),
-        wage: level === "first" ? seniorWage(myClub, rating, rng) : youthWage(myClub, rng),
+        wage: Math.round((level === "first" ? seniorWage(myClub, rating, rng) : youthWage(myClub, rng)) * BALANCE.agents.wageBoost[save.agent?.quality ?? 0]),
         trust: clamp(save.bars.trust + 5, 0, 100),
         tag: "renew",
         role: offerRole(rating, myClub, level, clamp(save.bars.trust + 5, 0, 100)),
@@ -121,10 +123,12 @@ export function agentReport(save: CareerSave, world: World): { save: CareerSave;
     return near * home * (0.6 + c.reputation / 120);
   };
   const pool = world.clubs.filter(fits);
-  const room = BALANCE.offers.count - (renewal ? 1 : 0);
+  // A better agent puts more offers on the table; asking to leave makes clubs call too.
+  const tableSize = BALANCE.offers.count + BALANCE.agents.extraOffers[q] + (askedToLeave(save) ? 1 : 0);
+  const room = tableSize - (renewal ? 1 : 0);
   // Your own club sends you out on loan when you're young and not playing (or you asked for it).
   const minutes = save.season!.matches.reduce((t, m) => t + (m.minutes ?? 0), 0) / Math.max(1, save.season!.matches.length * 90);
-  const askedLoan = save.talks.manager?.endsWith(":loanMe");
+  const askedLoan = askedForLoan(save);
   const offers: Offer[] = [];
   if (!contract.parent && contract.level === "first" && !contractExpired && nextAge <= 24 && (askedLoan || ((minutes < 0.4 || rating < myClub.teamRating - 5) && rng.chance(0.65)))) {
     const loanClub = loanClubFor(world, myClub.id, rating, rng);
@@ -184,9 +188,9 @@ export function agentReport(save: CareerSave, world: World): { save: CareerSave;
   if (talent) {
     const level = nextAge < 19 ? "youth" : "first";
     const trust = 40;
-    offers.unshift({ id: `g${talent.id.slice(0, 6)}${rng.int(100, 999)}`, clubId: talent.id, level, years: 4, wage: level === "first" ? seniorWage(talent, rating, rng) : youthWage(talent, rng), trust, tag: "talent", role: offerRole(rating, talent, level, trust) });
+    offers.unshift({ id: `g${talent.id.slice(0, 6)}${rng.int(100, 999)}`, clubId: talent.id, level, years: 4, wage: Math.round((level === "first" ? seniorWage(talent, rating, rng) : youthWage(talent, rng)) * BALANCE.agents.wageBoost[q]), trust, tag: "talent", role: offerRole(rating, talent, level, trust) });
   }
-  const all = [...(renewal ? [renewal] : []), ...offers].slice(0, BALANCE.offers.count);
+  const all = [...(renewal ? [renewal] : []), ...offers].slice(0, tableSize);
   return { save: { ...save, rng: rng.state, offers: all }, report: { contractExpired, renewal, released, offers: all.filter((o) => o !== renewal), loanOver } };
 }
 
@@ -199,8 +203,12 @@ export function startNextSeason(save: CareerSave, world: World, offerId: string 
   let contract = save.contract!;
   let trust = save.bars.trust;
   let signed: CareerSave["signed"];
+  let wallet = save.wallet;
   if (offerId) {
     const offer = save.offers.find((o) => o.id === offerId)!;
+    // Your agent got you a signing bonus (not on a loan).
+    const bonus = signingBonus(offer, save.agent);
+    if (bonus) wallet = { balance: (wallet?.balance ?? 0) + bonus, earned: (wallet?.earned ?? 0) + bonus };
     contract = contractFor(offer, year);
     trust = offer.trust;
     signed = { clubId: offer.clubId, level: offer.level, wage: offer.wage, years: offer.years, role: offer.role, tag: offer.tag, year, ...(offer.clubId !== save.contract!.clubId ? { fromClubId: save.contract!.clubId } : {}), ...(offer.loan ? { loanClubId: offer.loan.clubId } : {}) };
@@ -216,6 +224,7 @@ export function startNextSeason(save: CareerSave, world: World, offerId: string 
   return {
     ...save,
     phase: "season",
+    wallet,
     // The summer heals you; a new dressing room means building chemistry again.
     player: { ...save.player, age: save.player.age + 1, injury: undefined },
     contract,

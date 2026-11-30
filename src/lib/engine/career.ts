@@ -1,5 +1,6 @@
 import { attrWeight, DEFAULT_KIT, makeAttrs, overall, roleFor, upgradePlayerFields } from "./attrs";
 import { BALANCE } from "./balance";
+import { negotiate, signingBonus } from "./negotiation";
 import { hash, personName } from "./people";
 import { clamp, newSeed, Rng } from "./rng";
 import type { Agent, Attrs, CareerSave, Contract, Level, Offer, Position, TriviaTopic, World, WorldClub } from "./types";
@@ -71,7 +72,7 @@ export function createCareer(input: NewPlayerInput, seed = newSeed()): CareerSav
 // ---------------------------------------------------------------------------
 // Wages
 // ---------------------------------------------------------------------------
-const roundWage = (w: number) => (w >= 10_000 ? Math.round(w / 500) * 500 : w >= 1_000 ? Math.round(w / 50) * 50 : Math.round(w / 10) * 10);
+export const roundWage = (w: number) => (w >= 10_000 ? Math.round(w / 500) * 500 : w >= 1_000 ? Math.round(w / 50) * 50 : Math.round(w / 10) * 10);
 
 export function youthWage(club: WorldClub, rng: Rng) {
   const o = BALANCE.offers;
@@ -143,22 +144,12 @@ export function startOffers(save: CareerSave, world: World, leagueKey?: string |
 }
 
 // ---------------------------------------------------------------------------
-// "Ask for more": 50/50. Win → wage +15–30%. Lose → that club trusts you less.
+// "Ask for more": a medium ask (your agent talks if you have one). See negotiation.ts.
 // ---------------------------------------------------------------------------
 export function askForMore(save: CareerSave, offerId: string): { save: CareerSave; won: boolean; offer: Offer } {
-  const rng = new Rng(save.rng);
-  const n = BALANCE.negotiation;
-  // A better agent wins more of these talks (no agent: 40%).
-  const won = rng.chance(Math.min(0.65, n.winChance - 0.1 + (save.agent?.quality ?? 0) * 0.05));
-  let updated!: Offer;
-  const offers = save.offers.map((o) => {
-    if (o.id !== offerId || o.negotiated) return o;
-    updated = won
-      ? { ...o, wage: roundWage(o.wage * (1 + rng.range(n.raise[0], n.raise[1]))), negotiated: "won" }
-      : { ...o, trust: Math.max(5, o.trust - n.trustPenalty), negotiated: "lost" };
-    return updated;
-  });
-  return { save: { ...save, rng: rng.state, offers }, won, offer: updated };
+  const { save: next, result } = negotiate(save, offerId, "medium", !!save.agent);
+  const before = save.offers.find((o) => o.id === offerId)!;
+  return { save: next, won: !!result?.won, offer: result?.after ?? before };
 }
 
 // ---------------------------------------------------------------------------
@@ -217,8 +208,10 @@ function signOfferRaw(save: CareerSave, offerId: string, world: World): CareerSa
   const year = save.season ? save.season.year + (save.season.halvesPlayed === 2 ? 1 : 0) : SEASON_START_YEAR;
   const contract = contractFor(offer, year);
   const club = world.clubs.find((c) => c.id === contract.clubId)!;
+  const bonus = signingBonus(offer, save.agent);
   return {
     ...save,
+    ...(bonus ? { wallet: { balance: (save.wallet?.balance ?? 0) + bonus, earned: (save.wallet?.earned ?? 0) + bonus } } : {}),
     contract,
     bars: { ...save.bars, trust: offer.trust },
     offers: [],

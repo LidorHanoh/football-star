@@ -1,12 +1,13 @@
 "use client";
 
-import { ArrowRightLeftIcon, ChevronLeftIcon, ChevronRightIcon, DicesIcon, PenLineIcon, StarHalfIcon, StarIcon, XIcon } from "lucide-react";
+import { ArrowRightLeftIcon, ChevronLeftIcon, ChevronRightIcon, HandshakeIcon, PenLineIcon, StarHalfIcon, StarIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { Locale } from "@/i18n/config";
 import { type Advice, agentAdvice } from "@/lib/engine/advice";
 import { ROLE_START } from "@/lib/engine/attrs";
-import { askForMore, clubStars, lastSeasonPlace, netWage, SEASON_START_YEAR, signOffer } from "@/lib/engine/career";
+import { clubStars, lastSeasonPlace, netWage, SEASON_START_YEAR, signOffer } from "@/lib/engine/career";
+import { type Ask, canNegotiate, negotiate, type NegotiationResult } from "@/lib/engine/negotiation";
 import { clubKit } from "@/lib/engine/people";
 import type { Agent, CareerSave, Offer, World, WorldClub } from "@/lib/engine/types";
 import { cn } from "@/lib/utils";
@@ -14,6 +15,7 @@ import type { ScreenProps } from "./career-app";
 import { Crest } from "./crest";
 import { Face } from "./face";
 import { type CareerDict, fill, money, teamName } from "./helpers";
+import { NegotiationTable } from "./negotiation";
 import { CountryFlag } from "./region-picker";
 
 /** "3 years" (and "1 year", not "1 years"). */
@@ -49,10 +51,10 @@ export function OffersScreen({ save, world, t, locale, onChange }: ScreenProps) 
         locale={locale}
         age={save.player.age}
         onSign={(id) => onChange(signOffer(save, id, world))}
-        onAskMore={(id) => {
-          const r = askForMore(save, id);
+        onAskMore={(id, ask, withAgent) => {
+          const r = negotiate(save, id, ask, withAgent);
           onChange(r.save);
-          return r;
+          return r.result;
         }}
       />
     </section>
@@ -87,10 +89,10 @@ export function OfferBoard({
   /** "Stay at your club" as the first row. */
   stay?: { title: string; text: string; button: string; onStay: () => void };
   onSign: (offerId: string) => void;
-  onAskMore: (offerId: string) => { won: boolean; offer: Offer };
+  onAskMore: (offerId: string, ask: Ask, withAgent: boolean) => NegotiationResult | null;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
-  const [spin, setSpin] = useState<{ won: boolean; wage: number } | null>(null);
+  const [talk, setTalk] = useState<Offer | null>(null);
   const [signing, setSigning] = useState<Offer | null>(null);
   const open = offers.find((o) => o.id === openId) ?? null;
   const maxWage = Math.max(...offers.map((o) => o.wage), 1);
@@ -189,8 +191,8 @@ export function OfferBoard({
           agent={save.agent}
           onClose={() => setOpenId(null)}
           onAskMore={() => {
-            const r = onAskMore(open.id);
-            setSpin({ won: r.won, wage: r.offer.wage });
+            setTalk(open);
+            setOpenId(null);
           }}
           onSign={() => {
             setSigning(open);
@@ -198,7 +200,21 @@ export function OfferBoard({
           }}
         />
       )}
-      {spin && <Roulette won={spin.won} t={t} message={spin.won ? fill(t.offers.won, { wage: money(spin.wage, locale) }) : t.offers.lost} onClose={() => setSpin(null)} />}
+      {talk && (
+        <NegotiationTable
+          save={save}
+          world={world}
+          offer={talk}
+          t={t}
+          locale={locale}
+          age={age}
+          onAsk={(ask, withAgent) => onAskMore(talk.id, ask, withAgent)}
+          onClose={(withdrawn) => {
+            if (!withdrawn) setOpenId(talk.id);
+            setTalk(null);
+          }}
+        />
+      )}
       {signing && <SigningScene offer={signing} save={save} world={world} t={t} locale={locale} age={age} onCancel={() => setSigning(null)} onDone={() => onSign(signing.id)} />}
     </>
   );
@@ -300,13 +316,14 @@ function OfferSheet({ offer, save, world, t, locale, age, agent, onClose, onAskM
           {advice && agent && <AgentTip advice={advice} agent={agent} t={t} />}
 
           <div className="grid grid-cols-[auto_1fr] gap-2">
-            <Button size="lg" variant={advice?.verdict === "askMore" && !offer.negotiated ? "secondary" : "outline"} className={cn("h-14", advice?.verdict === "askMore" && !offer.negotiated && "ring-2 ring-amber-400")} disabled={!!offer.negotiated} onClick={onAskMore} title={t.offers.askMoreHint}>
-              <DicesIcon aria-hidden /> {offer.negotiated ? t.offers.alreadyAsked : t.offers.askMore}
+            <Button size="lg" variant={advice?.verdict === "askMore" && canNegotiate(offer) ? "secondary" : "outline"} className={cn("h-14", advice?.verdict === "askMore" && canNegotiate(offer) && "ring-2 ring-amber-400", offer.negotiated === "lost" && canNegotiate(offer) && "border-rose-500 text-rose-600")} disabled={!canNegotiate(offer)} onClick={onAskMore} title={t.offers.askMoreHint}>
+              <HandshakeIcon aria-hidden /> {offer.negotiated === "won" || !canNegotiate(offer) ? t.offers.alreadyAsked : offer.negotiated === "lost" ? t.nego.again : t.offers.askMore}
             </Button>
             <Button size="lg" className="shine h-14 text-base font-black" onClick={onSign}>
               <PenLineIcon aria-hidden /> {t.offers.toContract}
             </Button>
           </div>
+          {offer.negotiated === "lost" && <p className="rounded-xl bg-rose-500/10 p-2.5 text-center text-xs font-semibold text-rose-700 dark:text-rose-300">{t.nego.afterLoss}</p>}
           {!offer.negotiated && <p className="text-center text-xs text-muted-foreground">{t.offers.askMoreHint}</p>}
         </div>
       </div>
@@ -467,61 +484,6 @@ function AgentTip({ advice, agent, t }: { advice: Advice; agent: Agent; t: Caree
           )}
         </p>
         <p className="text-xs text-muted-foreground">{advice.reasons.map((r) => a.reasons[r]).join(" · ")}</p>
-      </div>
-    </div>
-  );
-}
-
-/** Wheel for "ask for more". The result is already decided; the wheel just lands on it. */
-export function Roulette({ won, t, message, onClose }: { won: boolean; t: CareerDict; message: string; onClose: () => void }) {
-  const [done, setDone] = useState(false);
-  // Gradient starts at the top: green 0–180° (right half), red 180–360° (left half).
-  // Rotating the wheel by −θ puts the slice at θ under the top pointer.
-  const [target] = useState(() => 360 * 6 + (won ? 0 : 180) + 20 + Math.random() * 140);
-  return (
-    <div role="dialog" aria-modal="true" aria-live="polite" className="fixed inset-0 z-[60] grid place-items-center bg-black/60 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-sm rounded-2xl border bg-card p-6 text-center shadow-2xl">
-        <p className="mb-4 font-heading text-lg font-bold">{done ? (won ? "💰" : "😬") : t.offers.spinning}</p>
-        <div dir="ltr" className="relative mx-auto mb-5 size-56">
-          <div className="absolute -top-2 left-1/2 z-10 size-0 -translate-x-1/2 border-x-[12px] border-t-[22px] border-x-transparent border-t-foreground" aria-hidden />
-          <div
-            className="size-full rounded-full border-4 border-foreground/80 shadow-lg motion-reduce:transition-none"
-            style={{
-              background: "conic-gradient(from 0deg, #16a34a 0 180deg, #dc2626 180deg 360deg)",
-              transform: `rotate(${-target}deg)`,
-              transition: "transform 2.6s cubic-bezier(0.15, 0.85, 0.25, 1)",
-            }}
-            ref={(el) => {
-              // Start the spin on the next frame so the transition runs.
-              if (el && !el.dataset.spun) {
-                el.dataset.spun = "1";
-                el.style.transform = "rotate(0deg)";
-                requestAnimationFrame(() => requestAnimationFrame(() => (el.style.transform = `rotate(${-target}deg)`)));
-              }
-            }}
-            onTransitionEnd={() => setDone(true)}
-          >
-            <span className="absolute top-1/2 right-[18%] -translate-y-1/2 text-3xl" aria-hidden>
-              💰
-            </span>
-            <span className="absolute top-1/2 left-[18%] -translate-y-1/2 text-3xl" aria-hidden>
-              👎
-            </span>
-          </div>
-        </div>
-        {done && (
-          <>
-            <p className={cn("mb-4 font-bold", won ? "text-emerald-600 dark:text-emerald-400" : "text-destructive")}>{message}</p>
-            <Button size="lg" onClick={onClose} autoFocus>
-              {t.next}
-            </Button>
-          </>
-        )}
-        {!done && (
-          <Button variant="ghost" size="sm" onClick={() => setDone(true)}>
-            {t.highlights.skip}
-          </Button>
-        )}
       </div>
     </div>
   );

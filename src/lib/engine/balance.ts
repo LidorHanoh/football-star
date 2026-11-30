@@ -35,7 +35,7 @@ export const BALANCE = {
     unlockRating: { 1: 0, 2: 60, 3: 67, 4: 73, 5: 79 } as Record<number, number>,
     /** ...and enough fame (fans bar): good agents only chase players people talk about. */
     unlockFans: { 1: 0, 2: 35, 3: 50, 4: 65, 5: 80 } as Record<number, number>,
-    wageBoost: { 0: 0.9, 1: 1, 2: 1.05, 3: 1.1, 4: 1.15, 5: 1.2 } as Record<number, number>,
+    wageBoost: { 0: 0.85, 1: 1, 2: 1.08, 3: 1.15, 4: 1.23, 5: 1.32 } as Record<number, number>,
   },
 
   season: {

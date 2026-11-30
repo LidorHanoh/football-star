@@ -5,7 +5,8 @@ import { BriefcaseIcon, MessageCircleIcon, TrophyIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { agentSummary } from "@/lib/engine/advice";
-import { agentTierFor, askForMore, betterAgentAvailable, rollAgents, switchAgent } from "@/lib/engine/career";
+import { negotiate } from "@/lib/engine/negotiation";
+import { agentTierFor, betterAgentAvailable, rollAgents, switchAgent } from "@/lib/engine/career";
 import { reactInOffice } from "@/lib/engine/office";
 import { agentReport, canRetire, mustRetire, retire, seasonSummary, startNextSeason, type AgentReport } from "@/lib/engine/season-end";
 import { clubKit, clubManager } from "@/lib/engine/people";
@@ -18,6 +19,7 @@ import { Face } from "./face";
 import { fill, teamName } from "./helpers";
 import { OfferBoard } from "./offers";
 import { OfficeTalk } from "./office";
+import { SeasonReport } from "./recap";
 import { CountryFlag } from "./region-picker";
 import { StatusBars } from "./status-bars";
 
@@ -73,6 +75,7 @@ export function SeasonEnd({ save, world, t, locale, onChange }: ScreenProps) {
 
       {step === "review" && (
         <div className="grid gap-5">
+          <SeasonReport save={save} summary={summary} world={world} t={t} locale={locale} />
           <dl className="grid grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-3">
             {[
               [t.dashboard.apps, summary.apps],
@@ -139,7 +142,7 @@ export function SeasonEnd({ save, world, t, locale, onChange }: ScreenProps) {
           kit={kit}
           club={club}
           t={t}
-          onReact={(id) => onChange(reactInOffice(save, id))}
+          onReact={(id, withAgent) => onChange(reactInOffice(save, id, withAgent))}
           onNext={() => {
             if (!newAgentPending) return openAgent();
             onChange(rollAgents(save));
@@ -220,10 +223,10 @@ export function SeasonEnd({ save, world, t, locale, onChange }: ScreenProps) {
                 best={advice?.pick?.id ?? null}
                 stay={canStay ? { title: fill(loanOver ? s.backFromLoan : s.stay, { club: teamName(world, stayClub, locale, loanOver ? parent!.level : contract.level, save.player.age + 1) }), text: fill(s.underContract, { year: stayUntil + 1 }), button: fill(s.startNext, { year: nextLabel }), onStay: () => onChange(startNextSeason(save, world, null)) } : undefined}
                 onSign={(id) => onChange(startNextSeason(save, world, id))}
-                onAskMore={(id) => {
-                  const r = askForMore(save, id);
+                onAskMore={(id, ask, withAgent) => {
+                  const r = negotiate(save, id, ask, withAgent);
                   onChange(r.save);
-                  return r;
+                  return r.result;
                 }}
               />
               {offers.length === 0 && <p className="text-muted-foreground">{s.noOffers}</p>}

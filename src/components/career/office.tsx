@@ -1,59 +1,23 @@
 "use client";
 
-import { BriefcaseIcon } from "lucide-react";
+import { BriefcaseIcon, UserIcon, UsersIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { officeAnswer, officeTopic, type OfficeReaction } from "@/lib/engine/office";
+import { AGENT_DEAL, agentDealChance, agentShouldCome, officeAnswer, officeEffects, officeMood, officeReactions, officeTip, officeTopic, type OfficeReaction } from "@/lib/engine/office";
 import type { Kit } from "@/lib/engine/people";
 import type { CareerSave, WorldClub } from "@/lib/engine/types";
 import { cn } from "@/lib/utils";
 import { Crest } from "./crest";
+import { type Effect, EffectChip } from "./effect-chip";
 import { Face } from "./face";
 import { type CareerDict, fill } from "./helpers";
 
 /** Your words go in quotes; an action like "(slams the door)" doesn't. */
-const quote = (s: string) => (s.startsWith("(") ? s : `"${s}"`);
+const quote = (s: string) => (s.startsWith("(") ? s : `“${s}”`);
 
 type TopicText = { says: string; reactions: Record<string, string>; replies: Record<string, string> };
 
-/** The manager's office, empty chair behind the desk: window onto the stadium, a trophy shelf, the club crest. */
-function OfficeScene({ kit, club }: { kit: Kit; club: WorldClub }) {
-  return (
-    <div aria-hidden className="relative -mx-3 aspect-[16/8] overflow-hidden border-y bg-[#2b2118] shadow-xl sm:mx-0 sm:aspect-[16/7] sm:rounded-2xl sm:border">
-      {/* wall + floor */}
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,#3b2f25_0%,#4a3a2c_64%,#2a1f17_64%,#1c140f_100%)]" />
-      {/* window onto the stadium at night */}
-      <div className="absolute start-[6%] top-[10%] h-[46%] w-[36%] overflow-hidden rounded-md border-4 border-[#1b140e] bg-[linear-gradient(180deg,#0b1d3a_0%,#1e3a5f_70%,#14532d_70%,#166534_100%)] shadow-inner">
-        <div className="absolute inset-x-[8%] top-[18%] flex justify-between">
-          {[0, 1, 2].map((i) => (
-            <span key={i} className="size-2 rounded-full bg-amber-100 shadow-[0_0_14px_6px_rgba(254,243,199,0.6)] motion-safe:animate-pulse" style={{ animationDelay: `${i * 0.4}s` }} />
-          ))}
-        </div>
-        <div className="absolute inset-x-0 bottom-[30%] h-[22%] bg-[repeating-linear-gradient(90deg,#1f2937_0_6px,#374151_6px_12px)] opacity-80" />
-        <div className="absolute inset-y-0 start-1/2 w-1 -translate-x-1/2 bg-[#1b140e]" />
-      </div>
-      {/* club crest on the wall */}
-      <div className="absolute start-1/2 top-[12%] grid size-[20%] -translate-x-1/2 place-items-center rounded-full bg-black/25 p-2 ring-4 rtl:translate-x-1/2" style={{ ["--tw-ring-color" as string]: kit.primary }}>
-        <Crest club={club} className="size-full" />
-      </div>
-      {/* trophy shelf */}
-      <div className="absolute end-[6%] top-[30%] w-[28%]">
-        <div className="flex items-end justify-around text-xl sm:text-2xl">
-          <span>🏆</span>
-          <span className="text-base">🥇</span>
-          <span>🏆</span>
-        </div>
-        <div className="h-1.5 rounded bg-[#1b140e]" />
-      </div>
-      {/* his empty chair and the desk */}
-      <div className="absolute start-1/2 bottom-[22%] h-[26%] w-[16%] -translate-x-1/2 rounded-t-xl bg-[#1c1917] shadow-inner rtl:translate-x-1/2" />
-      <div className="absolute inset-x-[12%] bottom-[6%] h-[22%] rounded-t-lg bg-[linear-gradient(180deg,#6b4a2f_0%,#4e3420_100%)] shadow-[0_-6px_20px_rgba(0,0,0,0.4)]">
-        <div className="absolute start-[12%] -top-3 h-3 w-10 rounded-sm bg-slate-200/80" />
-        <div className="absolute end-[14%] -top-5 text-lg">☕</div>
-      </div>
-    </div>
-  );
-}
+const MOOD = { happy: "😊", neutral: "😐", unhappy: "😠" } as const;
 
 function Typing() {
   return (
@@ -65,103 +29,192 @@ function Typing() {
   );
 }
 
+/** A line in the meeting, from someone at the table. */
+function Line({ face, name, role, tone = "plain", side = "start", children }: { face: React.ReactNode; name: string; role?: string; tone?: "plain" | "good" | "bad" | "agent" | "me"; side?: "start" | "end"; children: React.ReactNode }) {
+  const box = {
+    plain: "border bg-card",
+    good: "border-2 border-emerald-500/60 bg-emerald-500/10",
+    bad: "border-2 border-rose-500/60 bg-rose-500/10",
+    agent: "border border-amber-400/60 bg-amber-400/10",
+    me: "bg-primary text-primary-foreground",
+  }[tone];
+  return (
+    <div className={cn("animate-rise flex items-end gap-2.5", side === "end" && "flex-row-reverse")}>
+      <span className="shrink-0">{face}</span>
+      <div className={cn("max-w-[85%] min-w-0 rounded-2xl px-3.5 py-2.5 shadow-sm", side === "end" ? "rounded-ee-sm" : "rounded-es-sm", box)}>
+        <p className={cn("text-[11px] font-semibold", tone === "me" ? "opacity-80" : "text-muted-foreground")}>
+          {name}
+          {role && <span className="font-normal"> · {role}</span>}
+        </p>
+        <div className="leading-snug font-semibold">{children}</div>
+      </div>
+    </div>
+  );
+}
+
 /**
- * End-of-season talk in the manager's office. He says one thing about your
- * season; you pick how to react (effects are hidden until you've said it).
+ * End-of-season meeting with the manager. First (if you have an agent) you
+ * decide whether he comes; then the manager says his piece and you answer.
+ * With your agent in the room you get his tip — how good it is depends on him.
  */
-export function OfficeTalk({ save, coach, kit, club, t, onReact, onNext }: { save: CareerSave; coach: { name: string; face: number }; kit: Kit; club: WorldClub; t: CareerDict; onReact: (reactionId: string) => void; onNext: () => void }) {
+export function OfficeTalk({ save, coach, kit, club, t, onReact, onNext }: { save: CareerSave; coach: { name: string; face: number }; kit: Kit; club: WorldClub; t: CareerDict; onReact: (reactionId: string, withAgent: boolean) => void; onNext: () => void }) {
   const o = t.office;
   const topic = officeTopic(save);
+  const mood = officeMood(save);
   const text = (o.topics as Record<string, TopicText>)[topic.id];
   const answered = officeAnswer(save);
+  const agent = save.agent;
+  // null = not decided yet (only asked when you have an agent).
+  const [withAgent, setWithAgent] = useState<boolean | null>(answered ? answered.withAgent : agent ? null : false);
   const [intro, setIntro] = useState(!answered);
   const [replyTyping, setReplyTyping] = useState(!answered);
   const picked: OfficeReaction | null = answered?.reaction ?? null;
+  const inRoom = !!withAgent && !!agent;
+  const reactions = withAgent === null ? [] : officeReactions(save, inRoom);
+  const tip = withAgent === null ? null : officeTip(save, inRoom);
+  const come = agentShouldCome(save);
 
   useEffect(() => {
-    if (!intro) return;
-    const timer = setTimeout(() => setIntro(false), 1100);
+    if (!intro || withAgent === null) return;
+    const timer = setTimeout(() => setIntro(false), 1000);
     return () => clearTimeout(timer);
-  }, [intro]);
+  }, [intro, withAgent]);
   useEffect(() => {
     if (!picked || !replyTyping) return;
     const timer = setTimeout(() => setReplyTyping(false), 1200);
     return () => clearTimeout(timer);
   }, [picked, replyTyping]);
 
-  const chips = picked
+  const coachFace = <Face seed={coach.face} kind="manager" kit={kit} className="size-11 rounded-full ring-2 ring-white/70" title={coach.name} />;
+  const agentFace = agent ? <Face seed={agent.face} kind="agent" className="size-11 overflow-hidden rounded-full ring-2 ring-amber-400/70" title={agent.name} /> : null;
+  const meFace = <Face seed={save.player.face} kind="player" kit={kit} className="size-11 overflow-hidden rounded-full ring-2 ring-primary/60" title={save.player.name} />;
+
+  const say = (id: string) => (id === AGENT_DEAL ? o.agentDeal.say : text.reactions[id]);
+  const reply = (r: OfficeReaction) => (r.id === AGENT_DEAL ? (r.good ? o.agentDeal.won : o.agentDeal.lost) : text.replies[r.id]);
+
+  const fx = picked ? officeEffects(save, picked, inRoom) : null;
+  const chips: Effect[] = fx
     ? [
-        { label: `${picked.trust > 0 ? "+" : ""}${picked.trust} ${o.trust}`, good: picked.trust >= 0 },
-        ...Object.entries(picked.bars ?? {}).map(([k, v]) => ({ label: `${v > 0 ? "+" : ""}${v} ${t.bars[k as keyof typeof t.bars]}`, good: v > 0 })),
-        ...(picked.raise ? [{ label: o.raise, good: true }] : []),
-        ...(picked.leave ? [{ label: o.leave, good: false }] : []),
-      ]
+        { label: o.trust, value: fx.trust, good: fx.trust >= 0 },
+        ...Object.entries(fx.bars).map(([k, v]) => ({ label: t.bars[k as keyof typeof t.bars], value: v, good: v > 0 })),
+        ...(fx.raise ? [{ label: o.raise, good: true }] : []),
+        ...(fx.leave ? [{ label: o.leave, good: false }] : []),
+      ].filter((c) => c.value !== 0)
     : [];
 
   return (
-    <div className="grid grid-cols-1 gap-4">
-      <div className="relative">
-        <OfficeScene kit={kit} club={club} />
-        {/* What he says: a message popping up over the office */}
-        <div className="animate-pop relative z-10 mx-1 -mt-10 flex gap-3 rounded-2xl border bg-card p-3.5 shadow-2xl sm:mx-6">
-          <Face seed={coach.face} kind="manager" kit={kit} className="size-12 shrink-0 rounded-full ring-2" title={coach.name} />
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-muted-foreground">
-              {t.seasonEnd.manager} · {coach.name}
+    <div className="grid grid-cols-1 gap-3">
+      {/* Across the desk: the manager */}
+      <div className="relative overflow-hidden rounded-3xl p-4 text-white shadow-xl" style={{ background: `linear-gradient(135deg, color-mix(in oklab, ${kit.primary} 80%, #0b1220) 0%, #0b1220 100%)` }}>
+        <Crest club={club} className="pointer-events-none absolute -end-6 -top-6 size-36 opacity-15" />
+        <p className="relative text-[11px] font-bold tracking-[0.2em] text-white/60 uppercase">{o.where}</p>
+        <div className="relative mt-2 flex items-center gap-3">
+          <Face seed={coach.face} kind="manager" kit={kit} className="size-20 shrink-0 rounded-2xl shadow-lg ring-2 ring-white/40" title={coach.name} />
+          <div className="min-w-0">
+            <p className="truncate font-heading text-xl font-black">{coach.name}</p>
+            <p className="truncate text-sm text-white/75">{t.seasonEnd.manager}</p>
+            <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-bold">
+              <span aria-hidden>{MOOD[mood]}</span> {o.mood[mood]}
             </p>
-            {intro ? <Typing /> : <p className="animate-rise mt-0.5 text-lg leading-snug font-semibold">{text.says}</p>}
           </div>
+        </div>
+        {/* Your side of the table */}
+        <div className="relative mt-3 flex items-center gap-2 border-t border-white/15 pt-3 text-xs text-white/80">
+          <span className="font-semibold">{o.atTable}</span>
+          <span className="flex -space-x-2 rtl:space-x-reverse">
+            <Face seed={save.player.face} kind="player" kit={kit} className="size-8 overflow-hidden rounded-full ring-2 ring-[#0b1220]" />
+            {inRoom && <Face seed={agent!.face} kind="agent" className="animate-pop size-8 overflow-hidden rounded-full ring-2 ring-amber-400" />}
+          </span>
+          <span className="truncate">{inRoom ? fill(o.youAndAgent, { name: agent!.name }) : o.justYou}</span>
         </div>
       </div>
 
-      {/* How you react */}
-      {!intro && !picked && (
-        <div className="grid gap-2.5">
-          <p className="text-sm font-semibold text-muted-foreground">{o.howReact}</p>
-          {topic.reactions.map((r, i) => (
-            <button
-              key={r.id}
-              type="button"
-              onClick={() => {
-                setReplyTyping(true);
-                onReact(r.id);
-              }}
-              className="animate-rise min-h-14 rounded-2xl border-2 bg-card px-4 py-3 text-start text-base font-bold transition hover:border-primary active:scale-[0.98]"
-              style={{ animationDelay: `${i * 110}ms` }}
-            >
-              {quote(text.reactions[r.id])}
-            </button>
-          ))}
+      {/* Before going in: does the agent come? */}
+      {withAgent === null && agent && come && (
+        <div className="grid gap-3">
+          <Line face={agentFace} name={agent.name} role={o.agentRole} tone="agent">
+            {come.come ? o.come.yes : o.come.no}
+            <span className="mt-1 block text-xs font-normal text-muted-foreground">{o.come.hint}</span>
+          </Line>
+          <div className="grid grid-cols-2 gap-2">
+            <Button size="lg" variant="outline" className="h-14" onClick={() => setWithAgent(false)}>
+              <UserIcon aria-hidden /> {o.goAlone}
+            </Button>
+            <Button size="lg" className="h-14" onClick={() => setWithAgent(true)}>
+              <UsersIcon aria-hidden /> {fill(o.bringAgent, { name: agent.name.split(" ")[0] })}
+            </Button>
+          </div>
         </div>
       )}
 
-      {picked && (
+      {withAgent !== null && (
         <>
-          <div className="animate-rise flex justify-end">
-            <p className="max-w-md rounded-2xl rounded-se-sm bg-primary px-4 py-3 font-semibold text-primary-foreground">{quote(text.reactions[picked.id])}</p>
-          </div>
-          <div className={cn("animate-rise flex gap-3 rounded-2xl rounded-ss-sm border-2 p-3.5", replyTyping ? "bg-card" : picked.good ? "border-emerald-500/60 bg-emerald-500/10" : "border-rose-500/60 bg-rose-500/10")}>
-            <Face seed={coach.face} kind="manager" kit={kit} className="size-10 shrink-0 rounded-full" />
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold text-muted-foreground">
-                {t.seasonEnd.manager} · {coach.name}
-              </p>
-              {replyTyping ? <Typing /> : <p className="animate-rise mt-0.5 text-lg leading-snug font-semibold">{text.replies[picked.id]}</p>}
+          {inRoom && !intro && <Line face={coachFace} name={coach.name} tone={topic.money ? "plain" : "bad"}>{topic.money ? o.agentWelcome : o.agentUnwanted}</Line>}
+          <Line face={coachFace} name={coach.name}>
+            {intro ? <Typing /> : <span className="animate-rise block text-lg">{text.says}</span>}
+          </Line>
+
+          {/* The agent leans over */}
+          {!intro && !picked && tip && agent && (
+            <Line face={agentFace} name={agent.name} role={o.whispers} tone="agent">
+              {tip.pick === AGENT_DEAL ? o.tipDeal[tip.sure] : fill(o.tip[tip.sure], { answer: say(tip.pick).replace(/^\(|\)$/g, "") })}
+              {tip.avoid && <span className="mt-1 block text-sm text-rose-700 dark:text-rose-300">{fill(o.tipAvoid, { answer: say(tip.avoid).replace(/^\(|\)$/g, "") })}</span>}
+            </Line>
+          )}
+
+          {/* Your answer */}
+          {!intro && !picked && (
+            <div className="grid gap-2">
+              <p className="text-sm font-semibold text-muted-foreground">{o.howReact}</p>
+              {reactions.map((r, i) => {
+                const rec = tip?.pick === r.id;
+                const deal = r.id === AGENT_DEAL;
+                return (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => {
+                      setReplyTyping(true);
+                      onReact(r.id, inRoom);
+                    }}
+                    className={cn("animate-rise relative min-h-14 rounded-2xl border-2 bg-card px-4 py-3 text-start text-base font-bold transition hover:border-primary active:scale-[0.98]", rec && "border-amber-400", deal && "bg-amber-400/10")}
+                    style={{ animationDelay: `${i * 90}ms` }}
+                  >
+                    {deal && <span className="mb-0.5 block text-xs font-semibold text-amber-700 dark:text-amber-300">💼 {fill(o.agentDeal.chip, { pct: Math.round(agentDealChance(agent!) * 100) })}</span>}
+                    {quote(say(r.id))}
+                    {rec && (
+                      <span className="absolute -top-2.5 end-3 rounded-full bg-amber-400 px-2 py-px text-[11px] font-black text-black shadow">
+                        💼 {o.recommended}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
-          </div>
-          {!replyTyping && (
+          )}
+
+          {picked && (
             <>
-              <p className={cn("animate-pop text-center font-heading text-xl font-black", picked.good ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400")}>{picked.good ? o.wentWell : o.wentBadly}</p>
-              <div className="flex flex-wrap justify-center gap-1.5">
-                {chips.map((c, i) => (
-                  <span key={c.label} className={cn("animate-pop rounded-full px-3 py-1 text-sm font-bold tabular-nums", c.good ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "bg-rose-500/15 text-rose-700 dark:text-rose-300")} style={{ animationDelay: `${i * 90}ms` }}>
-                    {c.label}
-                  </span>
-                ))}
-              </div>
-              <Button size="lg" className="h-14 w-full sm:w-auto sm:justify-self-end" onClick={onNext}>
-                <BriefcaseIcon aria-hidden /> {fill(t.seasonEnd.toAgent, {})}
-              </Button>
+              <Line face={picked.id === AGENT_DEAL && agentFace ? agentFace : meFace} name={picked.id === AGENT_DEAL && agent ? agent.name : save.player.name} role={picked.id === AGENT_DEAL ? o.agentRole : undefined} tone={picked.id === AGENT_DEAL ? "agent" : "me"} side="end">
+                {quote(say(picked.id))}
+              </Line>
+              <Line face={coachFace} name={coach.name} tone={replyTyping ? "plain" : picked.good ? "good" : "bad"}>
+                {replyTyping ? <Typing /> : <span className="animate-rise block text-lg">{reply(picked)}</span>}
+              </Line>
+              {!replyTyping && (
+                <>
+                  <p className={cn("animate-pop mt-1 text-center font-heading text-xl font-black", picked.good ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400")}>{picked.good ? o.wentWell : o.wentBadly}</p>
+                  {fx?.unwanted && <p className="text-center text-xs text-muted-foreground">{o.unwantedNote}</p>}
+                  <div className="flex flex-wrap justify-center gap-1.5">
+                    {chips.map((c, i) => (
+                      <EffectChip key={c.label} e={c} size="md" className="animate-pop" style={{ animationDelay: `${i * 90}ms` }} />
+                    ))}
+                  </div>
+                  <Button size="lg" className="mt-1 h-14 w-full sm:w-auto sm:justify-self-end" onClick={onNext}>
+                    <BriefcaseIcon aria-hidden /> {t.seasonEnd.toAgent}
+                  </Button>
+                </>
+              )}
             </>
           )}
         </>

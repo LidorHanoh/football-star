@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { keyAttrs } from "@/lib/engine/attrs";
 import { attrWeight, canTrain, train, trainingGain } from "@/lib/engine/career";
 import { attrTier, type AttrTier } from "@/lib/engine/hype";
+import { staffTips } from "@/lib/engine/shop";
 import { type Attrs, type CareerSave } from "@/lib/engine/types";
 import { cn } from "@/lib/utils";
 import { type CareerDict, fill } from "./helpers";
@@ -35,6 +36,9 @@ export function TrainingList({ save, t, onChange }: { save: CareerSave; t: Caree
   const order = keyAttrs(p.position);
   const best = new Set(order.slice(0, 3));
   const gain = trainingGain(save);
+  // Your personal coach (if you hired one) points at what to train next.
+  const coachPick = staffTips(save).find((x) => x.who === "skillsCoach");
+  const pick = coachPick?.who === "skillsCoach" ? coachPick.attr : null;
   return (
     <>
       <ul className="grid gap-2 sm:grid-cols-2">
@@ -47,7 +51,7 @@ export function TrainingList({ save, t, onChange }: { save: CareerSave; t: Caree
           const weight = attrWeight(p.position, k);
           const lit = flash?.k === k;
           return (
-            <li key={k} className={cn("relative overflow-hidden rounded-2xl border bg-card p-3 transition", best.has(k) && "border-primary/40", lit && "ring-2 ring-emerald-400")}>
+            <li key={k} className={cn("relative overflow-hidden rounded-2xl border bg-card p-3 transition", best.has(k) && "border-primary/40", pick === k && "border-sky-500 ring-1 ring-sky-500/50", lit && "ring-2 ring-emerald-400")}>
               <div className="flex items-center gap-3">
                 <span key={`${k}${v}`} className={cn("grid size-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br font-heading text-2xl font-black text-white shadow-md tabular-nums", tone(raw), lit && "animate-pop")}>
                   <span>
@@ -59,6 +63,7 @@ export function TrainingList({ save, t, onChange }: { save: CareerSave; t: Caree
                   <p className="flex items-center gap-1.5 font-bold">
                     <span className="truncate">{labels[k]}</span>
                     {best.has(k) && <span className="shrink-0 rounded bg-primary/15 px-1 text-[10px] font-black text-primary">{t.training.key}</span>}
+                    {pick === k && <span className="shrink-0 rounded bg-sky-500 px-1.5 text-[10px] font-black text-white">🎯 {t.shop.tips.coachPick}</span>}
                   </p>
                   <span className={cn("mt-0.5 inline-block rounded-full px-2 py-px text-[11px] font-bold", TIER_COLOR[tier])}>{t.training.tiers[tier]}</span>
                   <p className="mt-1 truncate text-[11px] text-muted-foreground">{uses[k]}</p>

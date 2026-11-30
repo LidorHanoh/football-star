@@ -57,6 +57,8 @@ export interface Offer {
   trust: number;
   /** "Ask for more" already used on this offer. */
   negotiated?: "won" | "lost";
+  /** Times you asked for more (two at most). */
+  attempts?: number;
   /** Short label key for the UI: big club / steady path / fast track. */
   tag: "big" | "steady" | "fast" | "renew" | "transfer" | "talent" | "loan";
   /** Your expected place in that squad when you arrive (at the loan club, for a loan). */
@@ -301,7 +303,7 @@ export interface CareerSave {
   season: SeasonState | null;
   history: SeasonSummary[];
   /** End-of-season conversation choices made this season (manager / agent) */
-  talks: { manager?: string; agent?: string; newAgent?: string };
+  talks: { manager?: string; agent?: string; newAgent?: string; /** Your agent came to the end-of-season talk. */ agentIn?: boolean };
   /** Trivia topics picked at the start (empty = no trivia), plus the questions already asked. */
   trivia?: { topics: TriviaTopic[]; seen: string[]; right: number; asked: number };
   /** Situations faced recently (so they don't repeat too soon). */

@@ -5,9 +5,11 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { Locale } from "@/i18n/config";
 import { keyAttrs } from "@/lib/engine/attrs";
-import { buy, canBuy, SHOP, type ShopCategory, type ShopItem } from "@/lib/engine/shop";
+import { netWage } from "@/lib/engine/career";
+import { buy, canBuy, halfPay, SHOP, STAFF, STAFF_UPKEEP, staffCost, staffTips, type ShopCategory, type ShopItem } from "@/lib/engine/shop";
 import type { Attrs, Bars, CareerSave } from "@/lib/engine/types";
 import { cn } from "@/lib/utils";
+import { type Effect, EffectChip } from "./effect-chip";
 import { type CareerDict, fill, money } from "./helpers";
 
 const CATS: ShopCategory[] = ["boots", "training", "health", "life"];
@@ -18,9 +20,9 @@ export function ShopTab({ save, t, locale, onChange }: { save: CareerSave; t: Ca
   const [bought, setBought] = useState<string | null>(null);
   const balance = save.wallet?.balance ?? 0;
   const labels = save.player.position === "GK" ? t.attrs.gk : t.attrs.outfield;
-  const effects = (item: ShopItem) => [
-    ...Object.entries(item.attrs ?? {}).map(([k, v]) => `+${v} ${labels[(k === "key" ? keyAttrs(save.player.position)[0] : k) as keyof Attrs]}`),
-    ...Object.entries(item.bars ?? {}).map(([k, v]) => `+${v} ${t.bars[k as keyof Bars]}`),
+  const effects = (item: ShopItem): Effect[] => [
+    ...Object.entries(item.attrs ?? {}).map(([k, v]) => ({ label: labels[(k === "key" ? keyAttrs(save.player.position)[0] : k) as keyof Attrs], value: v, kind: "attr" as const, good: true })),
+    ...Object.entries(item.bars ?? {}).map(([k, v]) => ({ label: t.bars[k as keyof Bars], value: v, good: true })),
   ];
 
   return (
@@ -36,6 +38,26 @@ export function ShopTab({ save, t, locale, onChange }: { save: CareerSave; t: Ca
           {money(balance, locale)}
         </p>
         <p className="mt-1 text-xs text-white/75 tabular-nums">{fill(sh.earned, { total: money(save.wallet?.earned ?? 0, locale) })}</p>
+        {save.contract && (
+          <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
+            <div className="rounded-xl bg-black/20 p-2">
+              <dt className="text-white/70">{sh.nextPay}</dt>
+              {(() => {
+                const pay = halfPay(save, netWage(save.contract.wage, save.agent));
+                return (
+                  <dd dir="ltr" className={cn("font-heading text-lg font-black tabular-nums", pay < 0 && "text-rose-300")}>
+                    {pay < 0 ? "−" : ""}
+                    {money(Math.abs(pay), locale)}
+                  </dd>
+                );
+              })()}
+            </div>
+            <div className="rounded-xl bg-black/20 p-2">
+              <dt className="text-white/70">{sh.staffCost}</dt>
+              <dd className="font-heading text-lg font-black tabular-nums">{staffCost(save) ? `−${money(staffCost(save), locale)}` : "–"}</dd>
+            </div>
+          </dl>
+        )}
         <p className="mt-2 text-xs text-white/80">{sh.hint}</p>
       </div>
 
@@ -47,18 +69,18 @@ export function ShopTab({ save, t, locale, onChange }: { save: CareerSave; t: Ca
               const state = canBuy(save, item);
               const text = sh.items[item.id as keyof typeof sh.items];
               return (
-                <li key={item.id} className={cn("flex items-center gap-3 rounded-2xl border bg-card p-3 transition", state === "owned" && "border-emerald-500/50 bg-emerald-500/5", state === "locked" && "opacity-55", bought === item.id && "animate-pop")}>
+                <li key={item.id} className={cn("flex items-start gap-3 rounded-2xl border bg-card p-3 transition", state === "owned" && "border-emerald-500/50 bg-emerald-500/5", state === "locked" && "opacity-55", bought === item.id && "animate-pop")}>
                   <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-muted text-2xl" aria-hidden>
                     {item.icon}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-bold">{text.name}</span>
                     <span className="block truncate text-xs text-muted-foreground">{text.desc}</span>
+                    {item.id in sh.perks && <span className="mt-0.5 block text-xs font-semibold text-sky-700 dark:text-sky-300">✦ {sh.perks[item.id as keyof typeof sh.perks]}</span>}
+                    {STAFF.includes(item.id) && <span className="block text-[11px] text-muted-foreground tabular-nums">{fill(sh.upkeep, { cost: money(Math.round(item.price * STAFF_UPKEEP), locale) })}</span>}
                     <span className="mt-1 flex flex-wrap gap-1">
                       {effects(item).map((e) => (
-                        <span key={e} className="rounded-md bg-emerald-500/15 px-1.5 py-px text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-                          {e}
-                        </span>
+                        <EffectChip key={e.label} e={e} size="xs" />
                       ))}
                     </span>
                   </span>
@@ -92,5 +114,34 @@ export function ShopTab({ save, t, locale, onChange }: { save: CareerSave; t: Ca
         </section>
       ))}
     </div>
+  );
+}
+
+/** Advice from the people you hired (shown only once you own them). */
+export function StaffTips({ save, t }: { save: CareerSave; t: CareerDict }) {
+  const tips = staffTips(save);
+  if (!tips.length) return null;
+  const s = t.shop.tips;
+  const labels = save.player.position === "GK" ? t.attrs.gk : t.attrs.outfield;
+  const icon = { skillsCoach: "🎯", analyst: "📊", physio: "🩺", chef: "🥗" } as const;
+  return (
+    <section className="rounded-3xl border border-sky-500/40 bg-sky-500/5 p-3">
+      <h3 className="mb-2 text-sm font-bold">{s.title}</h3>
+      <ul className="grid gap-2">
+        {tips.map((tip) => (
+          <li key={tip.who} className="flex items-start gap-2.5 rounded-2xl bg-card p-2.5 text-sm shadow-sm">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-muted text-lg" aria-hidden>
+              {icon[tip.who]}
+            </span>
+            <span className="min-w-0">
+              <span className="block text-xs font-semibold text-muted-foreground">{t.shop.items[tip.who].name}</span>
+              {tip.who === "skillsCoach" && fill(s.train, { attr: labels[tip.attr] })}
+              {tip.who === "analyst" && s.bars[tip.bar]}
+              {(tip.who === "physio" || tip.who === "chef") && fill(tip.ok ? s.fitOk : s.fitLow, { n: tip.fitness })}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
