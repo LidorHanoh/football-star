@@ -23,9 +23,11 @@ import { SetPieceGame } from "./set-piece";
 import { DrawTakeover, FAN_MOMENTS, type FanMoment, FanTakeover, NewsTakeover, SituationTakeover, type Toast, Toasts } from "./situations";
 import { IntlTakeover, TournamentTakeover } from "./international";
 import { TriviaTakeover, useTriviaData } from "./trivia";
+import { MomentTakeover, NameTakeover } from "./moment";
+import { planMoments, resolveMoment } from "@/lib/engine/moments";
 import { useSquad } from "./use-squad";
 
-type Step = "pre" | "score" | "post" | "clip" | "setpiece" | "end";
+type Step = "pre" | "moment" | "score" | "post" | "clip" | "setpiece" | "end";
 
 /** Something that takes over the screen between matches. */
 type Moment =
@@ -39,7 +41,8 @@ type Moment =
   | { kind: "news"; icon: string; title: string; text: string; good: boolean }
   | { kind: "role"; up: boolean; to: Role }
   | { kind: "intl"; brk: IntlBreak }
-  | { kind: "tournament"; tour: Tournament };
+  | { kind: "tournament"; tour: Tournament }
+  | { kind: "name"; reason: "europe" | "national" };
 
 const STAGE_ICON: Record<KnockoutStage, string> = { po: "🎟️", r16: "🎯", qf: "🔥", sf: "⚡", final: "🏆" };
 
@@ -88,7 +91,7 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
   const { players: squad } = useSquad(level === "youth" ? { ...myClub, id: `${myClub.id}-youth`, teamRating: myClub.teamRating - 12 } : myClub, locale, israeli, level === "youth");
   const cast = { squad, coach: coach.name, agent: before.agent?.name, israeli, clubId: myClub.id };
   const nation = before.player.nationality;
-  const triviaOn = !!before.trivia?.topics.length;
+  const triviaOn = true;
   const trivia = useTriviaData(triviaOn);
 
   // What happens in between matches is fixed for the half (seeded, so a reload is the same).
@@ -116,9 +119,14 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
     const draw = after.season!.europe && !prior.some((x) => x.comp === "cl" || x.comp === "el") && firstEuro >= 0 ? { index: firstEuro, comp: after.season!.europe.comp, clubs: after.season!.europe.draw } : null;
     // International breaks (shown when you're called up, or only just missed out).
     const intlAt = (after.season!.intl ?? []).filter((b) => b.half === half && (b.picked || b.close)).map((brk) => ({ brk, index: at(brk.at) }));
-    return { decisions, fanAfter, triviaAt, draw, intlAt };
+    // Big moments in a few of your league matches.
+    const moments = new Map(planMoments(before, after, half).map((p) => [p.index, p]));
+    // First time on the big stage abroad: choose your name in English (before the draw / the call-up).
+    const firstStage = !before.player.intlName ? [...(draw ? [{ index: draw.index, reason: "europe" as const }] : []), ...intlAt.filter((b) => b.brk.picked).map((b) => ({ index: b.index, reason: "national" as const }))].sort((a, b) => a.index - b.index)[0] : undefined;
+    return { decisions, fanAfter, triviaAt, draw, intlAt, moments, nameAt: firstStage ?? null };
   });
-  const { decisions, fanAfter, triviaAt, draw, intlAt } = plan;
+  const { decisions, fanAfter, triviaAt, draw, intlAt, moments, nameAt } = plan;
+  const momentsDone = useRef(new Set<number>());
 
   const questions = useMemo(() => {
     if (!trivia || !before.trivia) return [];
@@ -162,6 +170,7 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
       triviaAt.forEach((at, j) => {
         if (at === k && questions[j]) q.push({ kind: "trivia", q: questions[j]!, slot: j });
       });
+      if (nameAt && nameAt.index === k) q.push({ kind: "name", reason: nameAt.reason });
       if (draw && draw.index === k) q.push({ kind: "draw", comp: draw.comp, clubs: draw.clubs });
       for (const b of intlAt) if (b.index === k) q.push({ kind: "intl", brk: b.brk });
       if (k > 0 && matches[k - 1].out && !x.out) q.push({ kind: "recovered" });
@@ -185,6 +194,7 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
   const endQueue: Moment[] = [
     ...events.filter((e) => e.key === "breakthrough").map((e): Moment => ({ kind: "news", icon: "🚀", good: true, title: t.breakthrough.title, text: fill(t.breakthrough.text, { from: e.params!.from, to: e.params!.to }) })),
     ...events.filter((e) => e.key === "roleDown" || e.key === "roleUp").map((e): Moment => ({ kind: "role", up: e.key === "roleUp", to: e.params!.to as Role })),
+    ...events.filter((e) => e.key === "positionChanged" || e.key === "positionKept").map((e): Moment => ({ kind: "news", icon: e.key === "positionChanged" ? "🔄" : "↩️", good: e.key === "positionChanged", title: e.key === "positionChanged" ? t.trial.changedTitle : t.trial.keptTitle, text: fill(e.key === "positionChanged" ? t.trial.changedText : t.trial.keptText, { pos: t.positions[e.params!.pos as keyof typeof t.positions] }) })),
     ...events.filter((e) => e.key === "qualifiedCl" || e.key === "qualifiedEl").map((e): Moment => ({ kind: "news", icon: e.key === "qualifiedCl" ? "⭐" : "🟠", good: true, title: t.compNews.qualifiedTitle, text: fill(t.compNews.qualifiedText, { comp: t.comps[e.key === "qualifiedCl" ? "cl" : "el"] }) })),
     ...tourMoments,
   ];
@@ -233,8 +243,12 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
   function go(k: number, st: Step, q = 0) {
     for (;;) {
       if (st === "pre" && !queue(k, "pre")[q]) {
-        st = "score";
-        kickoffToasts(k);
+        if (moments.has(k) && !momentsDone.current.has(k)) st = "moment";
+        else {
+          st = "score";
+          kickoffToasts(k);
+        }
+        if (st === "moment") break;
       } else if (st === "post" && !queue(k, "post")[q]) {
         q = 0;
         const x = matches[k];
@@ -294,6 +308,7 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
           t={t}
           cast={cast}
           won={gambleWon(before, half, current.situation.id)}
+          half={half}
           onChoose={(opt) => {
             setSave(chooseSituation(saveRef.current, half, current.situation.id, opt));
             closeMoment();
@@ -317,6 +332,40 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
               season: { ...s.season!, trivia: { ...s.season!.trivia, [`${half}:${current.slot}`]: right } },
             });
             closeMoment();
+          }}
+        />
+      )}
+      {current?.kind === "name" && (
+        <NameTakeover
+          save={save}
+          t={t}
+          reason={current.reason}
+          onDone={(n) => {
+            const s = saveRef.current;
+            setSave({ ...s, player: { ...s.player, intlName: n } });
+            closeMoment();
+          }}
+        />
+      )}
+      {step === "moment" && m && opp && moments.get(i) && (
+        <MomentTakeover
+          key={`mo${i}`}
+          save={save}
+          planned={moments.get(i)!}
+          opp={opp}
+          oppLevel={level === "youth" ? opp.teamRating - 12 : opp.teamRating}
+          oppName={nameOf(opp.id)}
+          t={t}
+          onPick={(mv) => {
+            momentsDone.current.add(i);
+            const r = resolveMoment(saveRef.current, offset + i, half, moments.get(i)!, mv, level === "youth" ? opp.teamRating - 12 : opp.teamRating);
+            setSave(r.save);
+            return r.ok;
+          }}
+          onDone={() => {
+            momentsDone.current.add(i);
+            kickoffToasts(i);
+            setPos({ i, step: "score", qi: 0 });
           }}
         />
       )}

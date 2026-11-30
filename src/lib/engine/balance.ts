@@ -5,11 +5,11 @@ export const BALANCE = {
     rating: [36, 42] as const, // world rating range for a new player (a long way from the top)
     // Hidden. Wide on purpose: some careers never leave the lower divisions, a few become world class.
     potential: { min: 47, max: 96, mean: 69, sd: 12 },
-    bars: { trust: 50, form: 50, training: 50, fitness: 90, fans: 20, chemistry: 50 },
+    bars: { trust: 50, form: 50, training: 50, fitness: 90, fans: 20, chemistry: 50, morale: 55 },
   },
 
   offers: {
-    count: 3,
+    count: 3, // offers on the table at once (start and every summer)
     /** Youth contract: years */
     youthYears: [2, 3] as const,
     /** Weekly wage (€) for a youth contract = base × growth^reputation */

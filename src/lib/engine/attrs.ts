@@ -86,7 +86,7 @@ export const DEFAULT_KIT: Record<Position, number> = { GK: 1, RB: 2, LB: 3, CB: 
 // ---------------------------------------------------------------------------
 /** Your place in a squad of strength `teamStrength` (avg of the best XI). */
 export function roleFor(rating: number, teamStrength: number, trust = 50): Role {
-  const gap = rating - teamStrength + (trust - 50) * 0.08;
+  const gap = rating - teamStrength + (trust - 50) * 0.13;
   return gap >= 4 ? "star" : gap >= -1.5 ? "starter" : gap >= -5.5 ? "rotation" : "bench";
 }
 

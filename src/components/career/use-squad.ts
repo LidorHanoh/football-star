@@ -6,8 +6,6 @@ import { isLowerClub } from "@/lib/engine/lower-leagues";
 import { hash, personName } from "@/lib/engine/people";
 import { Rng } from "@/lib/engine/rng";
 import type { Position, WorldClub } from "@/lib/engine/types";
-import { createClient } from "@/lib/supabase/client";
-import { isSupabaseConfigured } from "@/lib/supabase/env";
 
 export interface SquadPlayer {
   id: string;
@@ -37,68 +35,68 @@ export function generatedSquad(club: WorldClub, israeli: boolean): SquadPlayer[]
 }
 
 const cache = new Map<string, SquadPlayer[]>();
+const leagueFiles = new Map<string, Promise<void>>();
+type Row = [name: string, position: Position, number: number | null, rating: number, age: number | null, nationality: string | null];
 
-/** The club's real squad (from the database), or a generated one (amateur clubs; `made` = a youth side). */
+/** One league's squads (a static file from scripts/build-static-data.mjs), fetched once. */
+function loadLeague(leagueKey: string) {
+  let p = leagueFiles.get(leagueKey);
+  if (!p) {
+    p = fetch(`/data/squads/${leagueKey}.json`)
+      .then((r) => (r.ok ? (r.json() as Promise<Record<string, Row[]>>) : Promise.reject(new Error(String(r.status)))))
+      .then((data) => {
+        for (const [clubId, rows] of Object.entries(data)) cache.set(clubId, rows.map(([name, position, number, rating, age, nationality], i) => ({ id: `${clubId}-${i}`, name, position, number, rating, age, nationality })));
+      })
+      .catch((e) => {
+        leagueFiles.delete(leagueKey); // try again next time
+        throw e;
+      });
+    leagueFiles.set(leagueKey, p);
+  }
+  return p;
+}
+
+/** The club's real squad, or a generated one (amateur clubs; `made` = a youth side). */
 export function useSquad(club: WorldClub, locale: Locale, israeli: boolean, made = false) {
   const clubId = club.id;
   const lower = made || isLowerClub(clubId);
-  const [players, setPlayers] = useState<SquadPlayer[] | null>(() => (lower ? generatedSquad(club, israeli) : (cache.get(clubId) ?? null)));
+  const [, setTick] = useState(0);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    if (lower || cache.has(clubId) || !isSupabaseConfigured) return;
+    if (lower || cache.has(clubId)) return;
     let live = true;
-    createClient()
-      .from("players")
-      .select("id, name, position, shirt_number, rating_world, age, nationality")
-      .eq("club_id", clubId)
-      .order("rating_world", { ascending: false })
-      .then(({ data, error }) => {
-        if (!live) return;
-        if (error || !data) return setFailed(true);
-        const list = data.map((p) => ({ id: p.id, name: (p.name as { en: string; he?: string })[locale === "he" ? "he" : "en"] ?? (p.name as { en: string }).en, position: p.position as Position, number: p.shirt_number, rating: p.rating_world, age: p.age, nationality: p.nationality }));
-        cache.set(clubId, list);
-        setPlayers(list);
-      });
+    loadLeague(club.leagueKey).then(
+      () => live && setTick((n) => n + 1),
+      () => live && setFailed(true),
+    );
     return () => {
       live = false;
     };
-  }, [clubId, locale, lower]);
+  }, [clubId, club.leagueKey, lower]);
 
-  return { players: lower ? generatedSquad(club, israeli) : (players ?? cache.get(clubId) ?? null), failed };
+  void locale;
+  return { players: lower ? generatedSquad(club, israeli) : (cache.get(clubId) ?? null), failed: failed && !cache.has(clubId) };
 }
 
 /**
- * Many clubs' squads at once (one database query for the ones not loaded yet).
+ * Many clubs' squads at once (each league file is fetched once).
  * `made` = youth sides, always generated.
  */
 export function useSquads(clubs: WorldClub[], locale: Locale, israeli: boolean, made = false) {
   const key = clubs.map((c) => c.id).join(",");
   const [, setTick] = useState(0);
   useEffect(() => {
-    const missing = clubs.filter((c) => !made && !isLowerClub(c.id) && !cache.has(c.id)).map((c) => c.id);
-    if (!missing.length || !isSupabaseConfigured) return;
+    const leagues = [...new Set(clubs.filter((c) => !made && !isLowerClub(c.id) && !cache.has(c.id)).map((c) => c.leagueKey))];
+    if (!leagues.length) return;
     let live = true;
-    createClient()
-      .from("players")
-      .select("id, name, position, shirt_number, rating_world, age, nationality, club_id")
-      .in("club_id", missing)
-      .order("rating_world", { ascending: false })
-      .then(({ data, error }) => {
-        if (error || !data) return;
-        const by = new Map<string, SquadPlayer[]>(missing.map((id) => [id, []]));
-        for (const p of data) {
-          const name = p.name as { en: string; he?: string };
-          by.get(p.club_id as string)?.push({ id: p.id, name: (locale === "he" ? name.he : undefined) ?? name.en, position: p.position as Position, number: p.shirt_number, rating: p.rating_world, age: p.age, nationality: p.nationality });
-        }
-        for (const [id, list] of by) if (list.length) cache.set(id, list);
-        if (live) setTick((n) => n + 1);
-      });
+    Promise.allSettled(leagues.map(loadLeague)).then(() => live && setTick((n) => n + 1));
     return () => {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, locale, made]);
+  }, [key, made]);
+  void locale;
   const out: Record<string, SquadPlayer[]> = {};
   for (const c of clubs) {
     if (made) out[c.id] = generatedSquad({ ...c, id: `${c.id}-youth`, teamRating: c.teamRating - 12 }, israeli);

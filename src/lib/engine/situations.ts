@@ -1,4 +1,5 @@
 import { keyAttrs, overall } from "./attrs";
+import { POSITIONS, type Position } from "./types";
 import { hash } from "./people";
 import { clamp, Rng } from "./rng";
 import type { Attrs, Bars, CareerSave } from "./types";
@@ -67,7 +68,7 @@ export const SITUATIONS: Situation[] = [
   { id: "derbyPress", options: [o("bold", "journalist", true, { fans: 4, trust: -2 }), o("humble", "coach", true, { trust: 2 })] },
   { id: "rivalTaunt", options: [g("reply", "fan", { fans: 5, form: 2 }, { trust: -4, fans: -2 }), o("ignore", "coach", true, { trust: 2 })] },
   { id: "leadWarmup", options: [o("lead", "captain", true, { chemistry: 3, trust: 2 }), o("decline", "captain", false, { chemistry: -1 })] },
-  { id: "newRole", options: [o("learn", "coach", true, { trust: 3, form: -1 }, { key2: 0.3 }), o("stick", "coach", false, { form: 2, trust: -2 })] },
+  { id: "positionTrial", when: (s) => !isGk(s) && !s.trial && s.player.age >= 17 && !!trialTarget(s), options: [o("try", "coach", true, { trust: 3, form: -1 }), o("stick", "coach", false, { form: 2, trust: -3 })] },
   { id: "newBoots", options: [o("wear", "agent", true, { fans: 3, form: -2 }), o("old", "teammate", true, { form: 2 })] },
   { id: "familyVisit", options: [o("family", "dad", true, { form: 2, fitness: 2, training: -2 }), o("train", "dad", false, { training: 3 })] },
   { id: "iceBath", options: [o("bath", "physio", true, { fitness: 4 }), o("home", "physio", false, { fitness: -1, form: 1 })] },
@@ -87,6 +88,27 @@ export const SITUATIONS: Situation[] = [
   { id: "language", when: (s, ctx) => !!ctx.clubCountry && ctx.clubCountry !== s.player.nationality, options: [o("learn", "teammate", true, { chemistry: 4, training: -2 }), o("skip", "teammate", false, { chemistry: -2 })] },
   { id: "penaltyPractice", when: (s) => !isGk(s), options: [o("practice", "coach", true, { fitness: -1 }, { shooting: 0.4 }), o("skip", "coach", false, { fitness: 1 })] },
 ];
+
+/** Positions next to yours that a coach might try you in. */
+const NEAR: Record<Position, Position[]> = {
+  GK: [],
+  CB: ["DM", "RB", "LB"],
+  LB: ["LW", "CB"],
+  RB: ["RW", "CB"],
+  DM: ["CM", "CB"],
+  CM: ["DM", "AM"],
+  AM: ["CM", "LW", "RW", "ST"],
+  LW: ["RW", "AM", "ST", "LB"],
+  RW: ["LW", "AM", "ST", "RB"],
+  ST: ["LW", "RW", "AM"],
+};
+
+/** Where the coach wants to try you: the neighbouring position your attributes suit best. */
+export function trialTarget(s: CareerSave): Position | null {
+  const options = NEAR[s.player.position].filter((p) => POSITIONS.includes(p));
+  if (!options.length) return null;
+  return [...options].sort((a, b) => overall(s.player.attrs, b) - overall(s.player.attrs, a))[0];
+}
 
 const byId = new Map(SITUATIONS.map((s) => [s.id, s]));
 export const situationById = (id: string) => byId.get(id);
@@ -118,6 +140,9 @@ export function halfSituations(save: CareerSave, half: 1 | 2, ctx: SituationCont
   const isGamble = (x: Situation) => x.options.some((op) => op.gamble);
   const gambles = rest.filter((x) => isGamble(x) && !picked.includes(x));
   if (half === 2 && !picked.some(isGamble) && gambles.length && rng.chance(0.6)) picked[picked.length - 1] = gambles[0];
+  // Now and then the coach wants to try you somewhere new (about one season in four).
+  const trial = fits.find((x) => x.id === "positionTrial");
+  if (trial && half === 1 && !picked.includes(trial) && rng.chance(0.28)) picked[picked.length - 1] = trial;
   // Spread them out: the welcome night comes right away, the rest during the half.
   return picked.map((situation, i) => ({ situation, at: situation.id === "welcomeNight" ? 0 : count === 1 ? rng.range(0.3, 0.7) : i === 0 ? rng.range(0.15, 0.4) : rng.range(0.55, 0.85) }));
 }
@@ -138,6 +163,19 @@ export const gambleWon = (save: CareerSave, half: number, situationId: string) =
 /** The effects an option will have (a gamble's depend on the roulette). */
 export const optionBars = (opt: SituationOption, won: boolean) => (opt.gamble ? (won ? opt.gamble.win : opt.gamble.lose) : opt.bars) ?? {};
 
+/**
+ * What a choice really does to your bars: the listed effect, made bigger and
+ * a bit unpredictable (×1.4–2.8, never zero). Seeded, so a reload is the same.
+ */
+export function scaledBars(save: CareerSave, half: number, situationId: string, opt: SituationOption, won: boolean): Partial<Bars> {
+  const rng = new Rng(hash(`${save.id}:${save.season?.year}:${half}:${situationId}:${opt.id}:fx`));
+  const out: Partial<Bars> = {};
+  for (const [k, v] of Object.entries(optionBars(opt, won)) as [keyof Bars, number][]) out[k] = Math.sign(v) * Math.max(1, Math.round(Math.abs(v) * rng.range(1.4, 2.8)));
+  // How it goes down with the people around you moves your morale too.
+  if (out.morale === undefined) out.morale = Math.round(((opt.gamble ? won : opt.good) ? 1 : -1) * rng.range(1, 4));
+  return out;
+}
+
 /** Apply a choice. Effects land straight away (bars, attributes) and risky ones raise the injury risk for the next stretch. */
 export function chooseSituation(save: CareerSave, half: number, situationId: string, optionId: string): CareerSave {
   const sit = byId.get(situationId);
@@ -145,7 +183,7 @@ export function chooseSituation(save: CareerSave, half: number, situationId: str
   if (!sit || !opt || !save.season || choiceOf(save, half, situationId)) return save;
   const won = gambleWon(save, half, situationId);
   const bars = { ...save.bars };
-  for (const [k, v] of Object.entries(optionBars(opt, won)) as [keyof Bars, number][]) bars[k] = Math.round(clamp((bars[k] ?? 50) + v, 0, 100));
+  for (const [k, v] of Object.entries(scaledBars(save, half, situationId, opt, won)) as [keyof Bars, number][]) bars[k] = Math.round(clamp((bars[k] ?? 50) + v, 0, 100));
   const attrs = { ...save.player.attrs };
   for (const [k, v] of Object.entries(opt.attrs ?? {}) as [AttrKey, number][]) {
     const a = resolveAttr(save, k);
@@ -162,5 +200,6 @@ export function chooseSituation(save: CareerSave, half: number, situationId: str
       risk: (save.season.risk ?? 0) + (opt.risk ?? 0),
     },
     seenSituations: [...(save.seenSituations ?? []).filter((id) => id !== situationId), situationId].slice(-24),
+    ...(situationId === "positionTrial" && optionId === "try" && trialTarget(save) ? { trial: { to: trialTarget(save)!, from: save.player.position } } : {}),
   };
 }

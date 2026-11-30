@@ -6,7 +6,6 @@ import { roleFor } from "@/lib/engine/attrs";
 import { teamStrength } from "@/lib/engine/career";
 import { clubKit, clubManager } from "@/lib/engine/people";
 import type { CareerSave, Position, World } from "@/lib/engine/types";
-import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { cn } from "@/lib/utils";
 import { Face } from "./face";
 import { type SquadPlayer, useSquad } from "./use-squad";
@@ -84,7 +83,7 @@ export function Squad({ save, world, t, locale }: { save: CareerSave; world: Wor
           <div className="absolute top-1/2 left-1/2 size-[22%] -translate-1/2 rounded-full border border-white/40" />
           <div className="absolute bottom-[4%] left-1/2 h-[14%] w-[44%] -translate-x-1/2 border border-b-0 border-white/40" />
           <div className="absolute top-[4%] left-1/2 h-[14%] w-[44%] -translate-x-1/2 border border-t-0 border-white/40" />
-          {players === null && !failed && isSupabaseConfigured && <p className="absolute inset-0 grid place-items-center text-white/80">{t.squad.loading}</p>}
+          {players === null && !failed && <p className="absolute inset-0 grid place-items-center text-white/80">{t.squad.loading}</p>}
           {xi.map((p, i) =>
             p ? (
               <div key={p.id} className="animate-pop absolute flex w-20 -translate-1/2 flex-col items-center" style={{ left: `${SLOTS[i].x}%`, top: `${SLOTS[i].y}%`, animationDelay: `${i * 40}ms` }}>

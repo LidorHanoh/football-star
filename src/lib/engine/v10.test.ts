@@ -25,12 +25,12 @@ function ligaBetSeason(rating: number, seed: number): CareerSave {
   return playHalf(playHalf(s, world).save, world).save;
 }
 
-describe("v10: five start offers, top-flight interest, call-ups only from the top flight", () => {
-  it("starts with five different clubs, from the top division down to Liga Bet", () => {
+describe("v10: three start offers, top-flight interest, call-ups only from the top flight", () => {
+  it("starts with three different clubs, from the top division down to the amateur leagues", () => {
     for (const seed of [1, 2, 3, 4, 5]) {
       const s = startOffers(createCareer({ name: "A", nationality: "Israel", position: "ST", foot: "right" }, seed), world, ["isr", "isr2", "isr3", "isr4"]);
-      expect(s.offers).toHaveLength(5);
-      expect(new Set(s.offers.map((o) => o.clubId)).size).toBe(5);
+      expect(s.offers).toHaveLength(3);
+      expect(new Set(s.offers.map((o) => o.clubId)).size).toBe(3);
       expect(s.offers[0].clubId.startsWith("isr-")).toBe(true);
       expect(s.offers.some((o) => o.level === "youth")).toBe(true);
       expect(s.offers.some((o) => o.level === "first")).toBe(true);

@@ -10,7 +10,7 @@ export interface KitStyle {
   pattern: "plain" | "stripes" | "sash" | "halves";
 }
 
-/** A few looks to try on (cosmetic — your real kit is your club's). */
+/** The shirt on the create screen (your real kit is your club's). */
 export const KIT_STYLES: KitStyle[] = [
   { primary: "#dc2626", secondary: "#ffffff", text: "#ffffff", pattern: "plain" },
   { primary: "#1d4ed8", secondary: "#facc15", text: "#ffffff", pattern: "stripes" },
@@ -27,6 +27,9 @@ const SHIRT =
 export function KitPreview({ name, number, kit, className }: { name: string; number: number; kit: KitStyle; className?: string }) {
   const uid = useId().replace(/:/g, "");
   const label = (name.trim() || "—").toUpperCase();
+  // Hebrew is drawn right to left as one run: letter-spacing would split it into
+  // single letters and the browser then lays them out backwards.
+  const rtl = /[֐-׿]/.test(label);
   // Shrink long names so they always fit across the shoulders.
   const nameSize = Math.max(11, Math.min(22, 210 / Math.max(label.length, 1)));
   const outline = kit.text === "#ffffff" ? "rgba(0,0,0,0.55)" : "rgba(255,255,255,0.35)";
@@ -72,7 +75,7 @@ export function KitPreview({ name, number, kit, className }: { name: string; num
       <path d={SHIRT} fill="none" stroke="#000" strokeOpacity="0.35" strokeWidth="1.5" strokeLinejoin="round" />
 
       {/* name across the shoulders */}
-      <text x="100" y="74" textAnchor="middle" fontFamily="system-ui, 'Segoe UI', Arial, sans-serif" fontWeight="900" fontSize={nameSize} letterSpacing="1.5" fill={kit.text} stroke={outline} strokeWidth="1.6" paintOrder="stroke">
+      <text x="100" y="74" textAnchor="middle" fontFamily="system-ui, 'Segoe UI', Arial, sans-serif" fontWeight="900" fontSize={nameSize} letterSpacing={rtl ? undefined : "1.5"} direction={rtl ? "rtl" : "ltr"} unicodeBidi="embed" fill={kit.text} stroke={outline} strokeWidth="1.6" paintOrder="stroke">
         {label}
       </text>
       {/* number */}

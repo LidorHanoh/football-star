@@ -1,6 +1,6 @@
 "use client";
 
-import { TrendingUpIcon, TrophyIcon } from "lucide-react";
+import { TrendingUpIcon } from "lucide-react";
 import { useState } from "react";
 import type { Locale } from "@/i18n/config";
 import { trophyCabinet } from "@/lib/engine/stats";
@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { Crest } from "./crest";
 import { type CareerDict, fill, teamName } from "./helpers";
 import { TrophyArt } from "./trophy";
+import { TrophyRoom } from "./trophy-room";
 
 const seasonLabel = (y: number) => `${y}/${String((y + 1) % 100).padStart(2, "0")}`;
 
@@ -23,34 +24,7 @@ export function CareerHistory({ save, world, t, locale }: { save: CareerSave; wo
 
   return (
     <div className="grid gap-5">
-      {/* Trophy cabinet: wooden shelves, one slot per award (×N when won again) */}
-      <section className="overflow-hidden rounded-2xl border bg-card">
-        <h2 className="flex items-center gap-2 px-5 pt-5 font-heading text-xl font-bold">
-          <TrophyIcon className="size-5 text-amber-500" aria-hidden /> {h.cabinet}
-          {cabinet.length > 0 && <span className="rounded-full bg-amber-400/20 px-2 py-0.5 text-sm text-amber-600 dark:text-amber-300">{cabinet.length}</span>}
-        </h2>
-        {cabinet.length === 0 ? (
-          <div className="flex items-center gap-4 p-5">
-            <TrophyArt kind="league" className="h-20 opacity-25 grayscale" />
-            <p className="text-muted-foreground">{h.emptyCabinet}</p>
-          </div>
-        ) : (
-          <div className="mt-3 bg-gradient-to-b from-[#3b2414] to-[#1f120a] px-4 pt-6 pb-0">
-            <ul className="flex flex-wrap justify-center gap-x-4 gap-y-6">
-              {[...byKind.entries()].map(([kind, years], i) => (
-                <li key={kind} className="animate-rise relative flex w-28 flex-col items-center text-center" style={{ animationDelay: `${i * 90}ms` }}>
-                  <TrophyArt kind={kind} className="h-28 drop-shadow-[0_8px_16px_rgba(0,0,0,0.6)] transition duration-300 hover:-translate-y-1 hover:scale-105" title={t.trophies[kind]} />
-                  {years.length > 1 && <span className="absolute end-1 top-1 rounded-full bg-amber-400 px-1.5 text-xs font-black text-black shadow">×{years.length}</span>}
-                  <span className="mt-1 text-xs font-bold text-amber-100">{t.trophies[kind]}</span>
-                  <span className="text-[0.65rem] text-amber-100/60 tabular-nums">{years.map(seasonLabel).join(" · ")}</span>
-                </li>
-              ))}
-            </ul>
-            {/* shelf */}
-            <div className="mt-4 h-3 rounded-t bg-gradient-to-b from-[#7a4a26] to-[#4a2c16] shadow-[0_-2px_8px_rgba(0,0,0,0.4)]" />
-          </div>
-        )}
-      </section>
+      <TrophyRoom save={save} world={world} t={t} locale={locale} />
 
       <RatingChart save={save} t={t} ageAt={ageAt} />
 

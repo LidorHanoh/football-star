@@ -4,63 +4,89 @@ import { DumbbellIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { keyAttrs } from "@/lib/engine/attrs";
-import { attrWeight, canTrain, train } from "@/lib/engine/career";
-import { ATTRS, type Attrs, type CareerSave } from "@/lib/engine/types";
+import { attrWeight, canTrain, train, trainingGain } from "@/lib/engine/career";
+import { attrTier, type AttrTier } from "@/lib/engine/hype";
+import { type Attrs, type CareerSave } from "@/lib/engine/types";
 import { cn } from "@/lib/utils";
 import { type CareerDict, fill } from "./helpers";
 import { PerMatch } from "./per-match";
 
-const tone = (v: number) => (v >= 80 ? "bg-emerald-500" : v >= 65 ? "bg-lime-500" : v >= 50 ? "bg-amber-400" : "bg-rose-500");
+const tone = (v: number) => (v >= 85 ? "from-fuchsia-500 to-amber-400" : v >= 78 ? "from-emerald-500 to-lime-400" : v >= 65 ? "from-lime-500 to-amber-300" : v >= 50 ? "from-amber-400 to-orange-400" : "from-rose-500 to-orange-400");
+const TIER_COLOR: Record<AttrTier, string> = {
+  worldBest: "bg-fuchsia-600 text-white",
+  worldClass: "bg-amber-500 text-black",
+  elite: "bg-emerald-600 text-white",
+  veryGood: "bg-lime-600 text-white",
+  good: "bg-sky-600 text-white",
+  average: "bg-muted text-muted-foreground",
+  weak: "bg-rose-500/15 text-rose-600 dark:text-rose-300",
+};
 
-/** The attribute list with a + button each: spend training points. */
+/**
+ * Your attributes as cards: the number, how good that is in the world, what
+ * it does on the pitch, and a + to spend a training point on it.
+ */
 export function TrainingList({ save, t, onChange }: { save: CareerSave; t: CareerDict; onChange: (s: CareerSave) => void }) {
-  const [flash, setFlash] = useState<{ k: keyof Attrs; n: number } | null>(null);
+  const [flash, setFlash] = useState<{ k: keyof Attrs; n: number; from: number } | null>(null);
   const p = save.player;
-  const labels = p.position === "GK" ? t.attrs.gk : t.attrs.outfield;
-  const best = new Set(keyAttrs(p.position).slice(0, 3));
+  const gk = p.position === "GK";
+  const labels = gk ? t.attrs.gk : t.attrs.outfield;
+  const uses = gk ? t.training.usesGk : t.training.uses;
+  const order = keyAttrs(p.position);
+  const best = new Set(order.slice(0, 3));
+  const gain = trainingGain(save);
   return (
     <>
-      <ul className="grid gap-2.5">
-        {ATTRS.map((k) => {
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {order.map((k) => {
           const raw = p.attrs[k];
           const v = Math.floor(raw);
           const frac = Math.round((raw - v) * 10);
           const allowed = canTrain(save, k);
+          const tier = attrTier(raw);
+          const weight = attrWeight(p.position, k);
+          const lit = flash?.k === k;
           return (
-            <li key={k} className="grid grid-cols-[6.5rem_1fr_3rem_2.75rem] items-center gap-2.5">
-              <span className="flex items-center gap-1 truncate text-sm font-medium">
-                {labels[k]}
-                {best.has(k) && (
-                  <span className="text-amber-500" title={t.training.key}>
-                    ★
+            <li key={k} className={cn("relative overflow-hidden rounded-2xl border bg-card p-3 transition", best.has(k) && "border-primary/40", lit && "ring-2 ring-emerald-400")}>
+              <div className="flex items-center gap-3">
+                <span key={`${k}${v}`} className={cn("grid size-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br font-heading text-2xl font-black text-white shadow-md tabular-nums", tone(raw), lit && "animate-pop")}>
+                  <span>
+                    {v}
+                    {frac > 0 && <sup className="text-[0.55rem] opacity-80">.{frac}</sup>}
                   </span>
-                )}
-              </span>
-              <div className="relative h-3 overflow-hidden rounded-full bg-muted">
-                <div className={cn("h-full rounded-full transition-all duration-700", tone(v))} style={{ width: `${v}%` }} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-1.5 font-bold">
+                    <span className="truncate">{labels[k]}</span>
+                    {best.has(k) && <span className="shrink-0 rounded bg-primary/15 px-1 text-[10px] font-black text-primary">{t.training.key}</span>}
+                  </p>
+                  <span className={cn("mt-0.5 inline-block rounded-full px-2 py-px text-[11px] font-bold", TIER_COLOR[tier])}>{t.training.tiers[tier]}</span>
+                  <p className="mt-1 truncate text-[11px] text-muted-foreground">{uses[k]}</p>
+                </div>
+                <Button
+                  size="icon"
+                  className={cn("size-11 shrink-0 rounded-xl", allowed && "shadow-md")}
+                  variant={allowed ? "default" : "outline"}
+                  disabled={!allowed}
+                  aria-label={fill(t.training.improve, { attr: labels[k] })}
+                  onClick={() => {
+                    onChange(train(save, k));
+                    setFlash({ k, n: Date.now(), from: p.rating });
+                  }}
+                >
+                  <PlusIcon aria-hidden />
+                </Button>
               </div>
-              <span key={v} className={cn("text-end font-heading text-lg font-extrabold tabular-nums", flash?.k === k && "animate-pop text-emerald-500")}>
-                {v}
-                {frac > 0 && <sup className="text-[0.6rem] font-bold text-muted-foreground">.{frac}</sup>}
-              </span>
-              <Button
-                size="icon"
-                variant={allowed ? "default" : "outline"}
-                disabled={!allowed}
-                aria-label={fill(t.training.improve, { attr: labels[k] })}
-                onClick={() => {
-                  onChange(train(save, k));
-                  setFlash({ k, n: Date.now() });
-                }}
-              >
-                <PlusIcon aria-hidden />
-              </Button>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
+                <div className={cn("h-full rounded-full bg-gradient-to-r transition-all duration-700", tone(raw))} style={{ width: `${v}%` }} />
+              </div>
+              <p className="mt-1 text-[10px] text-muted-foreground tabular-nums">{fill(t.training.weight, { pct: Math.round(weight * 100) })}</p>
             </li>
           );
         })}
       </ul>
       <p className="mt-3 text-xs text-muted-foreground">
-        {t.training.hint} {flash && fill(t.training.weight, { pct: Math.round(attrWeight(p.position, flash.k) * 100) })}
+        {fill(t.training.perPoint, { n: gain })} {flash && p.rating > flash.from && <strong className="text-emerald-600">{fill(t.training.overallUp, { from: flash.from, to: p.rating })}</strong>}
       </p>
     </>
   );

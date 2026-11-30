@@ -80,6 +80,8 @@ export interface Bars {
   fans: number;
   /** How well you click with your teammates (more assists, more starts). */
   chemistry: number;
+  /** How you feel: confidence lifts your ratings and your chances in big moments. */
+  morale: number;
 }
 
 export interface CareerPlayer {
@@ -99,6 +101,8 @@ export interface CareerPlayer {
   face: number;
   /** Out injured for this many more matches. */
   injury?: { matches: number; kind: InjuryKind };
+  /** The name on your shirt abroad (Europe / national team), in English. Chosen once. */
+  intlName?: string;
 }
 
 export type InjuryKind = "knock" | "hamstring" | "ankle" | "knee";
@@ -226,6 +230,8 @@ export interface SeasonState {
   breakthrough?: boolean;
   /** Trivia answered this season: "half:index" -> right? */
   trivia?: Record<string, boolean>;
+  /** Big moments in your matches: "half:round" -> the move you picked and whether it came off. */
+  moments?: Record<string, { move: string; ok: boolean }>;
 }
 
 export interface SeasonSummary {
@@ -253,6 +259,10 @@ export interface SeasonSummary {
   /** Played the season on loan from this club. */
   loanFrom?: string;
   tournament?: { comp: IntlComp; last: IntlStage; won: boolean; picked: boolean } | null;
+  /** What you earned this season (after the agent's cut). */
+  earned?: number;
+  /** Your position that season. */
+  position?: Position;
 }
 
 export type TriviaTopic = "general" | "cl" | "top5" | "israel";
@@ -296,4 +306,12 @@ export interface CareerSave {
   seenSituations?: string[];
   /** The contract screen to show next. */
   signed?: Signing;
+  /** Money: what's in the bank now and everything earned in the career (€). */
+  wallet?: { balance: number; earned: number };
+  /** Things you bought (shop item ids); each can be bought once. */
+  items?: string[];
+  /** The manager is trying you in a new position: decided at the end of the next half. */
+  trial?: { to: Position; from: Position };
+  /** The last position change, told once between matches. */
+  positionNews?: { to: Position; from: Position; ok: boolean };
 }

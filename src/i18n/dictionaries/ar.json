@@ -32,7 +32,10 @@
     "managerDesc": "اختر ناديًا من 20 دوريًا، حدد التشكيلة والخطة، أبرم الصفقات وحقق أهداف الإدارة.",
     "dailyTitle": "التحدي اليومي",
     "dailyDesc": "نادٍ صغير واحد، نفسه للجميع، ومهمة واحدة: التأهل أو الفوز باللقب. سجّل الدخول للمنافسة في لوحة المتصدرين.",
-    "comingSoon": "قريبًا"
+    "comingSoon": "قريبًا",
+    "tagline": "One career. From the neighbourhood to the top.",
+    "playerShort": "Create an Israeli player, sign for your first club, and write the story — all the way to retirement.",
+    "continueAs": "Continue as"
   },
   "comingSoon": {
     "title": "قيد الإنشاء",
@@ -208,8 +211,6 @@
     "create": {
       "title": "Create your player",
       "name": "Player name",
-      "namePlaceholder": "e.g. Yossi Cohen",
-      "nationality": "Nationality",
       "position": "Position",
       "foot": "Preferred foot",
       "right": "Right",
@@ -217,7 +218,10 @@
       "face": "Your player's face",
       "newFace": "Another face",
       "kit": "Shirt number",
-      "kitStyle": "Shirt colour"
+      "subtitle": "An Israeli player. Hebrew name — the English one comes when you reach Europe.",
+      "hebrewOnly": "The name must be in Hebrew (Hebrew letters only).",
+      "nameHint": "First and last name, in Hebrew.",
+      "go": "Let's go ⚽"
     },
     "positions": {
       "GK": "Goalkeeper",
@@ -298,7 +302,14 @@
       "loanText": "{n} season there, then back to {club}.",
       "onLoanFrom": "on loan from {club}",
       "lastSeason": "{pos} last season",
-      "lastSeasonLong": "Last season: {pos} of {of}"
+      "lastSeasonLong": "Last season: {pos} of {of}",
+      "kicker": "Transfer window",
+      "open": "Contract",
+      "toContract": "Sign",
+      "welcome": "Welcome!",
+      "signHere": "Sign here with your finger",
+      "welcomeTo": "Welcome to {club}!",
+      "quickSign": "Quick sign"
     },
     "agent": {
       "title": "Hire an agent",
@@ -352,7 +363,8 @@
       "training": "Training",
       "fitness": "Fitness",
       "fans": "Fans",
-      "chemistry": "Team chemistry"
+      "chemistry": "Team chemistry",
+      "morale": "Morale"
     },
     "highlights": {
       "title": "Highlights",
@@ -405,7 +417,9 @@
       "recovered": "Back from injury! 💪",
       "qualifiedCl": "We qualified for next season's Champions League! ⭐",
       "qualifiedEl": "We qualified for next season's Europa League! 🟠",
-      "breakthrough": "🚀 Breakthrough! Your rating jumped from {from} to {to}."
+      "breakthrough": "🚀 Breakthrough! Your rating jumped from {from} to {to}.",
+      "positionChanged": "New position: {pos}",
+      "positionKept": "Back in position: {pos}"
     },
     "seasonEnd": {
       "title": "End of season {year}",
@@ -446,7 +460,8 @@
       "overview": "Overview",
       "squad": "Squad",
       "stats": "Skills & training",
-      "career": "Career"
+      "career": "Career",
+      "shop": "Shop"
     },
     "squad": {
       "coach": "Head coach",
@@ -474,7 +489,34 @@
       "tapToTrain": "Tap to train and improve your skills",
       "spend": "You have {n} points to spend. Each + improves a skill.",
       "later": "Later",
-      "done": "Done"
+      "done": "Done",
+      "uses": {
+        "pace": "Getting past full-backs, tracking back",
+        "shooting": "Goals and long shots",
+        "passing": "Assists and controlling the game",
+        "dribbling": "Beating players, creating chances",
+        "defending": "Tackles and interceptions",
+        "physical": "Duels, headers, stamina"
+      },
+      "usesGk": {
+        "pace": "Coming off your line",
+        "shooting": "Safe catches",
+        "passing": "Starting attacks",
+        "dribbling": "Close-range saves",
+        "defending": "Positioning",
+        "physical": "High balls and duels"
+      },
+      "tiers": {
+        "worldBest": "One of the best in the world 🌍",
+        "worldClass": "World class",
+        "elite": "Excellent",
+        "veryGood": "Very good",
+        "good": "Good",
+        "average": "Average",
+        "weak": "Weak"
+      },
+      "perPoint": "Each training point = +{n}.",
+      "overallUp": "Rating up: {from} → {to}!"
     },
     "attrs": {
       "outfield": {
@@ -572,7 +614,12 @@
       "start": "Start",
       "peak": "Peak",
       "now": "Now",
-      "champion": "Champions!"
+      "champion": "Champions!",
+      "count": "{n} trophies",
+      "openCabinet": "Open the cabinet ({n})",
+      "openEmpty": "Open the cabinet",
+      "toPitch": "Bring them all onto the pitch",
+      "pitchTitle": "{name}'s {n} trophies"
     },
     "trophies": {
       "league": "League title",
@@ -831,17 +878,6 @@
             "decline": "I thought you were ready for it..."
           }
         },
-        "newRole": {
-          "text": "The coach wants to try you in a slightly different role.",
-          "options": {
-            "learn": "Happy to learn",
-            "stick": "I prefer my role"
-          },
-          "reactions": {
-            "learn": "Open mind. That's how I like my players.",
-            "stick": "Fine... but I expected more flexibility."
-          }
-        },
         "newBoots": {
           "text": "Your sponsor sent new boots — you haven't played in them yet.",
           "options": {
@@ -1044,6 +1080,17 @@
             "argueWin": "He went to VAR — penalty! The fans are singing your name.",
             "argueLose": "Yellow card, and nearly red. Don't do that to me again.",
             "walkAway": "Self-control. That's what I like to see."
+          }
+        },
+        "positionTrial": {
+          "text": "The coach wants to try you as {pos}. If it works, it's your new position.",
+          "options": {
+            "try": "Let's try it",
+            "stick": "I'll stay where I am"
+          },
+          "reactions": {
+            "try": "That's what I like! We'll try it for a few games.",
+            "stick": "Fine... but I expected more flexibility."
           }
         }
       },
@@ -1624,6 +1671,297 @@
       "behind": "You're {pos}, {n} behind the leader",
       "regular": "Only players with 60%+ of the games",
       "empty": "The charts fill up after the first games."
+    },
+    "menu": {
+      "title": "Menu",
+      "newCareer": "New career",
+      "newConfirm": "Start a new career? Your current career will be deleted."
+    },
+    "intro": {
+      "title": "From the neighbourhood to the top of the world",
+      "text": "One player, one career. You start in Israel — how far you go is up to you.",
+      "step1": "Create a player",
+      "step2": "Sign for your first club",
+      "step3": "Make history"
+    },
+    "admin": {
+      "title": "Admin mode",
+      "potential": "Potential (hidden)",
+      "rating": "Rating",
+      "attrs": "Attributes",
+      "bars": "Bars",
+      "other": "Other",
+      "points": "Training points",
+      "age": "Age",
+      "money": "Money"
+    },
+    "hype": {
+      "title": "What they say about you",
+      "who": [
+        "TV pundit",
+        "European scout",
+        "Youth coach",
+        "Sports journalist",
+        "Veteran fan",
+        "Ex-player on a podcast"
+      ],
+      "lines": {
+        "young": {
+          "unknown": [
+            "{name}? Never heard of him.",
+            "Another kid who wants to be a footballer. We'll see.",
+            "Need to see a lot more before saying anything."
+          ],
+          "hopeful": [
+            "There's something about {name}. Early days, but something.",
+            "Hard-working kid. Keep at it and he could go far.",
+            "{name} is starting to make a bit of noise at the academy."
+          ],
+          "talent": [
+            "{name} is a real talent. Keep an eye on him.",
+            "At his age? You don't see that every day.",
+            "I bet he's playing in Europe within a few years."
+          ],
+          "special": [
+            "Haven't seen anything like it in a long time. {name} is special.",
+            "Scouts are coming from all over Europe to watch him.",
+            "He's got it. The thing you can't teach."
+          ],
+          "generational": [
+            "{name} is a once-in-a-generation talent. Full stop.",
+            "This country has never had one like him. Never.",
+            "In ten years everyone will say they saw him first."
+          ]
+        },
+        "prime": {
+          "unknown": [
+            "{name}? A decent squad player, no more.",
+            "Does the job, nothing more.",
+            "Not a player who sells tickets."
+          ],
+          "hopeful": [
+            "{name} is reliable. Coaches love that.",
+            "Always gives a hundred percent. Respect.",
+            "A good league player. Not a star, but good."
+          ],
+          "talent": [
+            "{name} is at his peak — and it shows.",
+            "One of the best in the league, no argument.",
+            "Every coach would want him in the team."
+          ],
+          "special": [
+            "{name} plays at a level we're not used to.",
+            "When he's on the pitch, everything looks easy.",
+            "One of the best this country has produced. Already."
+          ],
+          "generational": [
+            "{name} is the best we've ever had. End of discussion.",
+            "The whole world is talking about him. Rightly so.",
+            "They'll be saying his name for decades."
+          ]
+        },
+        "veteran": {
+          "unknown": [
+            "{name} is near the end. He was a decent player.",
+            "The legs aren't what they were.",
+            "One more year, maybe two."
+          ],
+          "hopeful": [
+            "{name} still brings experience to the dressing room.",
+            "The youngsters learn a lot from him.",
+            "A true professional. To the end."
+          ],
+          "talent": [
+            "{name} can still play. Age is just a number.",
+            "A veteran with a coach's head on the pitch.",
+            "He's got a few good years left."
+          ],
+          "special": [
+            "{name} — a legend who's still playing.",
+            "Even at this age, he's the best on the pitch.",
+            "When he retires, they'll feel it."
+          ],
+          "generational": [
+            "{name} — the greatest of all. Every game of his is a gift.",
+            "They'll tell their grandchildren about {name}.",
+            "A living legend. No other word for it."
+          ]
+        }
+      }
+    },
+    "moments": {
+      "title": "Big moment",
+      "vs": "vs {club}",
+      "attackTitle": "The ball's yours!",
+      "defendTitle": "Danger at the back!",
+      "keeper": "Goalkeeping",
+      "scenes": {
+        "attack": [
+          "You get the ball behind their defence. One man to beat.",
+          "A through ball reaches you at the edge of the box.",
+          "Quick break — there's space to run.",
+          "The ball drops to you in the final third."
+        ],
+        "push": [
+          "You've got room to carry the ball forward.",
+          "Their defence is all over the place — chance to push up.",
+          "Corner! You've gone up into their box."
+        ],
+        "defend": [
+          "Their striker is through on goal.",
+          "They're on the break, and you're the last man.",
+          "Their winger starts a dangerous run."
+        ],
+        "gk": [
+          "A striker is through, one on one with you!",
+          "A ball over the top — it's you or him.",
+          "A curling shot heads for the corner."
+        ]
+      },
+      "moves": {
+        "dribble": "Take him on",
+        "pace": "Burn him for pace",
+        "shoot": "Shoot from range",
+        "pass": "Killer pass",
+        "tackle": "Clean tackle",
+        "chase": "Chase him down",
+        "shoulder": "Shoulder to shoulder",
+        "header": "Header",
+        "rush": "Rush out",
+        "stay": "Stay on your line"
+      },
+      "rewards": {
+        "goal": "goal chance",
+        "assist": "assist chance",
+        "stop": "stop"
+      },
+      "results": {
+        "goalOk": "GOAL! ⚽",
+        "goalFail": "Missed...",
+        "assistOk": "Assist! 🎯",
+        "assistFail": "Ball lost",
+        "stopOk": "Huge stop! 🧱",
+        "stopFail": "Beaten..."
+      },
+      "okNote": "The coach, the team and the fans all saw that.",
+      "failNote": "Never mind — next time."
+    },
+    "intlName": {
+      "title": "Your name abroad",
+      "national": "National team call-up! Before you get on the plane — how should your name be written on the shirt in English?",
+      "europe": "European football! How should your name be written on the shirt in English?",
+      "label": "Name in English",
+      "hint": "English letters only, e.g. your surname.",
+      "englishOnly": "English letters only, please.",
+      "confirm": "That's my name"
+    },
+    "trial": {
+      "changedTitle": "You have a new position!",
+      "changedText": "The trial worked. From now on you play as {pos}.",
+      "keptTitle": "Back to your old position",
+      "keptText": "The trial didn't work. You go back to playing as {pos}."
+    },
+    "shop": {
+      "balance": "In the bank",
+      "earned": "Career earnings: {total}",
+      "hint": "Wages come in every half season. Each item is bought once — and helps a little.",
+      "owned": "Yours",
+      "after": "After: {item}",
+      "cats": {
+        "boots": "Boots",
+        "training": "Training",
+        "health": "Body & health",
+        "life": "Life"
+      },
+      "items": {
+        "boots1": {
+          "name": "New football boots",
+          "desc": "Finally a pair of your own"
+        },
+        "boots2": {
+          "name": "Pro boots",
+          "desc": "Light, perfect grip"
+        },
+        "boots3": {
+          "name": "Custom boots",
+          "desc": "With your name on them"
+        },
+        "bands": {
+          "name": "Resistance bands",
+          "desc": "Strength work at home"
+        },
+        "ball": {
+          "name": "Pro ball",
+          "desc": "Work on your technique alone"
+        },
+        "homeGym": {
+          "name": "Home gym",
+          "desc": "Weights and machines"
+        },
+        "sprintCoach": {
+          "name": "Sprint coach",
+          "desc": "An extra yard of pace"
+        },
+        "skillsCoach": {
+          "name": "Personal coach",
+          "desc": "Works on your most important skill"
+        },
+        "analyst": {
+          "name": "Video analyst",
+          "desc": "Read the game better"
+        },
+        "sleepKit": {
+          "name": "Proper mattress",
+          "desc": "Recover like a pro"
+        },
+        "chef": {
+          "name": "Personal chef",
+          "desc": "An athlete's diet"
+        },
+        "physio": {
+          "name": "Private physio",
+          "desc": "Fewer injuries"
+        },
+        "cryo": {
+          "name": "Cryo chamber",
+          "desc": "Recovery of the stars"
+        },
+        "car": {
+          "name": "New car",
+          "desc": "Arrive at training in style"
+        },
+        "flat": {
+          "name": "Flat near the ground",
+          "desc": "Less traffic, more rest"
+        },
+        "house": {
+          "name": "House with a garden",
+          "desc": "Peace for the whole family"
+        },
+        "villa": {
+          "name": "Seaside villa",
+          "desc": "The dream"
+        },
+        "charity": {
+          "name": "Charity foundation",
+          "desc": "Give back to the neighbourhood"
+        }
+      }
+    },
+    "retired": {
+      "button": "Hang up the boots",
+      "confirm": "Retire? Your career ends here.",
+      "kicker": "Career over",
+      "text": "You retired at {age} after {n} seasons and {trophies} trophies.",
+      "earned": "All-time career earnings",
+      "seasons": "Seasons",
+      "apps": "Apps",
+      "goals": "Goals",
+      "assists": "Assists",
+      "caps": "Caps",
+      "peak": "Peak rating",
+      "clubs": "Your clubs",
+      "newCareer": "New career"
     }
   },
   "notFound": {

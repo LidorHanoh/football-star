@@ -50,12 +50,12 @@ describe("player career", () => {
     }
   });
 
-  it("gives 5 offers from big to small clubs, with wages", () => {
+  it("gives up to 3 offers from big to small clubs, with wages", () => {
     const save = startOffers(createCareer({ name: "A", nationality: "Israel", position: "ST", foot: "right" }, 7), world, "isr");
-    expect(save.offers).toHaveLength(5);
+    expect(save.offers.length).toBeGreaterThanOrEqual(2);
+    expect(save.offers.length).toBeLessThanOrEqual(3);
     expect(save.offers[0].tag).toBe("big");
-    expect(save.offers.at(-1)!.tag).toBe("fast");
-    expect(new Set(save.offers.map((o) => o.clubId)).size).toBe(5);
+    expect(new Set(save.offers.map((o) => o.clubId)).size).toBe(save.offers.length);
     for (const o of save.offers) expect(o.wage).toBeGreaterThan(0);
   });
 
@@ -74,14 +74,14 @@ describe("player career", () => {
         expect(offer.trust).toBeLessThan(before.trust);
       }
     }
-    expect(wins).toBeGreaterThan(160);
+    expect(wins).toBeGreaterThan(125); // no agent: 40%
     expect(wins).toBeLessThan(240);
   });
 
   it("full careers with season-end talks and transfers", () => {
     for (const seed of [21, 22, 23, 24, 25]) {
       let save = startOffers(createCareer({ name: "A", nationality: "Israel", position: "ST", foot: "right" }, seed), world, "isr");
-      save = signOffer(save, save.offers[2].id, world);
+      save = signOffer(save, save.offers.at(-1)!.id, world);
       save = { ...save, agent: save.agentsOnOffer[2], phase: "season" };
       const path: string[] = [];
       for (let s = 0; s < 12; s++) {

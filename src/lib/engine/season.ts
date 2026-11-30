@@ -1,7 +1,8 @@
 import { growAttrs, overall, roleFor } from "./attrs";
 import { afterLeaguePhase, CUP_STAGES, EURO_KO, europeDraw, europeThisSeason, euroPoints, knockoutOpponent, qualification, wonTie } from "./competitions";
 import { BALANCE } from "./balance";
-import { hidePotential, readPotential } from "./career";
+import { hidePotential, netWage, readPotential } from "./career";
+import { injuryFactor, payHalf } from "./shop";
 import { internationalBreaks, playTournament } from "./international";
 import { clamp, Rng } from "./rng";
 import type { Attrs, CareerSave, Comp, EuroComp, Highlight, InjuryKind, KnockoutStage, MatchResult, MatchStats, Position, SetPieceKind, TableRow, World, WorldClub } from "./types";
@@ -152,7 +153,7 @@ export function playHalf(save: CareerSave, world: World): HalfResult {
       if (!left) events.push({ key: "recovered" });
       return { ...m, out: true };
     }
-    if (m.minutes && rng.chance(injuryChance(bars.fitness, risk) * (m.minutes / 90))) {
+    if (m.minutes && rng.chance(injuryChance(bars.fitness, risk) * injuryFactor(save) * (m.minutes / 90))) {
       const kind = pickInjury(rng);
       const cfg = BALANCE.injuries.kinds[kind];
       const n = rng.int(cfg.out[0], cfg.out[1]);
@@ -295,13 +296,35 @@ export function playHalf(save: CareerSave, world: World): HalfResult {
   const avg = ratings.length ? ratings.reduce((s, r) => s + r, 0) / ratings.length : null;
   const goals = matches.reduce((s, m) => s + m.goals, 0);
   const assists = matches.reduce((s, m) => s + m.assists, 0);
-  bars.form = Math.round(clamp(avg === null ? bars.form - 10 : 50 + (avg - 6.5) * 40, 0, 100));
-  bars.trust = Math.round(clamp(bars.trust + (avg === null ? -3 : (avg - 6.6) * 12) + goals * 1.5, 0, 100));
+  // Form follows how you played, but one bad half doesn't wipe it out.
+  bars.form = Math.round(clamp(avg === null ? bars.form - 10 : bars.form * 0.35 + (50 + (avg - 6.5) * 36) * 0.65, 0, 100));
+  // The coach: a good half earns his trust, a poor one costs it (with a bit of luck either way).
+  bars.trust = Math.round(clamp(bars.trust + (avg === null ? -5 : (avg - 6.6) * 14) + goals * 1.5 + rng.normal() * 3, 0, 100));
   bars.fitness = Math.round(clamp(100 - minutesShare * 25 - rng.int(0, 8), 40, 100));
   bars.fans = Math.round(clamp(bars.fans + goals * 2 + assists - (avg !== null && avg < 6 ? 3 : 0), 0, 100));
   bars.training = Math.round(clamp(bars.training + rng.int(-4, 6), 0, 100));
   // Playing together builds chemistry; sitting out slowly loses it.
-  bars.chemistry = Math.round(clamp((bars.chemistry ?? 50) + minutesShare * 8 - 3, 0, 100));
+  bars.chemistry = Math.round(clamp((bars.chemistry ?? 50) + minutesShare * 10 - 4 + rng.normal() * 2, 0, 100));
+  // Morale: winning, playing and being loved lift it; the bench and defeats drain it.
+  const res = matches.filter((m) => m.minutes);
+  const winShare = res.length ? res.filter((m) => m.goalsFor > m.goalsAgainst).length / res.length : 0.3;
+  bars.morale = Math.round(clamp((bars.morale ?? 55) * 0.55 + 22 + (winShare - 0.4) * 30 + (minutesShare - 0.5) * 16 + (avg === null ? -6 : (avg - 6.6) * 8) + (bars.fans - 50) * 0.08 + (bars.trust - 50) * 0.08 + rng.normal() * 3, 0, 100));
+
+  // --- A trial in a new position: did it stick? -----------------------------
+  let trial = save.trial;
+  let positionNews = save.positionNews;
+  if (trial && trial.from === player.position) {
+    const fit = overall(player.attrs, trial.to) - overall(player.attrs, trial.from);
+    const p = clamp(0.5 + fit * 0.06 + (avg === null ? -0.2 : (avg - 6.6) * 0.35) + (bars.trust - 50) * 0.004, 0.12, 0.9);
+    const ok = rng.chance(p);
+    if (ok) {
+      player.position = trial.to;
+      player.rating = overall(player.attrs, player.position);
+    } else bars.trust = Math.max(0, bars.trust - 2);
+    positionNews = { to: trial.to, from: trial.from, ok };
+    events.push({ key: ok ? "positionChanged" : "positionKept", params: { pos: trial.to } });
+    trial = undefined;
+  }
 
   // --- Your place in the squad changed? The manager tells you. --------------
   const roleAfter = roleFor(player.rating, myStrength, bars.trust);
@@ -338,6 +361,7 @@ export function playHalf(save: CareerSave, world: World): HalfResult {
   const intl = [...(season.intl ?? []), ...breaks];
   const tournament = half === 2 ? playTournament({ ...save, player, bars, season: { ...season, intl } }, topFlight) : undefined;
 
+  const paid = payHalf(save, netWage(contract.wage, save.agent));
   return {
     save: {
       ...save,
@@ -345,6 +369,9 @@ export function playHalf(save: CareerSave, world: World): HalfResult {
       player,
       bars,
       contract,
+      wallet: paid.wallet,
+      trial,
+      positionNews,
       season: { ...season, ...(breakthrough ? { breakthrough: true } : {}), intl, ...(half === 2 ? { tournament } : {}), halvesPlayed: half, matches: [...season.matches, ...matches], table: newTable, highlights: [...season.highlights, ...pickHighlights(highlights)], risk: 0, europe: europe ?? null, ...(half === 2 ? { qualified: qualified ?? null } : {}) },
       phase: half === 2 ? "season-end" : "season",
       updatedAt: new Date().toISOString(),
@@ -373,7 +400,9 @@ function playMyMatch(
 ): MatchResult {
   // Selection: rating vs team level, coach trust, fitness, how well you click with the team.
   const chem = bars.chemistry ?? 50;
-  const edge = (player.rating - (myStrength - 2)) * 0.3 + (bars.trust - 50) * 0.05 + (bars.fitness - 80) * 0.03 + (chem - 50) * 0.02;
+  const morale = bars.morale ?? 55;
+  // The coach picks who he trusts; chemistry and confidence help too.
+  const edge = (player.rating - (myStrength - 2)) * 0.3 + (bars.trust - 50) * 0.075 + (bars.fitness - 80) * 0.03 + (chem - 50) * 0.025 + (morale - 55) * 0.015;
   const pStart = 1 / (1 + Math.exp(-edge));
   const started = !unavailable && rng.chance(pStart);
   const subOn = !unavailable && !started && rng.chance(0.55);
@@ -435,7 +464,7 @@ function playMyMatch(
     const cleanSheet = ga === 0 && ["GK", "CB", "LB", "RB", "DM"].includes(player.position) ? 0.5 : 0;
     const st = stats!;
     const work = Math.min(1.1, (st.keyPasses - assists) * 0.12 + st.dribblesWon * 0.06 + (st.tackles + st.interceptions) * 0.05 + st.saves * 0.12 + (st.passes ? (st.passesDone / st.passes - 0.78) * 1.2 : 0));
-    rating = Math.round(clamp(6.0 + goals * 1 + assists * 0.6 + result + cleanSheet + work + (player.rating - myStrength) * 0.03 + rng.normal() * 0.4 - (minutes < 30 ? 0.2 : 0), 3, 10) * 10) / 10;
+    rating = Math.round(clamp(6.0 + goals * 1 + assists * 0.6 + result + cleanSheet + work + (player.rating - myStrength) * 0.03 + (morale - 55) * 0.006 + rng.normal() * 0.4 - (minutes < 30 ? 0.2 : 0), 3, 10) * 10) / 10;
   }
 
   // Score at each moment, for the 2D overlay.

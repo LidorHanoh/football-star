@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftIcon, ArrowRightIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon, MenuIcon, RotateCcwIcon, ShieldIcon, XIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -9,79 +9,77 @@ import { createCareer, startOffers, type NewPlayerInput } from "@/lib/engine/car
 import { clubKit } from "@/lib/engine/people";
 import type { CareerSave, World } from "@/lib/engine/types";
 import { cn } from "@/lib/utils";
+import { AdminPanel, useAdmin } from "./admin";
 import { AgentPicker } from "./agent-picker";
 import { ContractScreen } from "./contract-screen";
 import { CreatePlayer } from "./create-player";
 import { Crest } from "./crest";
 import { Dashboard } from "./dashboard";
 import { Face } from "./face";
-import { type CareerDict, fill, loadSaves, storeSaves, teamName } from "./helpers";
-import { RegionPicker } from "./region-picker";
+import { type CareerDict, loadCareer, storeCareer } from "./helpers";
 import { OffersScreen } from "./offers";
+import { RetiredScreen } from "./retired";
 import { SeasonEnd } from "./season-end";
-import { TopicPicker } from "./trivia";
 
-type Screen = { kind: "list" } | { kind: "create" } | { kind: "topics"; input: NewPlayerInput } | { kind: "league"; input: NewPlayerInput } | { kind: "career"; id: string };
+type Screen = "intro" | "create" | "career";
 
 const subscribe = () => () => {};
 
 /**
- * Player Career runs full-screen without the site's menus: a slim top bar with
- * a back button is all the chrome there is.
+ * Player Career runs full-screen without the site's menus. One career at a
+ * time: if you have one, the page opens straight into it.
  */
 export function CareerApp({ world, t, locale }: { world: World; t: CareerDict; locale: Locale }) {
-  // localStorage only exists in the browser: render the list after hydration.
+  // localStorage only exists in the browser: render after hydration.
   const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
-  const [saves, setSaves] = useState<CareerSave[]>([]);
-  const [screen, setScreen] = useState<Screen>({ kind: "list" });
+  const [save, setSave] = useState<CareerSave | null>(null);
+  const [screen, setScreen] = useState<Screen>("intro");
+  const [menu, setMenu] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const admin = useAdmin();
 
   useEffect(() => {
-    if (hydrated) setSaves(loadSaves()); // eslint-disable-line react-hooks/set-state-in-effect -- one-time load from device storage
+    if (!hydrated) return;
+    const s = loadCareer();
+    /* eslint-disable react-hooks/set-state-in-effect -- one-time load from device storage */
+    setSave(s);
+    setScreen(s ? "career" : "intro");
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, [hydrated]);
 
-  const active0 = screen.kind === "career" ? saves.find((s) => s.id === screen.id) : undefined;
-  const view = `${screen.kind}:${active0?.phase}:${!!active0?.signed}`;
+  const view = `${screen}:${save?.phase}:${!!save?.signed}`;
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [view]);
 
-  const active = screen.kind === "career" ? saves.find((s) => s.id === screen.id) : undefined;
-
-  function update(save: CareerSave) {
-    setSaves((prev) => {
-      const next = [{ ...save, updatedAt: new Date().toISOString() }, ...prev.filter((s) => s.id !== save.id)];
-      storeSaves(next);
-      return next;
-    });
+  function update(next: CareerSave) {
+    const stamped = { ...next, updatedAt: new Date().toISOString() };
+    storeCareer(stamped);
+    setSave(stamped);
   }
 
-  function remove(id: string) {
-    if (!confirm(t.deleteConfirm)) return;
-    setSaves((prev) => {
-      const next = prev.filter((s) => s.id !== id);
-      storeSaves(next);
-      return next;
-    });
+  function newCareer() {
+    if (save && !confirm(t.menu.newConfirm)) return;
+    storeCareer(null);
+    setSave(null);
+    setMenu(false);
+    setScreen("create");
   }
 
-  const back = screen.kind === "list" ? null : screen.kind === "league" ? () => setScreen({ kind: "topics", input: screen.input }) : screen.kind === "topics" ? () => setScreen({ kind: "create" }) : () => setScreen({ kind: "list" });
   const BackIcon = getDir(locale) === "rtl" ? ArrowRightIcon : ArrowLeftIcon;
+  const active = screen === "career" ? save : null;
 
-  let body: React.ReactNode;
-  if (screen.kind === "create") {
-    body = <CreatePlayer t={t} locale={locale} onDone={(input) => setScreen({ kind: "topics", input })} />;
-  } else if (screen.kind === "topics") {
-    body = <TopicPicker t={t} onDone={(trivia) => setScreen({ kind: "league", input: { ...screen.input, trivia } })} />;
-  } else if (screen.kind === "league") {
+  let body: React.ReactNode = null;
+  if (!hydrated) body = null;
+  else if (screen === "create") {
     body = (
-      <RegionPicker
+      <CreatePlayer
         t={t}
-        world={world}
         locale={locale}
-        onPick={(leagueKeys) => {
-          const save = startOffers(createCareer(screen.input), world, leagueKeys);
-          update(save);
-          setScreen({ kind: "career", id: save.id });
+        onDone={(input: NewPlayerInput) => {
+          const s = startOffers(createCareer(input), world);
+          update(s);
+          setScreen("career");
         }}
       />
     );
@@ -90,26 +88,28 @@ export function CareerApp({ world, t, locale }: { world: World; t: CareerDict; l
     body = active.signed ? (
       <ContractScreen save={active} world={world} t={t} locale={locale} onDone={() => update({ ...active, signed: undefined })} />
     ) : active.phase === "offers" ? (
-        <OffersScreen {...props} />
-      ) : active.phase === "agent" ? (
-        <AgentPicker {...props} />
-      ) : active.phase === "season-end" ? (
-        <SeasonEnd {...props} />
-      ) : (
-        <Dashboard key={active.id} {...props} />
-      );
+      <OffersScreen {...props} />
+    ) : active.phase === "agent" ? (
+      <AgentPicker {...props} />
+    ) : active.phase === "season-end" ? (
+      <SeasonEnd {...props} />
+    ) : active.phase === "retired" ? (
+      <RetiredScreen {...props} onNew={newCareer} />
+    ) : (
+      <Dashboard key={active.id} {...props} />
+    );
   } else {
-    body = <CareerList saves={saves} hydrated={hydrated} world={world} t={t} locale={locale} onNew={() => setScreen({ kind: "create" })} onOpen={(id) => setScreen({ kind: "career", id })} onDelete={remove} />;
+    body = <Intro t={t} onStart={() => setScreen("create")} />;
   }
 
   const club = active?.contract ? world.clubs.find((c) => c.id === active.contract!.clubId) : undefined;
 
   return (
-    <div className="flex min-h-dvh flex-col overflow-x-clip bg-gradient-to-b from-primary/5 via-background to-background">
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-[radial-gradient(120%_60%_at_50%_0%,color-mix(in_oklch,var(--primary)_14%,transparent)_0%,transparent_70%)]">
       <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-2 pt-[env(safe-area-inset-top)] sm:px-4">
-          {back ? (
-            <Button variant="ghost" size="sm" onClick={back} className="gap-1.5">
+          {screen === "create" ? (
+            <Button variant="ghost" size="sm" onClick={() => setScreen(save ? "career" : "intro")} className="gap-1.5">
               <BackIcon aria-hidden /> {t.back}
             </Button>
           ) : (
@@ -122,66 +122,85 @@ export function CareerApp({ world, t, locale }: { world: World; t: CareerDict; l
             <span className="flex items-center gap-1.5">
               {club && <Crest club={club} className="size-7" />}
               <Face seed={active.player.face} kit={club ? clubKit(club) : undefined} className="size-9 overflow-hidden rounded-full" />
+              <Button variant="ghost" size="icon" aria-label={t.menu.title} onClick={() => setMenu(true)}>
+                <MenuIcon aria-hidden />
+              </Button>
             </span>
           ) : (
             <span className="w-16" />
           )}
         </div>
       </header>
-      <main key={screen.kind === "career" ? `${screen.id}-${active?.phase}-${!!active?.signed}` : screen.kind} className="animate-fade flex-1">
+      <main key={`${screen}-${save?.id}-${save?.phase}-${!!save?.signed}`} className="animate-fade flex-1">
         {body}
       </main>
+
+      {menu && active && (
+        <div className="fixed inset-0 z-50 flex items-start justify-end p-2 pt-[calc(env(safe-area-inset-top)+3.75rem)]" role="dialog" aria-modal="true" aria-label={t.menu.title}>
+          <button type="button" aria-label={t.close} className="absolute inset-0 bg-black/40" onClick={() => setMenu(false)} />
+          <div className="animate-pop relative grid w-64 gap-1 rounded-2xl border bg-card p-2 shadow-2xl">
+            <div className="flex items-center justify-between px-2 py-1">
+              <p className="text-sm font-bold">{t.menu.title}</p>
+              <button type="button" onClick={() => setMenu(false)} aria-label={t.close} className="grid size-8 place-items-center rounded-full hover:bg-muted">
+                <XIcon className="size-4" aria-hidden />
+              </button>
+            </div>
+            <button type="button" onClick={newCareer} className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-start text-sm font-semibold hover:bg-muted">
+              <RotateCcwIcon className="size-4 text-rose-500" aria-hidden /> {t.menu.newCareer}
+            </button>
+            {admin && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMenu(false);
+                  setAdminOpen(true);
+                }}
+                className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-start text-sm font-semibold hover:bg-muted"
+              >
+                <ShieldIcon className="size-4 text-amber-500" aria-hidden /> {t.admin.title}
+              </button>
+            )}
+            <p className="px-3 pt-1 pb-1 text-[11px] text-muted-foreground">{t.savedOnDevice}</p>
+          </div>
+        </div>
+      )}
+      {adminOpen && active && <AdminPanel save={active} t={t} onChange={update} onClose={() => setAdminOpen(false)} />}
     </div>
   );
 }
 
-function CareerList({ saves, hydrated, world, t, locale, onNew, onOpen, onDelete }: { saves: CareerSave[]; hydrated: boolean; world: World; t: CareerDict; locale: Locale; onNew: () => void; onOpen: (id: string) => void; onDelete: (id: string) => void }) {
+/** No career yet: one screen, one button. */
+function Intro({ t, onStart }: { t: CareerDict; onStart: () => void }) {
+  const it = t.intro;
   return (
-    <section className="mx-auto max-w-3xl px-3 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-8">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-heading text-2xl font-extrabold sm:text-3xl">{t.title}</h1>
-        <Button size="lg" className="shine h-12" onClick={onNew}>
-          <PlusIcon aria-hidden /> {t.newCareer}
-        </Button>
+    <section className="relative mx-auto flex min-h-[calc(100dvh-3.5rem)] max-w-lg flex-col items-center justify-center gap-6 overflow-hidden px-5 py-8 text-center">
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-10 mx-auto size-72 rounded-full bg-primary/25 blur-3xl" />
+      <div className="relative">
+        <span className="animate-float block text-7xl" aria-hidden>
+          ⚽
+        </span>
       </div>
-      {!hydrated ? null : saves.length === 0 ? (
-        <button onClick={onNew} className="flex w-full flex-col items-center gap-3 rounded-2xl border-2 border-dashed p-10 text-center text-muted-foreground transition hover:border-primary hover:text-foreground">
-          <span className="animate-float text-5xl">⚽</span>
-          {t.noCareers}
-        </button>
-      ) : (
-        <ul className="grid gap-3">
-          {saves.map((s, i) => {
-            const club = s.contract ? world.clubs.find((c) => c.id === s.contract!.clubId) : undefined;
-            return (
-              <li key={s.id} className="animate-rise flex items-center gap-3 rounded-2xl border bg-card p-3 shadow-sm transition hover:shadow-md" style={{ animationDelay: `${i * 60}ms` }}>
-                <button className="flex min-w-0 flex-1 items-center gap-3 text-start" onClick={() => onOpen(s.id)}>
-                  <span className="relative shrink-0">
-                    <Face seed={s.player.face} kit={club ? clubKit(club) : undefined} number={s.player.kit} className="size-16 overflow-hidden rounded-xl" />
-                    <span className="absolute -end-1.5 -bottom-1.5 grid size-7 place-items-center rounded-lg bg-primary text-xs font-black text-primary-foreground ring-2 ring-card">{s.player.rating}</span>
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-bold">{s.player.name}</span>
-                    <span className="block truncate text-sm text-muted-foreground">
-                      {t.positions[s.player.position]} · {fill(t.dashboard.ageYears, { age: s.player.age })}
-                    </span>
-                    {club && (
-                      <span className="mt-0.5 flex items-center gap-1.5 text-sm">
-                        <Crest club={club} className="size-4" /> <span className="truncate">{teamName(world, club.id, locale, s.contract!.level, s.player.age)}</span>
-                      </span>
-                    )}
-                  </span>
-                </button>
-                <Button onClick={() => onOpen(s.id)}>{t.continue}</Button>
-                <Button variant="ghost" size="icon" aria-label={t.delete} onClick={() => onDelete(s.id)}>
-                  <Trash2Icon aria-hidden />
-                </Button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      <p className="mt-4 text-xs text-muted-foreground">{t.savedOnDevice}</p>
+      <div className="relative grid gap-2">
+        <h1 className="font-heading text-4xl leading-tight font-black text-balance">{it.title}</h1>
+        <p className="text-lg text-muted-foreground text-pretty">{it.text}</p>
+      </div>
+      <ul className="relative grid w-full grid-cols-3 gap-2 text-xs font-semibold">
+        {[
+          ["🇮🇱", it.step1],
+          ["✍️", it.step2],
+          ["🏆", it.step3],
+        ].map(([icon, label], i) => (
+          <li key={label} className="animate-rise flex flex-col items-center gap-1 rounded-2xl border bg-card/80 p-3 backdrop-blur" style={{ animationDelay: `${100 + i * 90}ms` }}>
+            <span className="text-2xl" aria-hidden>
+              {icon}
+            </span>
+            {label}
+          </li>
+        ))}
+      </ul>
+      <Button size="lg" className="shine relative h-14 w-full text-lg font-black" onClick={onStart}>
+        {t.newCareer}
+      </Button>
     </section>
   );
 }

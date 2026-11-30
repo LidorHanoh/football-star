@@ -95,6 +95,32 @@ export function storeSaves(saves: CareerSave[]) {
   }
 }
 
+/**
+ * The one career on this device (the latest one if an old version kept
+ * several: the others are put aside, not deleted).
+ */
+export function loadCareer(): CareerSave | null {
+  const saves = loadSaves().sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
+  if (saves.length > 1) {
+    try {
+      const old = JSON.parse(localStorage.getItem(`${KEY}-archive`) ?? "[]") as CareerSave[];
+      localStorage.setItem(`${KEY}-archive`, JSON.stringify([...old, ...saves.slice(1)]));
+    } catch {
+      // ignore
+    }
+    storeSaves(saves.slice(0, 1));
+  }
+  return saves[0] ?? null;
+}
+
+/** Save the career (null = no career: start over). */
+export const storeCareer = (save: CareerSave | null) => storeSaves(save ? [save] : []);
+
+/** A name written in Hebrew letters (spaces, ' " - allowed). */
+export const isHebrewName = (s: string) => /^[א-ת][א-ת׳״'"\- ]*$/.test(s.trim()) && s.trim().length >= 2;
+/** A name written in English letters (spaces, ' . - allowed). */
+export const isEnglishName = (s: string) => /^[A-Za-z][A-Za-z'.\- ]*$/.test(s.trim()) && s.trim().length >= 2;
+
 export const FLAGS: Record<string, string> = {
   Israel: "🇮🇱", England: "🏴󠁧󠁢󠁥󠁮󠁧󠁿", Spain: "🇪🇸", Italy: "🇮🇹", Germany: "🇩🇪", France: "🇫🇷", Portugal: "🇵🇹",
   Netherlands: "🇳🇱", Belgium: "🇧🇪", Turkey: "🇹🇷", Scotland: "🏴󠁧󠁢󠁳󠁣󠁴󠁿", Austria: "🇦🇹", Switzerland: "🇨🇭",

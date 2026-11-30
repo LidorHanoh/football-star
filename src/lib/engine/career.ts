@@ -16,14 +16,16 @@ export const readPotential = (s: string) => ((parseInt(s, 36) ^ 0x3c3c) - KEY) /
 // ---------------------------------------------------------------------------
 export interface NewPlayerInput {
   name: string;
-  nationality: string;
+  /** Always Israel: the game is about an Israeli footballer. */
+  nationality?: string;
   position: Position;
   foot: "right" | "left";
   kit?: number;
   face?: number;
-  /** Trivia topics for the career (none = no trivia). */
-  trivia?: TriviaTopic[];
 }
+
+/** Every trivia topic: questions just come, nobody picks them. */
+export const ALL_TOPICS: TriviaTopic[] = ["general", "cl", "top5", "israel"];
 
 export function createCareer(input: NewPlayerInput, seed = newSeed()): CareerSave {
   const rng = new Rng(seed);
@@ -41,7 +43,7 @@ export function createCareer(input: NewPlayerInput, seed = newSeed()): CareerSav
     phase: "offers",
     player: {
       name: input.name,
-      nationality: input.nationality,
+      nationality: input.nationality ?? "Israel",
       position: input.position,
       foot: input.foot,
       age: BALANCE.start.age,
@@ -60,7 +62,9 @@ export function createCareer(input: NewPlayerInput, seed = newSeed()): CareerSav
     season: null,
     history: [],
     talks: {},
-    trivia: { topics: input.trivia ?? [], seen: [], right: 0, asked: 0 },
+    trivia: { topics: ALL_TOPICS, seen: [], right: 0, asked: 0 },
+    wallet: { balance: 0, earned: 0 },
+    items: [],
   };
 }
 
@@ -80,20 +84,17 @@ export function seniorWage(club: WorldClub, rating: number, rng: Rng) {
 }
 
 // ---------------------------------------------------------------------------
-// Start offers: five clubs, strongest first — a big academy, a second big
-// academy (or a scout who rates your potential), a mid club, and two small
-// clubs that put you straight into the first team (amateur divisions).
+// Start offers: three Israeli clubs — a big academy, a mid club and a small
+// club that puts you straight into its first team. A rare talent (hidden
+// potential) can instead hear from an academy abroad; nobody tells you why.
 // ---------------------------------------------------------------------------
-export function startOffers(save: CareerSave, world: World, leagueKey: string | string[]): CareerSave {
+export function startOffers(save: CareerSave, world: World, leagueKey?: string | string[]): CareerSave {
   const rng = new Rng(save.rng);
-  const keys = (Array.isArray(leagueKey) ? leagueKey : [leagueKey]).filter((k) => world.clubs.some((c) => c.leagueKey === k));
-  const byStrength = [...keys].sort((a, b) => (world.leagues.find((l) => l.key === b)?.strength ?? 0) - (world.leagues.find((l) => l.key === a)?.strength ?? 0));
-  const clubsOf = (k: string) => world.clubs.filter((c) => c.leagueKey === k).sort((a, b) => b.reputation - a.reputation);
-  const thirds = (k: string) => {
-    const clubs = clubsOf(k);
-    const third = Math.max(1, Math.floor(clubs.length / 3));
-    return [clubs.slice(0, third), clubs.slice(third, third * 2), clubs.slice(third * 2)];
-  };
+  // The country you start in: Israel (tests may pass another country's leagues).
+  const first = Array.isArray(leagueKey) ? leagueKey[0] : leagueKey;
+  const country = (first && world.leagues.find((l) => l.key === first)?.country) || "Israel";
+  const israel = world.leagues.filter((l) => l.country === country).sort((a, b) => a.tier - b.tier);
+  const clubsOf = (k: string | undefined) => world.clubs.filter((c) => c.leagueKey === k).sort((a, b) => b.reputation - a.reputation);
   const used = new Set<string>();
   const pick = (...lists: WorldClub[][]) => {
     for (const list of lists) {
@@ -106,13 +107,10 @@ export function startOffers(save: CareerSave, world: World, leagueKey: string | 
     }
     return null;
   };
-  const top = byStrength[0];
-  const second = byStrength[1] ?? top;
-  const low = byStrength.at(-1)!;
-  const lowish = byStrength.at(-2) ?? low;
+  const top = clubsOf(israel[0]?.key);
+  const third = Math.max(1, Math.floor(top.length / 3));
   const rating = save.player.rating;
   const pot = readPotential(save.player.p);
-  const talented = pot >= 80;
   // Amateur clubs (3rd tier and below) have no academy: you go straight into the first team.
   const amateur = (club: WorldClub) => (world.leagues.find((l) => l.key === club.leagueKey)?.tier ?? 1) >= 3;
   const make = (club: WorldClub | null, tag: Offer["tag"], trust: number): Offer | null => {
@@ -129,18 +127,19 @@ export function startOffers(save: CareerSave, world: World, leagueKey: string | 
       role: offerRole(rating, club, level, trust),
     };
   };
-  const [topBig, topMid, topSmall] = thirds(top);
-  // Rarely, a top prospect hears from one of the biggest academies in the world.
-  const elite = pot >= 86 && rng.chance(0.35) ? pick([...world.clubs].sort((a, b) => b.reputation - a.reputation).slice(0, 12)) : null;
-  const offers = [
-    ...(elite ? [make(elite, "talent", 34)] : []),
-    make(pick(topBig), "big", 38),
-    talented ? make(pick(topBig, topMid), "talent", 44) : make(pick(topMid, topBig), "steady", 48),
-    make(pick(second === top ? topSmall : clubsOf(second), topMid), "steady", 54),
-    make(pick(lowish === second ? thirds(low)[0] : clubsOf(lowish), clubsOf(low)), "fast", 60),
-    make(pick(thirds(low)[2], clubsOf(low), topSmall), "fast", 66),
-  ].filter((o): o is Offer => !!o);
-  return { ...save, rng: rng.state, offers };
+  const lower = [...clubsOf(israel[2]?.key), ...clubsOf(israel[3]?.key)];
+  const offers: (Offer | null)[] = [
+    make(pick(top.slice(0, third)), "big", 40),
+    make(pick(top.slice(third), clubsOf(israel[1]?.key)), "steady", 52),
+    make(pick(lower, clubsOf(israel[1]?.key)), "fast", 62),
+  ];
+  // A special talent: scouts from abroad heard about you (an academy in a strong league).
+  if (pot >= 85 && rng.chance(0.25 + (pot - 85) * 0.06)) {
+    const abroad = world.clubs.filter((c) => world.leagues.find((l) => l.key === c.leagueKey && l.country !== country && l.tier === 1 && l.strength >= 72) && c.reputation >= 55);
+    const club = pick(abroad);
+    if (club) offers[1] = make(club, "talent", 36);
+  }
+  return { ...save, rng: rng.state, offers: offers.filter((o): o is Offer => !!o).slice(0, BALANCE.offers.count) };
 }
 
 // ---------------------------------------------------------------------------
@@ -309,7 +308,22 @@ export { attrWeight };
 // Old saves → current shape.
 // ---------------------------------------------------------------------------
 export function migrateSave(save: CareerSave): CareerSave {
-  if ((save as { version: number }).version === 2) return save.bars.chemistry === undefined ? { ...save, bars: { ...save.bars, chemistry: 50 } } : save;
+  return fillNew(migrateV1(save));
+}
+
+/** Fields added later (morale, money, trivia for everyone). */
+function fillNew(save: CareerSave): CareerSave {
+  return {
+    ...save,
+    bars: { ...save.bars, chemistry: save.bars.chemistry ?? 50, morale: save.bars.morale ?? 55 },
+    trivia: save.trivia?.topics.length ? save.trivia : { seen: [], right: 0, asked: 0, ...save.trivia, topics: ALL_TOPICS },
+    wallet: save.wallet ?? { balance: 0, earned: 0 },
+    items: save.items ?? [],
+  };
+}
+
+function migrateV1(save: CareerSave): CareerSave {
+  if ((save as { version: number }).version === 2) return save;
   const seed = hash(save.id);
   const player = upgradePlayerFields(save.player, seed);
   const rating = overall(player.attrs, player.position);
@@ -317,7 +331,6 @@ export function migrateSave(save: CareerSave): CareerSave {
     ...save,
     version: 2,
     player: { ...player, rating },
-    bars: { ...save.bars, chemistry: save.bars.chemistry ?? 50 },
     agent: save.agent ? { ...save.agent, face: save.agent.face ?? hash(save.agent.id) } : null,
     agentsOnOffer: save.agentsOnOffer.map((a) => ({ ...a, face: a.face ?? hash(a.id) })),
     offers: save.offers.map((o) => ({ ...o, role: o.role ?? "rotation" })),

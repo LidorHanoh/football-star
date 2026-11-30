@@ -50,6 +50,12 @@ export function makeQuestion(data: TriviaData, topics: TriviaTopic[], seed: stri
   const done = new Set(seen);
   // Famous goals, trophies, managers, retirements and records: about a third of the questions.
   const facts = factsFor(topics).filter(({ f }) => !done.has(`f${f[0]}`));
+  // The latest Israeli season comes up often until it's all been asked.
+  const latest = facts.filter(({ f }) => f[0].startsWith("i25"));
+  if (latest.length && rng.chance(0.3)) {
+    const { f, i } = rng.pick(latest);
+    return { id: `f${f[0]}`, kind: "fact", fact: i, answer: 0, options: rng.shuffle([0, 1, 2, 3]) };
+  }
   if (facts.length && rng.chance(0.35)) {
     const { f, i } = rng.pick(facts);
     return { id: `f${f[0]}`, kind: "fact", fact: i, answer: 0, options: rng.shuffle([0, 1, 2, 3]) };

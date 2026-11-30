@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3Icon, ChevronDownIcon, DumbbellIcon, HomeIcon, PlayIcon, TrophyIcon, UsersIcon } from "lucide-react";
+import { BarChart3Icon, ChevronDownIcon, DumbbellIcon, HomeIcon, PlayIcon, ShoppingBagIcon, TrophyIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { roleFor } from "@/lib/engine/attrs";
@@ -12,6 +12,8 @@ import type { CareerSave } from "@/lib/engine/types";
 import { cn } from "@/lib/utils";
 import type { ScreenProps } from "./career-app";
 import { CareerHistory } from "./career-history";
+import { HypeCard } from "./hype";
+import { ShopTab } from "./shop";
 import { Crest } from "./crest";
 import { Face } from "./face";
 import { clubName, fill, leagueRating, money, teamName } from "./helpers";
@@ -23,13 +25,14 @@ import { Squad } from "./squad";
 import { StatusBars } from "./status-bars";
 
 type Stage = { kind: "idle" } | { kind: "simulating" } | { kind: "playing"; events: HalfEvent[]; next: CareerSave } | { kind: "summary"; events: HalfEvent[]; pending?: CareerSave };
-type Tab = "overview" | "squad" | "stats" | "career";
+type Tab = "overview" | "squad" | "stats" | "shop" | "career";
 /** These are shown between the matches (full screen), not in the summary. */
-const BETWEEN_MATCHES = new Set(["injured", "recovered", "roleDown", "roleUp"]);
+const BETWEEN_MATCHES = new Set(["injured", "recovered", "roleDown", "roleUp", "positionChanged", "positionKept"]);
 const TABS = [
   ["overview", HomeIcon],
   ["squad", UsersIcon],
   ["stats", BarChart3Icon],
+  ["shop", ShoppingBagIcon],
   ["career", TrophyIcon],
 ] as const;
 
@@ -129,9 +132,15 @@ export function Dashboard({ save, world, t, locale, onChange }: ScreenProps) {
               <CountryFlag country={view.player.nationality} className="size-4 shrink-0 rounded-full shadow sm:size-5" />
               <span className="truncate">{view.player.name}</span>
             </h1>
-            <p className="truncate text-xs text-muted-foreground sm:text-sm">
-              {t.positions[view.player.position]} · {fill(d.ageYears, { age: view.player.age })} · {d.leagueRating} <strong className="text-foreground tabular-nums">{leagueRating(world, view)}</strong>
+            <p className="flex items-center gap-1.5 truncate text-xs text-muted-foreground sm:text-sm">
+              <span className="shrink-0 rounded-md bg-foreground px-1.5 py-px font-heading text-[11px] font-black text-background" title={t.positions[view.player.position]}>
+                {view.player.position}
+              </span>
+              <span className="truncate">
+                {t.positions[view.player.position]} · {fill(d.ageYears, { age: view.player.age })} · {d.leagueRating} <strong className="text-foreground tabular-nums">{leagueRating(world, view)}</strong>
+              </span>
             </p>
+            {view.player.intlName && <p className="truncate text-[11px] font-semibold text-muted-foreground" dir="ltr">🌍 {view.player.intlName}</p>}
             <p className="mt-0.5 flex items-center gap-1.5 text-sm">
               <Crest club={club} className="size-4 sm:size-5" />
               <strong className="truncate">{teamName(world, club.id, locale, contract.level, view.player.age)}</strong>
@@ -160,6 +169,7 @@ export function Dashboard({ save, world, t, locale, onChange }: ScreenProps) {
         <div className="mt-3">
           <StatusBars bars={view.bars} t={t} />
         </div>
+        <HypeCard save={view} t={t} />
         {/* Tabs on a computer */}
         <nav className="mt-5 hidden gap-1 rounded-xl bg-muted p-1 md:flex" aria-label={t.tabs.label}>
           {TABS.map(([k, Icon]) => (
@@ -190,6 +200,11 @@ export function Dashboard({ save, world, t, locale, onChange }: ScreenProps) {
               <LeagueLeaders save={view} world={world} t={t} locale={locale} final={view.season.halvesPlayed === 2} />
             </div>
           )}
+        </div>
+      )}
+      {tab === "shop" && (
+        <div className="animate-rise lg:col-span-2">
+          <ShopTab save={view} t={t} locale={locale} onChange={train} />
         </div>
       )}
       {tab === "career" && (
@@ -364,9 +379,9 @@ export function Dashboard({ save, world, t, locale, onChange }: ScreenProps) {
       {/* Phone: the action + bottom tabs, pinned */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 backdrop-blur md:hidden">
         {action && tab === "overview" && <div className="px-3 pt-2">{action}</div>}
-        <nav className="grid grid-cols-4 pb-[env(safe-area-inset-bottom)]" aria-label={t.tabs.label}>
+        <nav className="grid grid-cols-5 pb-[env(safe-area-inset-bottom)]" aria-label={t.tabs.label}>
           {TABS.map(([k, Icon]) => (
-            <button key={k} type="button" onClick={() => setTab(k)} aria-pressed={tab === k} className={cn("relative flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition", tab === k ? "text-primary" : "text-muted-foreground")}>
+            <button key={k} type="button" onClick={() => setTab(k)} aria-pressed={tab === k} className={cn("relative flex h-14 flex-col items-center justify-center gap-0.5 text-[10.5px] font-semibold transition", tab === k ? "text-primary" : "text-muted-foreground")}>
               <Icon className={cn("size-6", tab === k && "scale-110")} aria-hidden />
               {t.tabs[k]}
               {k === "stats" && view.player.trainingPoints > 0 && <span className="absolute top-1 start-[calc(50%+6px)] grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] font-black text-primary-foreground ring-2 ring-background">{view.player.trainingPoints}</span>}

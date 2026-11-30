@@ -39,8 +39,10 @@ describe("in-season situations", () => {
   it("choices move bars and attributes", () => {
     const s = pro(2);
     const shoot = chooseSituation(s, 1, "sponsorShoot", "shoot");
-    expect(shoot.bars.fans).toBe(s.bars.fans + 5);
-    expect(shoot.bars.training).toBe(s.bars.training - 3);
+    // Effects are the listed ones, made bigger and a little random.
+    expect(shoot.bars.fans).toBeGreaterThanOrEqual(s.bars.fans + 7);
+    expect(shoot.bars.fans).toBeLessThanOrEqual(s.bars.fans + 14);
+    expect(shoot.bars.training).toBeLessThan(s.bars.training - 3);
     const train = chooseSituation(s, 1, "sponsorShoot", "train");
     expect(train.player.attrs.shooting).toBeGreaterThan(s.player.attrs.shooting); // ST's key attribute
     expect(train.player.rating).toBe(overall(train.player.attrs, "ST"));

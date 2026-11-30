@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { agentSummary } from "@/lib/engine/advice";
 import { agentTierFor, askForMore, betterAgentAvailable, rollAgents, switchAgent } from "@/lib/engine/career";
 import { reactInOffice } from "@/lib/engine/office";
-import { agentReport, mustRetire, seasonSummary, startNextSeason, type AgentReport } from "@/lib/engine/season-end";
+import { agentReport, canRetire, mustRetire, retire, seasonSummary, startNextSeason, type AgentReport } from "@/lib/engine/season-end";
 import { clubKit, clubManager } from "@/lib/engine/people";
 import type { ScreenProps } from "./career-app";
 import { AgentCard } from "./agent-picker";
@@ -181,9 +181,14 @@ export function SeasonEnd({ save, world, t, locale, onChange }: ScreenProps) {
       {step === "agent" && (
         <div className="grid grid-cols-1 gap-5">
           {mustRetire(save) ? (
+            <>
             <Bubble who={s.agentTitle} icon={agentFace}>
               {fill(s.retireForced, { age: save.player.age + 1 })}
             </Bubble>
+            <Button size="lg" className="shine h-14 text-lg font-black" onClick={() => onChange(retire(save))}>
+              👟 {t.retired.button}
+            </Button>
+            </>
           ) : (
             <>
               <Bubble who={save.agent ? `${s.agentTitle} · ${save.agent.name}` : s.agentTitle} icon={agentFace}>
@@ -222,6 +227,11 @@ export function SeasonEnd({ save, world, t, locale, onChange }: ScreenProps) {
                 }}
               />
               {offers.length === 0 && <p className="text-muted-foreground">{s.noOffers}</p>}
+              {canRetire(save) && (
+                <Button size="lg" variant="outline" className="h-12 justify-self-center" onClick={() => confirm(t.retired.confirm) && onChange(retire(save))}>
+                  👟 {t.retired.button}
+                </Button>
+              )}
             </>
           )}
         </div>

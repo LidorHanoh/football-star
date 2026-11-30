@@ -4,7 +4,7 @@ import { ChevronRightIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { hash, type Kit, personName } from "@/lib/engine/people";
-import { optionBars, type Reactor, resolveAttr, type Situation, type SituationOption } from "@/lib/engine/situations";
+import { optionBars, type Reactor, resolveAttr, scaledBars, type Situation, type SituationOption, trialTarget } from "@/lib/engine/situations";
 import type { CareerSave, EuroComp, WorldClub } from "@/lib/engine/types";
 import { cn } from "@/lib/utils";
 import { Crest } from "./crest";
@@ -33,7 +33,7 @@ const ICON: Record<string, string> = {
   derbyPress: "🎤",
   rivalTaunt: "💬",
   leadWarmup: "📣",
-  newRole: "🧠",
+  positionTrial: "🔄",
   newBoots: "👟",
   familyVisit: "👨‍👩‍👦",
   iceBath: "🧊",
@@ -160,7 +160,7 @@ function GambleWheel({ won, t, onDone }: { won: boolean; t: CareerDict; onDone: 
  * spins the wheel first. Then the person it matters to (by name) tells you what
  * they think, and the small effects pop in.
  */
-export function SituationTakeover({ save, situation, t, cast, won, onChoose }: { save: CareerSave; situation: Situation; t: CareerDict; cast: Cast; won: boolean; onChoose: (optionId: string) => void }) {
+export function SituationTakeover({ save, situation, t, cast, won, half, onChoose }: { save: CareerSave; situation: Situation; t: CareerDict; cast: Cast; won: boolean; half: number; onChoose: (optionId: string) => void }) {
   const st = t.situations;
   const text = (st.items as Record<string, { text: string; options: Record<string, string>; reactions: Record<string, string> }>)[situation.id];
   const [picked, setPicked] = useState<SituationOption | null>(null);
@@ -174,10 +174,12 @@ export function SituationTakeover({ save, situation, t, cast, won, onChoose }: {
     return () => clearTimeout(timer);
   }, [picked, spinning]);
 
-  const effects = (o: SituationOption, result = won) => {
+  // Before you choose you only see which way things go; after, the real (bigger, a bit random) numbers.
+  const effects = (o: SituationOption, result = won, exact = false) => {
     const out: { label: string; good: boolean }[] = [];
     for (const [k, v] of Object.entries(o.attrs ?? {})) out.push({ label: `+${v} ${attrLabels[resolveAttr(save, k as never)]}`, good: v > 0 });
-    for (const [k, v] of Object.entries(optionBars(o, result))) out.push({ label: `${v > 0 ? "+" : ""}${v} ${t.bars[k as keyof typeof t.bars]}`, good: v > 0 });
+    const bars = exact ? scaledBars(save, half, situation.id, o, result) : optionBars(o, result);
+    for (const [k, v] of Object.entries(bars)) out.push({ label: exact ? `${v > 0 ? "+" : ""}${v} ${t.bars[k as keyof typeof t.bars]}` : `${v > 0 ? "▲" : "▼"} ${t.bars[k as keyof typeof t.bars]}`, good: v > 0 });
     if (o.risk) out.push({ label: st.risk, good: false });
     return out;
   };
@@ -192,7 +194,7 @@ export function SituationTakeover({ save, situation, t, cast, won, onChoose }: {
       <div className={cn("mx-auto mb-4 grid place-items-center rounded-full bg-white/10 shadow-[0_0_60px_rgba(255,255,255,0.15)] transition-all duration-500", picked ? "size-16 text-4xl" : "animate-pop size-24 text-6xl")} aria-hidden>
         {ICON[situation.id] ?? "💬"}
       </div>
-      <p className={cn("mb-5 text-center font-heading leading-snug font-bold transition-all", picked ? "text-lg text-white/70" : "text-2xl sm:text-3xl")}>{text.text}</p>
+      <p className={cn("mb-5 text-center font-heading leading-snug font-bold transition-all", picked ? "text-lg text-white/70" : "text-2xl sm:text-3xl")}>{text.text.replace("{pos}", situation.id === "positionTrial" ? t.positions[trialTarget(save) ?? save.player.position] : "")}</p>
 
       <div className="grid gap-3 sm:grid-cols-2">
         {situation.options.map((o, i) => {
@@ -265,7 +267,7 @@ export function SituationTakeover({ save, situation, t, cast, won, onChoose }: {
           {!typing && (
             <>
               <div className="mt-4 flex flex-wrap justify-center gap-1.5">
-                {effects(picked).map((e, i) => (
+                {effects(picked, won, true).map((e, i) => (
                   <span key={e.label} className={cn("animate-pop rounded-full px-3 py-1 text-sm font-bold tabular-nums", e.good ? "bg-emerald-400/25 text-emerald-100" : "bg-rose-400/25 text-rose-100")} style={{ animationDelay: `${i * 90}ms` }}>
                     {e.label}
                   </span>

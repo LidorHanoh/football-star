@@ -4,8 +4,7 @@ import { ArrowRightIcon, CheckIcon, XIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { Locale } from "@/i18n/config";
-import { factAnswer, factText, TOPICS, type TriviaData, type TriviaQuestion } from "@/lib/engine/trivia";
-import type { TriviaTopic } from "@/lib/engine/types";
+import { factAnswer, factText, type TriviaData, type TriviaQuestion } from "@/lib/engine/trivia";
 import { cn } from "@/lib/utils";
 import { Crest } from "./crest";
 import { type CareerDict, fill } from "./helpers";
@@ -34,53 +33,9 @@ export function useTriviaData(enabled: boolean) {
 }
 
 const name = (x: { en: string; he?: string } | undefined, locale: Locale) => (x ? (locale === "he" ? (x.he ?? x.en) : x.en) : "?");
-const TopicIcon: Record<TriviaTopic, string> = { general: "🌍", cl: "⭐", top5: "🏆", israel: "🇮🇱" };
 
 function TmCrest({ tm, data, className }: { tm: number; data: TriviaData; className?: string }) {
   return <Crest club={{ id: `tm${tm}`, name: { en: data.clubs[tm]?.en ?? "?" }, tmId: tm }} className={className} />;
-}
-
-/** Start of a career: pick the trivia you want along the way (or none). */
-export function TopicPicker({ t, onDone }: { t: CareerDict; onDone: (topics: TriviaTopic[]) => void }) {
-  const tr = t.trivia;
-  const [picked, setPicked] = useState<TriviaTopic[]>([...TOPICS]);
-  const toggle = (k: TriviaTopic) => setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]));
-  return (
-    <section className="mx-auto flex min-h-[calc(100dvh-3.5rem)] max-w-lg flex-col px-4 py-6">
-      <h1 className="font-heading text-3xl font-extrabold">{tr.pickTitle}</h1>
-      <p className="mt-1 text-muted-foreground">{tr.pickText}</p>
-      <div className="mt-6 grid gap-3">
-        {TOPICS.map((k, i) => {
-          const on = picked.includes(k);
-          return (
-            <button
-              key={k}
-              type="button"
-              aria-pressed={on}
-              onClick={() => toggle(k)}
-              className={cn("animate-rise flex min-h-20 items-center gap-4 rounded-2xl border-2 p-4 text-start transition active:scale-[0.98]", on ? "border-primary bg-primary/10 shadow-md" : "border-border bg-card")}
-              style={{ animationDelay: `${i * 70}ms` }}
-            >
-              <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-muted text-3xl" aria-hidden>
-                {TopicIcon[k]}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-lg font-bold">{tr.topics[k].title}</span>
-                <span className="block text-sm text-muted-foreground">{tr.topics[k].text}</span>
-              </span>
-              <span className={cn("grid size-7 shrink-0 place-items-center rounded-full border-2", on ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/40")}>{on && <CheckIcon className="size-4" aria-hidden />}</span>
-            </button>
-          );
-        })}
-      </div>
-      <p className="mt-4 text-sm text-muted-foreground">{tr.reward}</p>
-      <div className="sticky bottom-0 mt-auto grid gap-2 bg-gradient-to-t from-background via-background to-transparent pt-6 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <Button size="lg" className="h-14 text-base" onClick={() => onDone(picked)} disabled={!picked.length}>
-          {t.next}
-        </Button>
-      </div>
-    </section>
-  );
 }
 
 /** One question, full screen. Wrong answer: yours goes red and the right one green. */
