@@ -1,0 +1,139 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import data from "../../../data/world.json";
+import { withLowerLeagues } from "../lower-leagues";
+import { sortTable } from "../season";
+import type { World } from "../types";
+import { buildMarket, buyPlayer, createManager, endSeason, halfTime, marketLeagues, nextFixture, outcomeOdds, playRound, putInSlot, sellPlayer, setFormation, takeJob, type SquadFiles } from "./career";
+import { bestXi, teamLevel } from "./squad";
+import type { ManagerSave } from "./types";
+
+const world: World = withLowerLeagues({ leagues: data.leagues as World["leagues"], clubs: data.clubs as World["clubs"] });
+const files = new Map<string, SquadFiles>();
+const league = (key: string): SquadFiles => {
+  if (!files.has(key)) files.set(key, JSON.parse(readFileSync(join(process.cwd(), "public/data/squads", `${key}.json`), "utf8")));
+  return files.get(key)!;
+};
+const rowsFor = (clubId: string) => league(world.clubs.find((c) => c.id === clubId)!.leagueKey)[clubId];
+
+/** Play until the season ends (or you're sacked), answering half-times with a fixed call. */
+function playSeason(save: ManagerSave) {
+  let s = save;
+  for (let i = 0; i < 100 && s.phase === "season"; i++) {
+    if (s.season?.live) s = halfTime(s, world, "steady");
+    else s = playRound(s, world);
+  }
+  return s;
+}
+
+describe("manager career", () => {
+  it("starts in Israel with three offers and a real squad", () => {
+    const m = createManager({ name: "אבי כהן", face: 3 }, world, 42);
+    expect(m.offers).toHaveLength(3);
+    for (const o of m.offers) expect(["isr", "isr2"]).toContain(world.clubs.find((c) => c.id === o.clubId)!.leagueKey);
+    const s = takeJob(m, m.offers[0].id, world, rowsFor(m.offers[0].clubId));
+    expect(s.phase).toBe("season");
+    expect(s.squad.length).toBeGreaterThan(15);
+    expect(s.tactics.xi).toHaveLength(11);
+    expect(new Set(s.tactics.xi).size).toBe(11);
+    expect(s.windowOpen).toBe(true);
+    expect(nextFixture(s, world)).not.toBeNull();
+  });
+
+  it("plays a full season: every club plays every round, table adds up", () => {
+    const m = createManager({ name: "אבי כהן", face: 3 }, world, 7);
+    let s = takeJob(m, m.offers[1].id, world, rowsFor(m.offers[1].clubId));
+    s = playSeason(s);
+    expect(["season-end", "sacked", "finished"]).toContain(s.phase);
+    const t = s.season!.table;
+    const gf = t.reduce((a, r) => a + r.gf, 0);
+    const ga = t.reduce((a, r) => a + r.ga, 0);
+    expect(gf).toBe(ga);
+    if (s.phase === "season-end") {
+      const n = t.length;
+      for (const r of t) expect(r.p).toBe((n - 1) * 2);
+      expect(s.season!.matches).toHaveLength((n - 1) * 2);
+      expect(s.season!.matches.filter((x) => x.talk)).toHaveLength(6);
+    }
+  });
+
+  it("half-time odds add up and attacking changes them", () => {
+    const steady = outcomeOdds(0, 1, 0.8, 0.8);
+    expect(steady.win + steady.draw + steady.loss).toBeCloseTo(1, 5);
+    const all = outcomeOdds(0, 1, 0.8 * 1.4, 0.8 * 1.35);
+    expect(all.win).toBeGreaterThan(steady.win);
+  });
+
+  it("tactics: formation change keeps 11 different players; swapping works", () => {
+    const m = createManager({ name: "אבי כהן", face: 3 }, world, 9);
+    let s = takeJob(m, m.offers[0].id, world, rowsFor(m.offers[0].clubId));
+    s = setFormation(s, "3-5-2");
+    expect(new Set(s.tactics.xi).size).toBe(11);
+    const bench = s.squad.find((p) => !s.tactics.xi.includes(p.id))!;
+    s = putInSlot(s, 5, bench.id);
+    expect(s.tactics.xi[5]).toBe(bench.id);
+    expect(new Set(s.tactics.xi).size).toBe(11);
+    expect(teamLevel(s.squad, s.tactics).avg).toBeGreaterThan(30);
+  });
+
+  it("transfers: market, buy and sell move money and players", () => {
+    const m = createManager({ name: "אבי כהן", face: 3 }, world, 11);
+    let s = takeJob(m, m.offers[0].id, world, rowsFor(m.offers[0].clubId));
+    const leagues = marketLeagues(s, world);
+    expect(leagues[0]).toBe(s.season!.leagueKey);
+    s = buildMarket(s, world, Object.assign({}, ...leagues.map(league)));
+    expect(s.market.length).toBeGreaterThan(3);
+    const target = { ...s.market.find((p) => !p.refuses)!, fee: 1 };
+    s = { ...s, market: [target, ...s.market.slice(1)], budget: 5 };
+    const before = s.squad.length;
+    s = buyPlayer(s, target.id);
+    expect(s.squad.length).toBe(before + 1);
+    expect(s.budget).toBe(4);
+    const seller = s.squad.find((p) => !s.tactics.xi.includes(p.id))!;
+    s = sellPlayer(s, seller.id);
+    expect(s.squad.length).toBe(before);
+    expect(s.budget).toBeGreaterThan(4);
+  });
+
+  it("a long career: seasons roll on, players age, the board judges you", () => {
+    let sacked = 0;
+    let met = 0;
+    let seasons = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const m = createManager({ name: "אבי כהן", face: 3 }, world, seed);
+      let s = takeJob(m, m.offers[seed % 3].id, world, rowsFor(m.offers[seed % 3].clubId));
+      for (let y = 0; y < 5 && s.phase !== "finished"; y++) {
+        s = playSeason(s);
+        if (s.phase === "season-end") {
+          const ages = s.squad.map((p) => p.age);
+          s = endSeason(s, world);
+          if (s.phase === "season") expect(Math.max(...s.squad.map((p) => p.age))).toBeLessThanOrEqual(Math.max(...ages) + 1);
+        }
+        if (s.phase === "sacked") {
+          sacked++;
+          s = takeJob(s, s.offers[0].id, world, rowsFor(s.offers[0].clubId));
+        }
+      }
+      seasons += s.history.length;
+      met += s.history.filter((h) => h.met).length;
+      expect(s.history.length).toBeGreaterThan(0);
+      for (const h of s.history) expect(h.pos).toBeGreaterThan(0);
+    }
+    // Neither always fired nor always successful.
+    expect(met).toBeGreaterThan(0);
+    expect(met).toBeLessThan(seasons);
+    expect(sacked).toBeLessThan(seasons);
+  });
+
+  it("goals per game look like football", () => {
+    const m = createManager({ name: "אבי כהן", face: 3 }, world, 21);
+    const s = playSeason(takeJob(m, m.offers[0].id, world, rowsFor(m.offers[0].clubId)));
+    const t = sortTable(s.season!.table);
+    const games = t.reduce((a, r) => a + r.p, 0) / 2;
+    const goals = t.reduce((a, r) => a + r.gf, 0);
+    expect(goals / games).toBeGreaterThan(1.8);
+    expect(goals / games).toBeLessThan(4);
+    expect(bestXi(s.squad, "4-3-3")).toHaveLength(11);
+  });
+});

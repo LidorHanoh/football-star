@@ -54,7 +54,7 @@ export default async function HomePage() {
           </span>
           <span className="min-w-0">
             <span className="block truncate text-sm font-bold">{t.managerTitle}</span>
-            <span className="block text-xs text-muted-foreground">{t.comingSoon}</span>
+            <span className="block truncate text-xs font-semibold text-sky-500">{dict.manager.intro.title}</span>
           </span>
         </Link>
         <div className="flex items-center gap-3 rounded-2xl border border-dashed p-3">

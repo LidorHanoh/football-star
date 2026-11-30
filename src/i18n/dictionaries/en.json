@@ -1998,5 +1998,173 @@
     "teamRating": "Team rating: {n}",
     "age": "Age",
     "changed": "{name}: {from} → {to}"
+  },
+  "manager": {
+    "title": "Manager Career",
+    "intro": {
+      "title": "From the dugout to the top",
+      "text": "One manager, a lot of decisions. You start in Israel — how far can you take your teams?",
+      "step1": "Create a manager",
+      "step2": "Pick a job",
+      "step3": "Hit the targets",
+      "go": "Let's start"
+    },
+    "create": {
+      "title": "The new manager",
+      "subtitle": "A Hebrew name and a face. The rest happens on the touchline.",
+      "name": "Manager name",
+      "nameHint": "First and last name, in Hebrew.",
+      "face": "Your face",
+      "newFace": "Other faces",
+      "go": "Find a job"
+    },
+    "offers": {
+      "kicker": "The phone is ringing",
+      "title": "Job offers",
+      "subtitle": "{n} clubs want you in the dugout.",
+      "sackedTitle": "You've been sacked",
+      "sackedText": "The board has let you go. But the phone is still ringing:",
+      "target": "Board target",
+      "budget": "Transfer budget",
+      "accept": "Sign",
+      "loading": "Loading the squad…",
+      "failed": "Couldn't load the squad. Try again.",
+      "squad": "Squad rating"
+    },
+    "objectives": {
+      "title": "Win the league",
+      "top3": "Finish in the top three",
+      "topHalf": "Finish in the top half",
+      "survive": "Avoid relegation"
+    },
+    "objShort": {
+      "title": "Title",
+      "top3": "Top 3",
+      "topHalf": "Top half",
+      "survive": "Survival"
+    },
+    "tabs": {
+      "home": "Home",
+      "team": "Team",
+      "transfers": "Transfers",
+      "club": "Club"
+    },
+    "home": {
+      "season": "Season {year}",
+      "board": "Board confidence",
+      "moods": {
+        "great": "The board is delighted",
+        "ok": "The board is calm",
+        "worried": "The board is worried",
+        "danger": "Your job is on the line!"
+      },
+      "next": "Next match",
+      "home": "Home",
+      "away": "Away",
+      "play1": "Play the first half of the season",
+      "play2": "Play the second half of the season",
+      "target": "Target: finish {pos} or higher",
+      "position": "Position now",
+      "table": "League table",
+      "fullTable": "Full table",
+      "windowOpen": "The transfer window is open — strengthen the squad!",
+      "lastResults": "Last results",
+      "teamRating": "Team rating",
+      "budget": "Budget",
+      "interested": "Clubs are interested in you",
+      "interestedText": "After a good season other clubs want you. You can move — or stay.",
+      "move": "Move",
+      "stay": "Stay here"
+    },
+    "team": {
+      "formation": "Formation",
+      "mentality": "Mentality",
+      "mentalities": {
+        "defensive": "Defensive",
+        "balanced": "Balanced",
+        "attacking": "Attacking"
+      },
+      "auto": "Auto pick",
+      "tapSlot": "Tap a player on the pitch, then a bench player to swap.",
+      "picking": "Who comes in for {name}?",
+      "bench": "Bench",
+      "injured": "Injured for {n} matches",
+      "attack": "Attack",
+      "defence": "Defence",
+      "outOfPosition": "Out of position"
+    },
+    "transfers": {
+      "closed": "The transfer window is closed. It opens again before the next half of the season.",
+      "budget": "Budget",
+      "market": "Available players",
+      "yourSquad": "Your squad",
+      "sell": "Sell",
+      "refuses": "Not interested",
+      "noMoney": "No budget",
+      "full": "Squad full",
+      "min": "You need at least {n} players",
+      "loading": "The scouts are looking…",
+      "bought": "{name} has joined!",
+      "sold": "{name} sold for {fee}",
+      "age": "Age {age}",
+      "from": "from {club}"
+    },
+    "club": {
+      "history": "History",
+      "noHistory": "No seasons yet. The first one is waiting.",
+      "titles": "Titles",
+      "reputation": "Reputation",
+      "seasons": "Seasons",
+      "met": "Target met",
+      "missed": "Target missed",
+      "sacked": "Sacked",
+      "champion": "Champions!",
+      "topScorer": "Top scorer: {name} ({n})",
+      "record": "W{w} D{d} L{l}"
+    },
+    "play": {
+      "round": "Round {n}",
+      "ht": "Half-time",
+      "talkTitle": "What do you tell them in the dressing room?",
+      "talks": {
+        "attack": "Everyone forward!",
+        "steady": "Stick to the plan",
+        "defend": "Shut up shop"
+      },
+      "talkHints": {
+        "attack": "More goals — at both ends",
+        "steady": "No changes",
+        "defend": "Fewer goals — at both ends"
+      },
+      "win": "Win",
+      "draw": "Draw",
+      "loss": "Loss",
+      "ft": "Full time",
+      "skip": "Faster",
+      "halfDone": "Half of the season done",
+      "boardNow": "Board confidence",
+      "continue": "Continue",
+      "talkWorked": "Your call worked!",
+      "talkFailed": "Not this time…"
+    },
+    "end": {
+      "title": "Season review",
+      "finished": "You finished {pos} of {of}",
+      "met": "Target met! 🎉",
+      "missed": "Target missed",
+      "champion": "Champions! 🏆",
+      "boardMet": "Excellent work. On to next season together.",
+      "boardMissed": "The board is disappointed. Next season has to be better.",
+      "next": "Next season",
+      "topScorer": "Team top scorer"
+    },
+    "over": {
+      "title": "Career over",
+      "text": "No club called. After {n} seasons and {t} titles — that's the end.",
+      "newCareer": "New career"
+    },
+    "menu": {
+      "newConfirm": "Start a new manager career? Your current one will be deleted."
+    }
   }
 }
