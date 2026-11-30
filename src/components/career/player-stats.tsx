@@ -60,13 +60,13 @@ export function TrainingList({ save, t, onChange }: { save: CareerSave; t: Caree
                   </span>
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-1.5 font-bold">
-                    <span className="truncate">{labels[k]}</span>
-                    {best.has(k) && <span className="shrink-0 rounded bg-primary/15 px-1 text-[10px] font-black text-primary">{t.training.key}</span>}
-                    {pick === k && <span className="shrink-0 rounded bg-sky-500 px-1.5 text-[10px] font-black text-white">🎯 {t.shop.tips.coachPick}</span>}
+                  <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-bold">
+                    <span className="min-w-0 break-words">{labels[k]}</span>
+                    {best.has(k) && <span className="max-w-full truncate rounded bg-primary/15 px-1 text-[10px] font-black text-primary">{t.training.key}</span>}
+                    {pick === k && <span className="max-w-full truncate rounded bg-sky-500 px-1.5 text-[10px] font-black text-white">🎯 {t.shop.tips.coachPick}</span>}
                   </p>
                   <span className={cn("mt-0.5 inline-block rounded-full px-2 py-px text-[11px] font-bold", TIER_COLOR[tier])}>{t.training.tiers[tier]}</span>
-                  <p className="mt-1 truncate text-[11px] text-muted-foreground">{uses[k]}</p>
+                  <p className="mt-1 line-clamp-2 text-[11px] text-muted-foreground">{uses[k]}</p>
                 </div>
                 <Button
                   size="icon"
