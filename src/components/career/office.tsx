@@ -4,6 +4,7 @@ import { BriefcaseIcon, UserIcon, UsersIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AGENT_DEAL, agentDealChance, agentShouldCome, officeAnswer, officeEffects, officeMood, officeReactions, officeTip, officeTopic, type OfficeReaction } from "@/lib/engine/office";
+import type { LoanPref } from "@/lib/engine/types";
 import type { Kit } from "@/lib/engine/people";
 import type { CareerSave, WorldClub } from "@/lib/engine/types";
 import { cn } from "@/lib/utils";
@@ -57,7 +58,7 @@ function Line({ face, name, role, tone = "plain", side = "start", children }: { 
  * decide whether he comes; then the manager says his piece and you answer.
  * With your agent in the room you get his tip — how good it is depends on him.
  */
-export function OfficeTalk({ save, coach, kit, club, t, onReact, onNext }: { save: CareerSave; coach: { name: string; face: number }; kit: Kit; club: WorldClub; t: CareerDict; onReact: (reactionId: string, withAgent: boolean) => void; onNext: () => void }) {
+export function OfficeTalk({ save, coach, kit, club, t, onReact, onLoanPref, onNext }: { save: CareerSave; coach: { name: string; face: number }; kit: Kit; club: WorldClub; t: CareerDict; onReact: (reactionId: string, withAgent: boolean) => void; onLoanPref: (p: LoanPref) => void; onNext: () => void }) {
   const o = t.office;
   const topic = officeTopic(save);
   const mood = officeMood(save);
@@ -201,7 +202,31 @@ export function OfficeTalk({ save, coach, kit, club, t, onReact, onNext }: { sav
               <Line face={coachFace} name={coach.name} tone={replyTyping ? "plain" : picked.good ? "good" : "bad"}>
                 {replyTyping ? <Typing /> : <span className="animate-rise block text-lg">{reply(picked)}</span>}
               </Line>
-              {!replyTyping && (
+              {/* Asked for a loan: the manager wants to know what kind */}
+              {!replyTyping && picked.id === "loanMe" && (
+                <>
+                  <Line face={coachFace} name={coach.name} tone="plain">
+                    <span className="animate-rise block text-lg">{o.loanAsk}</span>
+                  </Line>
+                  {save.talks.loanPref ? (
+                    <Line face={meFace} name={save.player.name} tone="me" side="end">
+                      {quote(o.loanPrefs[save.talks.loanPref])}
+                    </Line>
+                  ) : (
+                    <div className="grid gap-2">
+                      {(["start", "stretch", "abroad"] as const).map((p, i) => (
+                        <button key={p} type="button" onClick={() => onLoanPref(p)} className="animate-rise rounded-2xl border bg-card p-3 text-start transition hover:border-primary hover:bg-primary/5 active:scale-[0.98]" style={{ animationDelay: `${i * 90}ms` }}>
+                          <span className="block font-bold">
+                            {["⏱️", "📈", "✈️"][i]} {o.loanPrefs[p]}
+                          </span>
+                          <span className="block text-xs text-muted-foreground">{o.loanPrefHints[p]}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+              {!replyTyping && (picked.id !== "loanMe" || save.talks.loanPref) && (
                 <>
                   <p className={cn("animate-pop mt-1 text-center font-heading text-xl font-black", picked.good ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400")}>{picked.good ? o.wentWell : o.wentBadly}</p>
                   {fx?.unwanted && <p className="text-center text-xs text-muted-foreground">{o.unwantedNote}</p>}

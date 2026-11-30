@@ -15,7 +15,8 @@ import { cn } from "@/lib/utils";
 // ---------------------------------------------------------------------------
 export const W = 105;
 export const H = 68;
-const DURATION = 6400; // ms per highlight at normal speed
+const DURATION = 4800; // ms per highlight at normal speed (before the slow motion)
+const SLOW = 0.32; // speed of the slow-motion bit around the shot
 const TILT = 0.44; // depth squash of the pitch
 const S = 1.5; // people are drawn a little over life size so they still read on a phone
 const VIEW_W = 50; // metres of pitch the camera shows across (wide "main camera" shot)
@@ -42,7 +43,7 @@ interface Actor {
 
 type BallSeg =
   | { kind: "carry"; t0: number; t1: number; by: string }
-  | { kind: "kick"; t0: number; t1: number; by: string; to: P; z: number; endZ?: number; bend?: number }
+  | { kind: "kick"; t0: number; t1: number; by: string; to: P; z: number; fromZ?: number; endZ?: number; bend?: number }
   | { kind: "free"; t0: number; t1: number; from: P; to: P; z: number; fromZ?: number; endZ?: number };
 
 interface Script {
@@ -87,6 +88,14 @@ function along(path: Way[], t: number): P {
 // ---------------------------------------------------------------------------
 // Script building
 // ---------------------------------------------------------------------------
+/**
+ * How the move unfolds. A big moment plays the move you chose (a solo run for
+ * "take him on", a sprint on the counter, a shot from range, a header from a
+ * cross); other clips pick one at random, so goals don't all look the same.
+ */
+type Pattern = "cross" | "solo" | "counter" | "longRange" | "header" | "cutback" | "through";
+const MOVE_PATTERN: Record<string, Pattern> = { dribble: "solo", pace: "counter", shoot: "longRange", header: "header", pass: "through" };
+
 function buildScript(h: Highlight, isKeeper: boolean): Script {
   const r = new Rng(h.seed);
   const side = r.chance(0.5) ? 1 : -1; // build-up down the far or near side
@@ -95,36 +104,73 @@ function buildScript(h: Highlight, isKeeper: boolean): Script {
   const keeperMode = h.kind === "save" || isKeeper;
   const youAttack = !keeperMode;
   const assist = h.kind === "assist";
-  const outcome: Script["outcome"] = keeperMode ? "save" : h.kind === "chance" ? "post" : "goal";
+  const outcome: Script["outcome"] | "parry" = keeperMode ? (h.conceded ? "goal" : "save") : h.kind === "chance" ? (r.chance(0.5) ? "post" : "parry") : "goal";
+  const pattern: Pattern = (h.move && MOVE_PATTERN[h.move] && !(assist && MOVE_PATTERN[h.move] !== "through") ? MOVE_PATTERN[h.move] : null) ?? (assist ? r.pick<Pattern>(["cross", "through", "cutback"]) : keeperMode ? r.pick<Pattern>(["cross", "solo", "counter"]) : r.pick<Pattern>(["cross", "solo", "counter", "longRange", "header", "cutback"]));
 
   // Key spots
   const start: P = { x: r.range(44, 52), y: y(r.range(4, 14)) };
-  const wide: P = { x: r.range(68, 76), y: y(r.range(20, 27)) };
-  const receive: P = { x: r.range(82, 86), y: y(r.range(-6, 4)) };
-  const shotSpot: P = { x: r.range(87, 92), y: y(r.range(-5, 3)) };
+  let wide: P = { x: r.range(68, 76), y: y(r.range(20, 27)) };
+  let receive: P = { x: r.range(82, 86), y: y(r.range(-6, 4)) };
+  let shotSpot: P = { x: r.range(87, 92), y: y(r.range(-5, 3)) };
+  if (pattern === "longRange") shotSpot = { x: r.range(77, 81), y: y(r.range(-8, 4)) };
+  if (pattern === "cutback") {
+    wide = { x: W - r.range(3, 5), y: y(r.range(12, 16)) };
+    receive = { x: W - r.range(11, 13), y: y(r.range(-2, 2)) };
+  }
   const goalY = H / 2 + r.range(-2.9, 2.9) * (r.chance(0.5) ? 1 : -1);
-  const goalZ = r.range(0.3, 2.1);
+  const goalZ = pattern === "longRange" ? r.range(1.2, 2.2) : pattern === "header" ? r.range(0.4, 1.6) : r.range(0.3, 2.1);
   const postY = H / 2 + (goalY > H / 2 ? 3.66 : -3.66);
 
-  const T = { pass: 0.24, recv: 0.37, shot: 0.47, impact: 0.55 };
-  const shotTarget: P = outcome === "post" ? { x: W, y: postY } : outcome === "save" ? { x: W - 1.2, y: lerp(H / 2, goalY, 0.85) } : { x: W + 0.4, y: goalY };
+  const T =
+    pattern === "counter" ? { pass: 0.1, recv: 0.2, shot: 0.47, impact: 0.55 } : pattern === "solo" ? { pass: 0.06, recv: 0.12, shot: 0.47, impact: 0.55 } : pattern === "longRange" ? { pass: 0.22, recv: 0.33, shot: 0.44, impact: 0.55 } : { pass: 0.24, recv: 0.37, shot: 0.47, impact: 0.55 };
+  const shotTarget: P =
+    outcome === "post" ? { x: W, y: postY } : outcome === "save" || outcome === "parry" ? { x: W - 1.2, y: lerp(H / 2, goalY, 0.85) } : { x: W + 0.4, y: goalY };
 
   // The three scripted attackers: provider (wide), finisher, support runner.
   const providerKey = "a1";
   const finisherKey = "a0";
-  const provider: Way[] = [
-    { at: 0, p: start },
-    { at: T.pass, p: wide },
-    { at: 0.55, p: { x: wide.x + 7, y: wide.y - side * 4 } },
-    { at: 1, p: { x: wide.x + 10, y: wide.y - side * 7 } },
-  ];
-  const finisher: Way[] = [
-    { at: 0, p: { x: receive.x - 16, y: receive.y + side * 6 } },
-    { at: T.pass, p: { x: receive.x - 6, y: receive.y + side * 2 } },
-    { at: T.recv, p: receive },
-    { at: T.shot, p: shotSpot },
-    { at: T.impact + 0.05, p: { x: shotSpot.x + 2.5, y: shotSpot.y } },
-  ];
+  const provider: Way[] =
+    pattern === "counter"
+      ? [
+          { at: 0, p: { x: 38, y: y(10) } },
+          { at: T.pass, p: { x: 41, y: y(9) } },
+          { at: 1, p: { x: 62, y: y(14) } },
+        ]
+      : [
+          { at: 0, p: start },
+          { at: T.pass, p: wide },
+          { at: 0.55, p: { x: wide.x + 7, y: wide.y - side * 4 } },
+          { at: 1, p: { x: Math.min(W - 2, wide.x + 10), y: wide.y - side * 7 } },
+        ];
+  let finisher: Way[];
+  if (pattern === "solo") {
+    // Picks it up deep, beats two men, shoots.
+    finisher = [
+      { at: 0, p: { x: 58, y: y(7) } },
+      { at: 0.16, p: { x: 68, y: y(-1) } },
+      { at: 0.28, p: { x: 76, y: y(6) } },
+      { at: 0.39, p: { x: 84, y: y(-2) } },
+      { at: T.shot, p: shotSpot },
+      { at: T.impact + 0.05, p: { x: shotSpot.x + 2.5, y: shotSpot.y } },
+    ];
+  } else if (pattern === "counter") {
+    // A long ball over the top and a race to goal.
+    finisher = [
+      { at: 0, p: { x: 50, y: y(-4) } },
+      { at: T.recv, p: { x: 62, y: y(-6) } },
+      { at: 0.34, p: { x: 76, y: y(-4) } },
+      { at: T.shot, p: shotSpot },
+      { at: T.impact + 0.05, p: { x: shotSpot.x + 2.5, y: shotSpot.y } },
+    ];
+  } else {
+    finisher = [
+      { at: 0, p: { x: receive.x - 16, y: receive.y + side * 6 } },
+      { at: T.pass, p: { x: receive.x - 6, y: receive.y + side * 2 } },
+      { at: T.recv, p: receive },
+      { at: T.shot, p: pattern === "longRange" ? shotSpot : pattern === "cutback" || pattern === "header" ? receive : shotSpot },
+      { at: T.impact + 0.05, p: { x: shotSpot.x + 2.5, y: shotSpot.y } },
+    ];
+  }
   const celebrate: P = { x: W - 2.5, y: side > 0 ? H - 2 : 2 };
   if (outcome === "goal") finisher.push({ at: 0.92, p: celebrate }, { at: 1, p: { x: celebrate.x - 1, y: celebrate.y } });
   else finisher.push({ at: 1, p: { x: shotSpot.x + 4, y: shotSpot.y + side * 2 } });
@@ -134,7 +180,7 @@ function buildScript(h: Highlight, isKeeper: boolean): Script {
     { at: 0.62, p: { x: 88, y: y(-10) } },
     ...(outcome === "goal" ? [{ at: 0.98, p: { x: celebrate.x - 3, y: celebrate.y - side * 2.5 } }] : [{ at: 1, p: { x: 90, y: y(-8) } }]),
   ];
-  if (outcome === "goal") provider.splice(2, 2, { at: 0.6, p: { x: wide.x + 8, y: wide.y - side * 5 } }, { at: 1, p: { x: celebrate.x - 4, y: celebrate.y + side * 1 } });
+  if (outcome === "goal" && pattern !== "counter") provider.splice(2, 2, { at: 0.6, p: { x: Math.min(W - 3, wide.x + 8), y: wide.y - side * 5 } }, { at: 1, p: { x: celebrate.x - 4, y: celebrate.y + side * 1 } });
 
   const youKey = youAttack ? (assist ? providerKey : finisherKey) : "gk";
   const attackers: Actor[] = [
@@ -156,49 +202,96 @@ function buildScript(h: Highlight, isKeeper: boolean): Script {
   ];
   for (const a of [...attackers, ...defenders]) a.you = a.key === youKey;
 
-  const lofted = assist || r.chance(0.45);
-  const ball: BallSeg[] = [
-    { kind: "carry", t0: 0, t1: T.pass, by: providerKey },
-    { kind: "kick", t0: T.pass, t1: T.recv, by: providerKey, to: receive, z: lofted ? 4.5 : 0.25, endZ: lofted && assist ? 1.2 : 0, bend: lofted ? side * -2.5 : 0 },
-    ...(assist
-      ? // First-time finish from the cross.
-        ([{ kind: "kick", t0: T.recv, t1: T.impact, by: finisherKey, to: shotTarget, z: 0.5, endZ: goalZ, bend: r.range(-0.8, 0.8) }] as BallSeg[])
-      : ([
-          { kind: "carry", t0: T.recv, t1: T.shot, by: finisherKey },
-          { kind: "kick", t0: T.shot, t1: T.impact, by: finisherKey, to: shotTarget, z: 0.6, endZ: outcome === "post" ? 1.2 : goalZ, bend: r.range(-2.2, 2.2) },
-        ] as BallSeg[])),
-  ];
-  if (assist) {
-    // The finisher meets the cross a little closer to goal.
+  const bend = pattern === "longRange" ? r.range(2, 3.5) * (r.chance(0.5) ? 1 : -1) : r.range(-2.2, 2.2);
+  const shotZ = pattern === "longRange" ? 1.6 : 0.6;
+  let ball: BallSeg[];
+  let shotAt: number;
+  if (pattern === "solo") {
+    ball = [
+      { kind: "carry", t0: 0, t1: T.shot, by: finisherKey },
+      { kind: "kick", t0: T.shot, t1: T.impact, by: finisherKey, to: shotTarget, z: shotZ, endZ: outcome === "post" ? 1.2 : goalZ, bend },
+    ];
+    shotAt = T.shot;
+  } else if (pattern === "counter") {
+    ball = [
+      { kind: "carry", t0: 0, t1: T.pass, by: providerKey },
+      { kind: "kick", t0: T.pass, t1: T.recv, by: providerKey, to: { x: 62, y: y(-6) }, z: 6, endZ: 0, bend: side * -1.5 },
+      { kind: "carry", t0: T.recv, t1: T.shot, by: finisherKey },
+      { kind: "kick", t0: T.shot, t1: T.impact, by: finisherKey, to: shotTarget, z: shotZ, endZ: outcome === "post" ? 1.2 : goalZ, bend },
+    ];
+    shotAt = T.shot;
+  } else if (pattern === "header" || pattern === "cutback" || (pattern === "cross" && assist)) {
+    // First time: a header from a cross, or a side-foot from a cutback.
+    const header = pattern === "header" || (pattern === "cross" && r.chance(0.5));
+    ball = [
+      { kind: "carry", t0: 0, t1: T.pass, by: providerKey },
+      { kind: "kick", t0: T.pass, t1: T.recv, by: providerKey, to: receive, z: header ? 5 : pattern === "cutback" ? 0.2 : 4.5, endZ: header ? 1.9 : 0, bend: header ? side * -2.5 : 0 },
+      { kind: "kick", t0: T.recv, t1: T.impact, by: finisherKey, to: shotTarget, z: header ? 0.3 : 0.5, fromZ: header ? 1.9 : 0, endZ: outcome === "post" ? 1.2 : goalZ, bend: r.range(-0.8, 0.8) },
+    ];
     finisher.splice(2, 2, { at: T.recv, p: receive }, { at: T.impact, p: { x: receive.x + 1.5, y: receive.y } });
+    shotAt = T.recv;
+  } else if (pattern === "through") {
+    // You thread it through; the striker runs onto it and finishes.
+    ball = [
+      { kind: "carry", t0: 0, t1: T.pass, by: providerKey },
+      { kind: "kick", t0: T.pass, t1: T.recv, by: providerKey, to: receive, z: 0.2, endZ: 0, bend: side * 1.2 },
+      { kind: "carry", t0: T.recv, t1: T.shot, by: finisherKey },
+      { kind: "kick", t0: T.shot, t1: T.impact, by: finisherKey, to: shotTarget, z: 0.6, endZ: outcome === "post" ? 1.2 : goalZ, bend },
+    ];
+    shotAt = T.shot;
+  } else {
+    const lofted = r.chance(0.45);
+    ball = [
+      { kind: "carry", t0: 0, t1: T.pass, by: providerKey },
+      { kind: "kick", t0: T.pass, t1: T.recv, by: providerKey, to: receive, z: lofted ? 4.5 : 0.25, endZ: 0, bend: lofted ? side * -2.5 : 0 },
+      { kind: "carry", t0: T.recv, t1: T.shot, by: finisherKey },
+      { kind: "kick", t0: T.shot, t1: T.impact, by: finisherKey, to: shotTarget, z: shotZ, endZ: outcome === "post" ? 1.2 : goalZ, bend },
+    ];
+    shotAt = T.shot;
   }
-  const shotAt = assist ? T.recv : T.shot;
 
   // After impact
   if (outcome === "goal") ball.push({ kind: "free", t0: T.impact, t1: T.impact + 0.06, from: shotTarget, to: { x: W + 1.8, y: goalY }, z: 0, fromZ: goalZ, endZ: 0.2 });
   else if (outcome === "post") ball.push({ kind: "free", t0: T.impact, t1: 0.85, from: shotTarget, to: { x: W - 14, y: y(-16) }, z: 2.5, fromZ: 1.2 });
+  else if (outcome === "parry") ball.push({ kind: "free", t0: T.impact, t1: 0.82, from: shotTarget, to: { x: W - 8, y: H / 2 + (goalY > H / 2 ? 12 : -12) }, z: 2, fromZ: goalZ });
   else ball.push({ kind: "free", t0: T.impact, t1: 0.8, from: shotTarget, to: { x: W + 0.5, y: H / 2 + (goalY > H / 2 ? 9 : -9) }, z: 3, fromZ: goalZ });
 
   const diveDir = (goalY > H / 2 ? 1 : -1) as 1 | -1;
-  const diveTo: P = outcome === "save" ? { x: W - 1.2, y: shotTarget.y } : outcome === "post" ? { x: W - 1.3, y: lerp(H / 2, postY, 0.7) } : { x: W - 1.3, y: lerp(H / 2, goalY, r.chance(0.3) ? -0.8 : 0.65) };
+  const diveTo: P =
+    outcome === "save" || outcome === "parry" ? { x: W - 1.2, y: shotTarget.y } : outcome === "post" ? { x: W - 1.3, y: lerp(H / 2, postY, 0.7) } : { x: W - 1.3, y: lerp(H / 2, goalY, r.chance(0.3) ? -0.8 : 0.65) };
 
   return {
     actors: [...attackers, ...defenders],
     ball,
     shotAt,
     impact: T.impact,
-    outcome,
+    outcome: outcome === "parry" ? "save" : outcome,
     mirror: keeperMode,
     dive: { to: diveTo, dir: (Math.sign(diveTo.y - H / 2) || diveDir) as 1 | -1 },
     scorer: outcome === "goal" ? finisherKey : undefined,
     celebrate: outcome === "goal" ? celebrate : undefined,
-    ballStart: start,
+    ballStart: pattern === "solo" ? finisher[0].p : pattern === "counter" ? provider[0].p : start,
   };
 }
 
 // ---------------------------------------------------------------------------
 // Simulation (pure functions of t, so any frame can be drawn on its own)
 // ---------------------------------------------------------------------------
+/** The bit around the shot runs in slow motion: [from, to] in script time. */
+const slowBit = (s: Script) => [s.shotAt - 0.03, s.impact + 0.02] as const;
+const slowLength = (s: Script) => {
+  const [a, b] = slowBit(s);
+  return 1 - (b - a) + (b - a) / SLOW;
+};
+/** Real progress (0..1) → script time, slowed down around the shot. */
+function warp(s: Script, p: number) {
+  const [a, b] = slowBit(s);
+  const r = p * slowLength(s);
+  if (r < a) return r;
+  if (r < a + (b - a) / SLOW) return a + (r - a) * SLOW;
+  return Math.min(1, r - (b - a) / SLOW + (b - a));
+}
+
 function makeSim(s: Script) {
   const byKey = new Map(s.actors.map((a) => [a.key, a]));
 
@@ -212,7 +305,7 @@ function makeSim(s: Script) {
       return { x: at.x + ((ahead.x - at.x) / d) * 0.8, y: at.y + ((ahead.y - at.y) / d) * 0.8, z: 0, owner: seg.by };
     }
     const from = seg.kind === "kick" ? footOf(seg.by, seg.t0) : seg.from;
-    const fromZ = seg.kind === "free" ? (seg.fromZ ?? 0) : 0;
+    const fromZ = seg.fromZ ?? 0;
     const e = seg.kind === "free" ? easeOut(k) : k;
     const z = lerp(fromZ, seg.endZ ?? 0, k) + seg.z * Math.sin(Math.PI * k) * (seg.kind === "free" ? 1 - k * 0.3 : 1);
     // Curl: sideways offset that peaks mid-flight and lands on target.
@@ -427,7 +520,7 @@ export function HighlightClip({
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const start = performance.now();
     const tickFn = (now: number) => {
-      const p = reduced ? 1 : Math.min(1, ((now - start) * speed) / DURATION);
+      const p = reduced ? 1 : Math.min(1, ((now - start) * speed) / (DURATION * slowLength(script)));
       setReal(p);
       if (p < 1) raf.current = requestAnimationFrame(tickFn);
       else if (!ended.current) {
@@ -437,9 +530,9 @@ export function HighlightClip({
     };
     raf.current = requestAnimationFrame(tickFn);
     return () => cancelAnimationFrame(raf.current);
-  }, [h, speed, at]);
+  }, [h, speed, at, script]);
 
-  const t = at ?? real;
+  const t = at ?? warp(script, real);
   const hit = t >= script.impact;
   const ball = sim.ballState(t);
   const shown: [number, number] = hit || h.kind !== "goal" ? h.score : [Math.max(0, h.score[0] - 1), h.score[1]];
@@ -463,7 +556,9 @@ export function HighlightClip({
   const follow = clamp((t - script.impact) / 0.15, 0, 1);
   const focus = scorerAt ? { x: lerp(ball.x, scorerAt.x, follow), y: lerp(ball.y, scorerAt.y, follow) } : ball;
   const lead = scorerAt ? focus : leadBall;
-  const zoom = hit ? 0.92 : 1;
+  // Closer on the shot, then back out a little for the celebration.
+  const close = clamp((t - (script.shotAt - 0.07)) / 0.06, 0, 1) * (1 - clamp((t - (script.impact + 0.12)) / 0.12, 0, 1));
+  const zoom = 1 - 0.3 * close - (hit ? 0.06 : 0);
   const vw = VIEW_W * zoom;
   const vh = vw * 0.56;
   const cx = clamp(mx(lerp(focus.x, lead.x, 0.5)) + (script.mirror ? -4 : 4), vw / 2 - 6, W + 6 - vw / 2);
@@ -540,7 +635,7 @@ export function HighlightClip({
         {scoreLine(shown)}
       </div>
 
-      <svg viewBox={view} className="block aspect-[16/9] w-full" preserveAspectRatio="xMidYMid slice" style={{ direction: "ltr" }} role="img" aria-label={caption}>
+      <svg viewBox={view} className={cn("block aspect-[16/9] w-full", celebrating && t < script.impact + 0.08 && "animate-[shake_0.35s_ease-in-out_2]")} preserveAspectRatio="xMidYMid slice" style={{ direction: "ltr" }} role="img" aria-label={caption}>
         <defs>
           <linearGradient id="hl-light" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#000" stopOpacity="0.25" />

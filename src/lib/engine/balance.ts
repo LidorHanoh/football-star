@@ -13,7 +13,7 @@ export const BALANCE = {
     /** Youth contract: years */
     youthYears: [2, 3] as const,
     /** Weekly wage (€) for a youth contract = base × growth^reputation */
-    youthWageBase: 300,
+    youthWageBase: 140,
     youthWageGrowth: 1.025,
     /** First-team wage (€/week) = base × growth^reputation × 1.12^(rating-60) */
     seniorWageBase: 900,

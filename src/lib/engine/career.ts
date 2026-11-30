@@ -3,6 +3,7 @@ import { BALANCE } from "./balance";
 import { negotiate, signingBonus } from "./negotiation";
 import { hash, personName } from "./people";
 import { clamp, newSeed, Rng } from "./rng";
+import type { LoanPref } from "./types";
 import type { Agent, Attrs, CareerSave, Contract, Level, Offer, Position, TriviaTopic, World, WorldClub } from "./types";
 
 // ---------------------------------------------------------------------------
@@ -78,6 +79,13 @@ export function youthWage(club: WorldClub, rng: Rng) {
   const o = BALANCE.offers;
   return roundWage(o.youthWageBase * Math.pow(o.youthWageGrowth, club.reputation) * rng.range(0.85, 1.15));
 }
+
+/**
+ * Young players earn far less than established ones at the same level: an
+ * 18-year-old on his first pro deal gets a fraction of what a 25-year-old
+ * regular does. A strong season speeds it up a little.
+ */
+export const youngPay = (age: number, strong = false) => Math.min(1, ([0.28, 0.28, 0.28, 0.36, 0.48, 0.62, 0.78, 0.9][age - 16] ?? (age < 16 ? 0.28 : 1)) * (strong ? 1.2 : 1));
 
 export function seniorWage(club: WorldClub, rating: number, rng: Rng) {
   const o = BALANCE.offers;
@@ -225,7 +233,7 @@ function signOfferRaw(save: CareerSave, offerId: string, world: World): CareerSa
 export function contractFor(offer: Offer, year: number): Contract {
   const own = { clubId: offer.clubId, level: offer.level, wage: offer.wage, until: year + offer.years - 1 };
   if (!offer.loan) return own;
-  return { clubId: offer.loan.clubId, level: "first", wage: offer.wage, until: year + offer.loan.years - 1, parent: { clubId: offer.clubId, level: "first", until: own.until } };
+  return { clubId: offer.loan.clubId, level: "first", wage: offer.wage, until: year + offer.loan.years - 1, parent: { clubId: offer.clubId, level: offer.level, until: own.until } };
 }
 
 /**
@@ -233,15 +241,33 @@ export function contractFor(offer: Offer, year: number): Contract {
  * two down, a team around your level.
  */
 export function loanClubFor(world: World, ownerId: string, rating: number, rng: Rng): WorldClub | null {
+  return loanClubsFor(world, ownerId, rating, rng, 1)[0] ?? null;
+}
+
+/**
+ * Different clubs that want you on loan, each a different kind of move: one
+ * where you'd start every week, one a step closer to your level where you'd
+ * have to fight for it, and (for a player who stands out) one abroad.
+ */
+export function loanClubsFor(world: World, ownerId: string, rating: number, rng: Rng, n: number, abroad = false, pref?: LoanPref): WorldClub[] {
   const owner = world.clubs.find((c) => c.id === ownerId);
   const league = world.leagues.find((l) => l.key === owner?.leagueKey);
-  if (!owner || !league) return null;
+  if (!owner || !league) return [];
   const tierOf = (key: string) => world.leagues.find((l) => l.key === key)?.tier ?? 1;
-  const pool = world.clubs
-    .filter((c) => c.id !== ownerId && world.leagues.find((l) => l.key === c.leagueKey)?.country === league.country && tierOf(c.leagueKey) >= league.tier && c.teamRating < owner.teamRating - 3)
-    .sort((a, b) => Math.abs(a.teamRating - (rating + 1)) - Math.abs(b.teamRating - (rating + 1)))
-    .slice(0, 5);
-  return pool.length ? rng.pick(pool) : null;
+  const countryOf = (key: string) => world.leagues.find((l) => l.key === key)?.country;
+  const home = world.clubs.filter((c) => c.id !== ownerId && countryOf(c.leagueKey) === league.country && tierOf(c.leagueKey) >= league.tier && c.teamRating < owner.teamRating - 2);
+  const near = (target: number) => (c: WorldClub) => Math.abs(c.teamRating - target);
+  const out: WorldClub[] = [];
+  const take = (pool: WorldClub[], target: number) => {
+    const options = pool.filter((c) => !out.includes(c)).sort((a, b) => near(target)(a) - near(target)(b)).slice(0, 4);
+    if (options.length) out.push(rng.pick(options));
+  };
+  const foreign = abroad ? world.clubs.filter((c) => countryOf(c.leagueKey) !== league.country && c.teamRating < owner.teamRating + 4 && Math.abs(c.teamRating - rating) <= 4) : [];
+  // What you asked the manager for comes first (and twice).
+  const plan: [WorldClub[], number][] =
+    pref === "stretch" ? [[home, rating + 2], [home, rating + 3], [home, rating - 2]] : pref === "abroad" && foreign.length ? [[foreign, rating], [foreign, rating - 2], [home, rating - 2]] : pref === "start" ? [[home, rating - 2], [home, rating - 4], [home, rating + 2]] : [[home, rating - 2], [home, rating + 2], [foreign.length ? foreign : home, rating]];
+  for (const [pool, target] of plan.slice(0, n)) take(pool, target);
+  return out;
 }
 
 // ---------------------------------------------------------------------------

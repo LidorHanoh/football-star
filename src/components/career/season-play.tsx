@@ -12,7 +12,7 @@ import { resolveSetPiece } from "@/lib/engine/set-piece";
 import { chooseTourMoment, type IntlBreak, type Tournament } from "@/lib/engine/international";
 import { chooseSituation, gambleWon, halfSituations, type Situation } from "@/lib/engine/situations";
 import { makeQuestion, triviaSlots, type TriviaQuestion } from "@/lib/engine/trivia";
-import type { CareerSave, EuroComp, InjuryKind, KnockoutStage, MatchResult, Role, Trophy, World, WorldClub, Zone } from "@/lib/engine/types";
+import type { CareerSave, EuroComp, Highlight, InjuryKind, KnockoutStage, MatchResult, Role, Trophy, World, WorldClub, Zone } from "@/lib/engine/types";
 import { cn } from "@/lib/utils";
 import { Celebration } from "./celebration";
 import { Crest } from "./crest";
@@ -27,7 +27,7 @@ import { MomentTakeover, NameTakeover } from "./moment";
 import { planMoments, resolveMoment } from "@/lib/engine/moments";
 import { useSquad } from "./use-squad";
 
-type Step = "pre" | "moment" | "score" | "post" | "clip" | "setpiece" | "end";
+type Step = "pre" | "moment" | "score" | "post" | "setpiece" | "end";
 
 /** Something that takes over the screen between matches. */
 type Moment =
@@ -62,7 +62,6 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
   };
   const [pos, setPos] = useState<{ i: number; step: Step; qi: number }>({ i: 0, step: "pre", qi: 0 });
   const { i, step, qi } = pos;
-  const [clipIndex, setClipIndex] = useState(0);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const offset = before.season!.matches.length;
   const half = after.season!.halvesPlayed as 1 | 2;
@@ -251,10 +250,7 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
       } else if (st === "post" && !queue(k, "post")[q]) {
         q = 0;
         const x = matches[k];
-        if (clipsOf(k).length) {
-          setClipIndex(0);
-          st = "clip";
-        } else if (x.setPiece && !x.setPiece.result) st = "setpiece";
+        if (x.setPiece && !x.setPiece.result) st = "setpiece";
         else if (k + 1 < matches.length) {
           k++;
           st = "pre";
@@ -267,15 +263,8 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
     setPos({ i: k, step: st, qi: q });
   }
 
-  const clips = clipsOf(i);
   const current: Moment | undefined = step === "pre" || step === "post" ? queue(i, step)[qi] : step === "end" ? endQueue[qi] : undefined;
   const next = () => (i + 1 < matches.length ? go(i + 1, "pre") : go(i, "end"));
-
-  function afterClip() {
-    if (clipIndex + 1 < clips.length) setClipIndex(clipIndex + 1);
-    else if (m!.setPiece && !m!.setPiece.result) go(i, "setpiece");
-    else next();
-  }
 
   /** Close the moment on screen and move on. */
   const closeMoment = () => go(i, step, qi + 1);
@@ -303,13 +292,15 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
         <SituationTakeover
           key={current.situation.id}
           save={save}
+          world={world}
+          locale={locale}
           situation={current.situation}
           t={t}
           cast={cast}
           won={gambleWon(before, half, current.situation.id)}
           half={half}
           onChoose={(opt) => {
-            setSave(chooseSituation(saveRef.current, half, current.situation.id, opt));
+            setSave(chooseSituation(saveRef.current, half, current.situation.id, opt, world));
             closeMoment();
           }}
         />
@@ -354,12 +345,15 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
           opp={opp}
           oppLevel={level === "youth" ? opp.teamRating - 12 : opp.teamRating}
           oppName={nameOf(opp.id)}
+          myKit={myKit}
+          oppKit={oppKit}
+          myName={myName}
           t={t}
-          onPick={(mv) => {
+          onPick={(mv, hesitated) => {
             momentsDone.current.add(i);
-            const r = resolveMoment(saveRef.current, offset + i, half, moments.get(i)!, mv, level === "youth" ? opp.teamRating - 12 : opp.teamRating);
+            const r = resolveMoment(saveRef.current, offset + i, half, moments.get(i)!, mv, level === "youth" ? opp.teamRating - 12 : opp.teamRating, hesitated);
             setSave(r.save);
-            return r.ok;
+            return { ok: r.ok, clip: r.clip };
           }}
           onDone={() => {
             momentsDone.current.add(i);
@@ -426,35 +420,6 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
       </div>
 
       <div className="grid gap-4 px-4 pt-4">
-        {m && step === "clip" && clips[clipIndex] && (
-          <div className="-mx-4 grid gap-2 sm:mx-0">
-            <HighlightClip
-              key={clips[clipIndex].id}
-              h={clips[clipIndex]}
-              isKeeper={before.player.position === "GK"}
-              myKit={myKit}
-              oppKit={oppKit}
-              playerNumber={before.player.kit}
-              label={t.highlights.kinds[clips[clipIndex].kind]}
-              caption={fill(t.highlights.lines[clips[clipIndex].kind][clips[clipIndex].seed % t.highlights.lines[clips[clipIndex].kind].length], { name })}
-              scoreLine={(sc) => (
-                <span className="flex items-center gap-2 rounded-lg bg-black/70 px-2.5 py-1 text-xs font-bold text-white sm:text-sm">
-                  <span className="rounded bg-amber-400 px-1.5 text-black tabular-nums">{clips[clipIndex].minute}&apos;</span>
-                  <span className="max-w-24 truncate sm:max-w-40">{myName}</span>
-                  <span className="tabular-nums">
-                    {sc[0]}–{sc[1]}
-                  </span>
-                  <span className="max-w-24 truncate sm:max-w-40">{opp ? nameOf(opp.id) : ""}</span>
-                </span>
-              )}
-              onEnd={afterClip}
-            />
-            <Button size="lg" variant="outline" className="mx-4 h-12 sm:mx-0 sm:justify-self-end" onClick={afterClip}>
-              <SkipForwardIcon aria-hidden /> {t.highlights.skip}
-            </Button>
-          </div>
-        )}
-
         {m && step === "setpiece" && m.setPiece && (
           <div className="-mx-4 sm:mx-0">
             <SetPieceGame
@@ -489,6 +454,30 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
             surname={surname}
             seed={hash(`${after.id}:${half}:${i}`)}
             goalMinutes={save.season!.highlights.filter((h) => h.half === half && h.round === m.round && h.opponentId === m.opponentId && h.kind === "goal").map((h) => h.minute)}
+            clips={clipsOf(i).filter((h) => !h.id.startsWith("hm"))}
+            renderClip={(h, end) => (
+              <HighlightClip
+                key={h.id}
+                h={h}
+                isKeeper={before.player.position === "GK"}
+                myKit={myKit}
+                oppKit={oppKit}
+                playerNumber={before.player.kit}
+                label={t.highlights.kinds[h.kind]}
+                caption={fill(t.highlights.lines[h.kind][h.seed % t.highlights.lines[h.kind].length], { name })}
+                scoreLine={(sc) => (
+                  <span className="flex items-center gap-2 rounded-lg bg-black/70 px-2.5 py-1 text-xs font-bold text-white sm:text-sm">
+                    <span className="rounded bg-rose-600 px-1.5 text-white tabular-nums">LIVE {h.minute}&apos;</span>
+                    <span className="max-w-24 truncate sm:max-w-40">{myName}</span>
+                    <span className="tabular-nums">
+                      {sc[0]}–{sc[1]}
+                    </span>
+                    <span className="max-w-24 truncate sm:max-w-40">{nameOf(opp.id)}</span>
+                  </span>
+                )}
+                onEnd={end}
+              />
+            )}
             isKeeper={before.player.position === "GK"}
             running={step === "score"}
             t={t}
@@ -524,9 +513,13 @@ type LiveEvent = { min: number; kind: "goal" | "against" | "chanceMe" | "chance"
 const TICK_MS = 22;
 const HOLD_MS: Record<LiveEvent["kind"], number> = { goal: 700, against: 650, chanceMe: 350, chance: 0, oppChance: 0, saveMe: 350 };
 
-function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed, goalMinutes, isKeeper, running, t, onDone }: { m: MatchResult; myClub: WorldClub; opp: WorldClub; myName: string; oppName: string; comp: string | null; stage: string | null; surname: string; seed: number; goalMinutes: number[]; isKeeper: boolean; running: boolean; t: CareerDict; onDone: () => void }) {
+function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed, goalMinutes, clips, renderClip, isKeeper, running, t, onDone }: { m: MatchResult; myClub: WorldClub; opp: WorldClub; myName: string; oppName: string; comp: string | null; stage: string | null; surname: string; seed: number; goalMinutes: number[]; clips: Highlight[]; renderClip: (h: Highlight, onEnd: () => void) => React.ReactNode; isKeeper: boolean; running: boolean; t: CareerDict; onDone: () => void }) {
   const [minute, setMinute] = useState(0);
   const [finished, setFinished] = useState(false);
+  // The camera: your goals and assists are shown as they happen, the clock waits.
+  const [playing, setPlaying] = useState<Highlight | null>(null);
+  const shown = useRef(new Set<string>());
+  const assistMinutes = useMemo(() => clips.filter((h) => h.kind === "assist").map((h) => h.minute), [clips]);
   // When things happen (seeded): your goals at your highlight minutes, the rest spread out.
   const events = useMemo(() => {
     const rng = new Rng(seed);
@@ -541,7 +534,7 @@ function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed
     while (out.length < m.goalsFor) {
       const assist = assists > 0;
       if (assist) assists--;
-      out.push({ min: assist ? inPlay() : 1 + Math.floor(r() * 89), kind: "goal", assist });
+      out.push({ min: assist ? (assistMinutes[m.assists - assists - 1] ?? inPlay()) : 1 + Math.floor(r() * 89), kind: "goal", assist });
     }
     for (let k = 0; k < m.goalsAgainst; k++) out.push({ min: 1 + Math.floor(r() * 89), kind: "against" });
     // A bit of story: your near misses (or saves, in goal), a chance each way.
@@ -556,10 +549,10 @@ function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed
         taken.add(min);
         return { ...e, min };
       });
-  }, [seed, goalMinutes, isKeeper, m.goals, m.goalsFor, m.goalsAgainst, m.assists, m.minutes, m.started]);
+  }, [seed, goalMinutes, assistMinutes, isKeeper, m.goals, m.goalsFor, m.goalsAgainst, m.assists, m.minutes, m.started]);
 
   useEffect(() => {
-    if (!running) return;
+    if (!running || playing) return;
     if (finished) {
       const timer = setTimeout(onDone, 1000);
       return () => clearTimeout(timer);
@@ -568,12 +561,28 @@ function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed
     const now = events.find((e) => e.min === minute);
     const hold = now ? (now.me ? 1600 : HOLD_MS[now.kind]) : 0;
     const timer = setTimeout(() => {
-      if (minute >= 90) setFinished(true);
-      else setMinute((x) => x + 1);
+      if (minute >= 90) return setFinished(true);
+      // Just before your goal goes in, the camera cuts to it.
+      const clip = clips.find((h) => h.minute === minute + 1 && !shown.current.has(h.id));
+      if (clip) {
+        shown.current.add(clip.id);
+        setPlaying(clip);
+      }
+      setMinute((x) => x + 1);
     }, TICK_MS + hold);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a clock: re-run on every tick
-  }, [minute, running, finished, events]);
+  }, [minute, running, finished, events, playing]);
+
+  if (playing)
+    return (
+      <div className="-mx-4 grid gap-2 sm:mx-0">
+        {renderClip(playing, () => setPlaying(null))}
+        <Button size="lg" variant="outline" className="mx-4 h-12 sm:mx-0 sm:justify-self-end" onClick={() => setPlaying(null)}>
+          <SkipForwardIcon aria-hidden /> {t.highlights.skip}
+        </Button>
+      </div>
+    );
 
   const happened = events.filter((e) => e.min <= minute);
   const goals = happened.filter((e) => e.kind === "goal" || e.kind === "against");

@@ -309,7 +309,8 @@
       "welcome": "Welcome!",
       "signHere": "Sign here with your finger",
       "welcomeTo": "Welcome to {club}!",
-      "quickSign": "Quick sign"
+      "quickSign": "Quick sign",
+      "loanFrom": "On loan from {club} · {n} season"
     },
     "agent": {
       "title": "Hire an agent",
@@ -1123,6 +1124,12 @@
         "spinning": "The wheel decides...",
         "won": "It worked! 🎉",
         "lost": "It backfired... 😬"
+      },
+      "hijack": {
+        "surprise": "A surprise at dinner!",
+        "quote": "\"We want you — now. Not in the summer.\"",
+        "winter": "Decide in the winter transfer window, after this half.",
+        "summer": "They'll come back with the offer in the summer."
       }
     },
     "injury": {
@@ -1737,6 +1744,17 @@
         "low": "Maybe... let me talk to him about the contract? We'll see.",
         "mid": "Let me handle the money. I think I can get you a raise.",
         "high": "Leave this one to me. I'll get you a new contract — trust me."
+      },
+      "loanAsk": "Fine. What kind of loan do you want?",
+      "loanPrefs": {
+        "start": "A club where I start every week",
+        "stretch": "A stronger club, even if I have to fight for a place",
+        "abroad": "A loan abroad"
+      },
+      "loanPrefHints": {
+        "start": "Sure minutes, an easier league",
+        "stretch": "Harder to play, but you improve faster",
+        "abroad": "Only if clubs abroad really want you"
       }
     },
     "close": "Close",
@@ -1942,7 +1960,104 @@
         "stopFail": "Beaten..."
       },
       "okNote": "The coach, the team and the fans all saw that.",
-      "failNote": "Never mind — next time."
+      "failNote": "Never mind — next time.",
+      "you": "You",
+      "him": "Your man",
+      "seconds": "{n}s",
+      "hesitated": "You hesitated! −10%",
+      "suits": "suits it",
+      "risky": "risky",
+      "watch": "Watch it unfold…",
+      "okLines": [
+        "The manager is off the bench.",
+        "The whole stand is on its feet!",
+        "That's going on tonight's highlights.",
+        "The team runs over to hug you."
+      ],
+      "failLines": [
+        "Not this time. The manager shakes his head.",
+        "The crowd groans.",
+        "So close… next time.",
+        "Your man was stronger this time."
+      ],
+      "spots": {
+        "attack": {
+          "oneOnOne": {
+            "title": "One on one",
+            "text": "Just the keeper to beat. Time to finish it."
+          },
+          "crowded": {
+            "title": "Crowded box",
+            "text": "Three defenders close you down. A teammate is free on the side."
+          },
+          "counter": {
+            "title": "Counter-attack!",
+            "text": "Open space ahead and their defence is running back."
+          },
+          "wing": {
+            "title": "Out wide",
+            "text": "You get it on the wing; the angle to shoot is hard."
+          },
+          "longRange": {
+            "title": "From distance",
+            "text": "The keeper is off his line. Room to shoot from 25 metres."
+          },
+          "tightAngle": {
+            "title": "Tight angle",
+            "text": "You're by the byline, a teammate is arriving behind."
+          }
+        },
+        "push": {
+          "corner": {
+            "title": "Corner!",
+            "text": "You've gone up into their box. The ball is coming for your head."
+          },
+          "overlap": {
+            "title": "Overlap",
+            "text": "The wing is wide open. You can run."
+          },
+          "midfield": {
+            "title": "In midfield",
+            "text": "Time to lift your head and pick a pass."
+          }
+        },
+        "defend": {
+          "breakaway": {
+            "title": "Breakaway!",
+            "text": "Their striker is through. You're the last man."
+          },
+          "boxDuel": {
+            "title": "Duel in the box",
+            "text": "Their striker turns on you inside the box."
+          },
+          "cross": {
+            "title": "Cross!",
+            "text": "A high ball into the box, their striker jumps."
+          },
+          "winger": {
+            "title": "Quick winger",
+            "text": "Their winger runs at you at full speed."
+          }
+        },
+        "gk": {
+          "oneOnOne": {
+            "title": "One on one",
+            "text": "Their striker is through on you."
+          },
+          "longShot": {
+            "title": "Long shot",
+            "text": "A hard shot flying towards the corner."
+          },
+          "highCross": {
+            "title": "High cross",
+            "text": "A high ball into the six-yard box."
+          },
+          "scramble": {
+            "title": "Scramble",
+            "text": "The ball bounces between legs in front of goal."
+          }
+        }
+      }
     },
     "intlName": {
       "title": "Your name abroad",
@@ -2152,7 +2267,8 @@
         "rating": "Rating {from} → {to}",
         "caps": "{n} caps",
         "debut": "First-team debut",
-        "apps": "{n} appearances"
+        "apps": "{n} appearances",
+        "moved": "Winter move from {club}"
       },
       "paper": "The paper",
       "fans": "Fans online",
@@ -2235,6 +2351,22 @@
           "In his place I'd ask to leave."
         ]
       }
+    },
+    "winter": {
+      "kicker": "Transfer window · Winter",
+      "title": "{club} want you now",
+      "quote": "There's a place for you here. Sign today and play for us in the second half.",
+      "now": "Now: {wage}",
+      "cupTied": "If you move, you can't play in the cup or Europe for the rest of the season.",
+      "agentGo": "This is a step up. I'd take it.",
+      "agentStay": "It's not really better than what you have. You could use it to get a raise.",
+      "accept": "Sign and move now",
+      "leverage": "Use the offer to get a raise ({pct}%)",
+      "stay": "Stay loyal to {club}",
+      "moved": "Welcome to {club}! The second half starts in new colours.",
+      "leverageWon": "Your club got scared — you got a 20% raise!",
+      "leverageLost": "The manager didn't like the pressure. His trust dropped.",
+      "stayed": "The club and the fans will remember your loyalty."
     }
   },
   "notFound": {

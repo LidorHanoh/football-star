@@ -5,11 +5,13 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { hash, type Kit, personName } from "@/lib/engine/people";
 import { optionBars, type Reactor, resolveAttr, scaledBars, type Situation, type SituationOption, trialTarget } from "@/lib/engine/situations";
-import type { CareerSave, EuroComp, WorldClub } from "@/lib/engine/types";
+import type { Locale } from "@/i18n/config";
+import { dinnerHijack } from "@/lib/engine/hijack";
+import type { CareerSave, EuroComp, World, WorldClub } from "@/lib/engine/types";
 import { cn } from "@/lib/utils";
 import { type Effect, EffectChip } from "./effect-chip";
 import { Crest } from "./crest";
-import type { CareerDict } from "./helpers";
+import { type CareerDict, clubName, money } from "./helpers";
 import type { SquadPlayer } from "./use-squad";
 
 const ICON: Record<string, string> = {
@@ -161,7 +163,7 @@ function GambleWheel({ won, t, onDone }: { won: boolean; t: CareerDict; onDone: 
  * spins the wheel first. Then the person it matters to (by name) tells you what
  * they think, and the small effects pop in.
  */
-export function SituationTakeover({ save, situation, t, cast, won, half, onChoose }: { save: CareerSave; situation: Situation; t: CareerDict; cast: Cast; won: boolean; half: number; onChoose: (optionId: string) => void }) {
+export function SituationTakeover({ save, world, locale, situation, t, cast, won, half, onChoose }: { save: CareerSave; world: World; locale: Locale; situation: Situation; t: CareerDict; cast: Cast; won: boolean; half: number; onChoose: (optionId: string) => void }) {
   const st = t.situations;
   const text = (st.items as Record<string, { text: string; options: Record<string, string>; reactions: Record<string, string> }>)[situation.id];
   const [picked, setPicked] = useState<SituationOption | null>(null);
@@ -188,6 +190,9 @@ export function SituationTakeover({ save, situation, t, cast, won, half, onChoos
   const good = picked ? (picked.gamble ? won : picked.good) : false;
   const reaction = picked ? (picked.gamble ? text.reactions[`${picked.id}${won ? "Win" : "Lose"}`] : text.reactions[picked.id]) : "";
   const name = picked ? personFor(picked.who, cast, save, situation.id) : "";
+  // Dinner with another club: they may try to steal you on the spot.
+  const steal = picked && situation.id === "agentDinner" && picked.id === "go" ? dinnerHijack(save, world, half) : null;
+  const stealClub = steal ? world.clubs.find((c) => c.id === steal.clubId) : undefined;
 
   return (
     <Takeover label={st.title} tone={picked && !spinning ? (good ? "good" : "bad") : "dark"}>
@@ -261,6 +266,25 @@ export function SituationTakeover({ save, situation, t, cast, won, half, onChoos
               )}
             </div>
           </div>
+          {!typing && steal && stealClub && (
+            <div className="animate-pop mt-4 rounded-2xl border-2 border-amber-400 bg-amber-400/15 p-4 text-center" style={{ animationDelay: "300ms" }}>
+              <p className="text-xs font-black tracking-[0.2em] text-amber-200 uppercase">🍽️ {t.situations.hijack.surprise}</p>
+              <div className="mt-2 flex items-center justify-center gap-3">
+                <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-white">
+                  <Crest club={stealClub} className="size-11" />
+                </span>
+                <div className="min-w-0 text-start">
+                  <p className="truncate font-heading text-xl font-black">{clubName(world, stealClub.id, locale)}</p>
+                  <p className="text-sm text-white/80 tabular-nums">
+                    {money(steal.wage, locale)}
+                    {t.offers.perWeek} · {t.roles[steal.role]}
+                  </p>
+                </div>
+              </div>
+              <p className="mt-2 font-semibold">{t.situations.hijack.quote}</p>
+              <p className="mt-1 text-xs text-white/70">{half === 1 ? t.situations.hijack.winter : t.situations.hijack.summer}</p>
+            </div>
+          )}
           {!typing && (
             <>
               <div className="mt-4 flex flex-wrap justify-center gap-1.5">

@@ -2,7 +2,8 @@ import { keyAttrs, overall } from "./attrs";
 import { POSITIONS, type Position } from "./types";
 import { hash } from "./people";
 import { clamp, Rng } from "./rng";
-import type { Attrs, Bars, CareerSave } from "./types";
+import { dinnerHijack } from "./hijack";
+import type { Attrs, Bars, CareerSave, World } from "./types";
 
 /**
  * In-season situations: 2–3 off-the-pitch decisions a season, between matches.
@@ -177,7 +178,7 @@ export function scaledBars(save: CareerSave, half: number, situationId: string, 
 }
 
 /** Apply a choice. Effects land straight away (bars, attributes) and risky ones raise the injury risk for the next stretch. */
-export function chooseSituation(save: CareerSave, half: number, situationId: string, optionId: string): CareerSave {
+export function chooseSituation(save: CareerSave, half: number, situationId: string, optionId: string, world?: World): CareerSave {
   const sit = byId.get(situationId);
   const opt = sit?.options.find((x) => x.id === optionId);
   if (!sit || !opt || !save.season || choiceOf(save, half, situationId)) return save;
@@ -200,6 +201,8 @@ export function chooseSituation(save: CareerSave, half: number, situationId: str
       risk: (save.season.risk ?? 0) + (opt.risk ?? 0),
     },
     seenSituations: [...(save.seenSituations ?? []).filter((id) => id !== situationId), situationId].slice(-24),
+    // Dinner with another club: sometimes they try to steal you there and then.
+    ...(situationId === "agentDinner" && optionId === "go" && world && dinnerHijack(save, world, half) ? { hijack: { offer: dinnerHijack(save, world, half)!, half: half as 1 | 2 } } : {}),
     ...(situationId === "positionTrial" && optionId === "try" && trialTarget(save) ? { trial: { to: trialTarget(save)!, from: save.player.position } } : {}),
   };
 }

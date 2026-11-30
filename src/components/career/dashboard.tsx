@@ -14,6 +14,7 @@ import type { ScreenProps } from "./career-app";
 import { CareerHistory } from "./career-history";
 import { HypeCard } from "./hype";
 import { ShopTab, StaffTips } from "./shop";
+import { WinterWindow } from "./winter-window";
 import { Crest } from "./crest";
 import { Face } from "./face";
 import { clubName, fill, leagueRating, money, teamName } from "./helpers";
@@ -118,6 +119,7 @@ export function Dashboard({ save, world, t, locale, onChange }: ScreenProps) {
 
   return (
     <section className="mx-auto grid max-w-5xl gap-3 px-3 pt-3 pb-40 sm:px-4 md:pb-10 lg:grid-cols-[1.3fr_1fr]">
+      <WinterWindow save={save} world={world} t={t} locale={locale} onChange={onChange} />
       {/* Player card */}
       <div className="rounded-3xl border bg-gradient-to-br from-primary/15 via-card to-card p-3 shadow-sm sm:p-5 lg:col-span-2">
         <div className="flex items-center gap-3 sm:gap-4">

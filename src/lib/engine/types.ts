@@ -191,6 +191,10 @@ export interface Highlight {
   opponentId: string;
   minute: number;
   kind: "goal" | "assist" | "save" | "chance";
+  /** The move that made it (a big moment): the clip shows that move. */
+  move?: string;
+  /** A keeper clip where the ball goes in (you got it wrong). */
+  conceded?: boolean;
   /** Seed for the 2D animation so the same highlight always plays the same way. */
   seed: number;
   /** Score after the moment, from our side: [for, against] */
@@ -234,6 +238,10 @@ export interface SeasonState {
   breakthrough?: boolean;
   /** Trivia answered this season: "half:index" -> right? */
   trivia?: Record<string, boolean>;
+  /** You moved clubs in the winter window: no more cup or Europe this season. */
+  cupTied?: boolean;
+  /** The club you left in the winter window. */
+  movedFrom?: string;
   /** Big moments in your matches: "half:round" -> the move you picked and whether it came off. */
   moments?: Record<string, { move: string; ok: boolean }>;
 }
@@ -267,6 +275,8 @@ export interface SeasonSummary {
   earned?: number;
   /** Your position that season. */
   position?: Position;
+  /** Moved here in the winter window from this club. */
+  movedFrom?: string;
 }
 
 export type TriviaTopic = "general" | "cl" | "top5" | "israel";
@@ -303,11 +313,13 @@ export interface CareerSave {
   season: SeasonState | null;
   history: SeasonSummary[];
   /** End-of-season conversation choices made this season (manager / agent) */
-  talks: { manager?: string; agent?: string; newAgent?: string; /** Your agent came to the end-of-season talk. */ agentIn?: boolean };
+  talks: { manager?: string; agent?: string; newAgent?: string; /** Your agent came to the end-of-season talk. */ agentIn?: boolean; /** Asked for a loan: what kind. */ loanPref?: LoanPref };
   /** Trivia topics picked at the start (empty = no trivia), plus the questions already asked. */
   trivia?: { topics: TriviaTopic[]; seen: string[]; right: number; asked: number };
   /** Situations faced recently (so they don't repeat too soon). */
   seenSituations?: string[];
+  /** A club tried to steal you at dinner: their offer, waiting for the next window. */
+  hijack?: { offer: Offer; half: 1 | 2 } | null;
   /** The contract screen to show next. */
   signed?: Signing;
   /** Money: what's in the bank now and everything earned in the career (€). */
@@ -319,3 +331,6 @@ export interface CareerSave {
   /** The last position change, told once between matches. */
   positionNews?: { to: Position; from: Position; ok: boolean };
 }
+
+/** Asked the manager for a loan: a club where you start, a step up, or abroad. */
+export type LoanPref = "start" | "stretch" | "abroad";

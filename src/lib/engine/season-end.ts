@@ -2,7 +2,7 @@ import { awardsWon, leagueLeaders } from "./awards";
 import { BALANCE } from "./balance";
 import { isLeague, runOf } from "./competitions";
 import { intlTotals } from "./international";
-import { contractFor, loanClubFor, netWage, newSeason, offerRole, readPotential, seniorWage, youthWage } from "./career";
+import { contractFor, loanClubFor, loanClubsFor, netWage, newSeason, offerRole, readPotential, roundWage, seniorWage, youngPay, youthWage } from "./career";
 import { signingBonus } from "./negotiation";
 import { askedForLoan, askedToLeave } from "./office";
 import { homeMorale } from "./shop";
@@ -50,6 +50,7 @@ export function seasonSummary(save: CareerSave): SeasonSummary {
     ...(save.contract!.parent ? { loanFrom: save.contract!.parent.clubId } : {}),
     tournament: tour?.qualified ? { comp: tour.comp, last: tour.last, won: tour.won, picked: tour.picked } : null,
     earned: netWage(save.contract!.wage, save.agent) * 52,
+    ...(s.movedFrom ? { movedFrom: s.movedFrom } : {}),
     position: save.player.position,
   };
 }
@@ -66,6 +67,12 @@ export interface AgentReport {
   /** Your loan is over: you go back to the club that owns you (unless you sign elsewhere). */
   loanOver?: boolean;
 }
+
+/** A season that makes people talk. */
+const strongSeason = (save: CareerSave) => {
+  const s = seasonSummary(save);
+  return (s.avgRating ?? 0) >= 7 || s.goals + s.assists >= 12;
+};
 
 function clubOf(world: World, id: string) {
   return world.clubs.find((c) => c.id === id)!;
@@ -95,7 +102,7 @@ export function agentReport(save: CareerSave, world: World): { save: CareerSave;
         clubId: myClub.id,
         level,
         years: rng.int(2, 4),
-        wage: Math.round((level === "first" ? seniorWage(myClub, rating, rng) : youthWage(myClub, rng)) * BALANCE.agents.wageBoost[save.agent?.quality ?? 0]),
+        wage: roundWage((level === "first" ? seniorWage(myClub, rating, rng) * youngPay(nextAge, strongSeason(save)) : youthWage(myClub, rng)) * BALANCE.agents.wageBoost[save.agent?.quality ?? 0]),
         trust: clamp(save.bars.trust + 5, 0, 100),
         tag: "renew",
         role: offerRole(rating, myClub, level, clamp(save.bars.trust + 5, 0, 100)),
@@ -109,39 +116,53 @@ export function agentReport(save: CareerSave, world: World): { save: CareerSave;
   const reach = BALANCE.agents.reputationReach[q];
   const countryOf = (key: string) => world.leagues.find((l) => l.key === key)?.country;
   const myCountry = countryOf(myClub.leagueKey);
-  const strong = (summary.avgRating ?? 0) >= 7 || summary.goals + summary.assists >= 12;
+  const strong = strongSeason(save);
   const pot = readPotential(save.player.p);
+  // Abroad only notices you when you stand out: better than the usual player
+  // at home, or a young player clearly on the rise. Everyone else hears from
+  // clubs in his own country.
+  const homeTop = world.clubs.filter((c) => countryOf(c.leagueKey) === myCountry).map((c) => c.teamRating).sort((a, b) => b - a);
+  const homeBar = homeTop.length ? homeTop[Math.min(homeTop.length - 1, 5)] : 0;
+  const rising = nextAge <= 22 && rating - (save.history.at(-1)?.ratingEnd ?? rating - 3) >= 3 && pot >= rating + 10;
+  const standsOut = rating >= homeBar - 1 || (rising && strong && rating >= homeBar - 7) || (contract.level === "first" && countryOf(myClub.leagueKey) !== "Israel" && myCountry !== "Israel");
   // A young player with a big future gets looked at above his current level.
   const promise = nextAge <= 22 ? clamp((pot - rating - 8) / 4, 0, 3) : 0;
   const ceiling = rating + 1 + (strong ? 2 : 0) + reach / 6 + promise;
-  const fits = (c: WorldClub) => c.id !== myClub.id && c.teamRating <= ceiling && c.teamRating >= rating - 9;
+  // Even a player who stands out mostly hears from home; only one better than the best at home gets a table full of foreign offers.
+  const maxAbroad = !standsOut ? 0 : rating >= (homeTop[0] ?? 0) + 1 ? 3 : 1;
+  const fits = (c: WorldClub) => c.id !== myClub.id && c.teamRating <= ceiling && c.teamRating >= rating - 9 && (standsOut || countryOf(c.leagueKey) === myCountry);
   // How much a club wants you: a team around your level wants you most; your
   // own country and a bigger reputation help; a strong season opens more doors.
   const weight = (c: WorldClub) => {
     const near = Math.exp(-Math.abs(c.teamRating - (rating - 1)) / 4);
-    const home = countryOf(c.leagueKey) === myCountry ? 1.6 : 1;
+    const home = countryOf(c.leagueKey) === myCountry ? (standsOut ? 1.8 : 1) : 0.55;
     return near * home * (0.6 + c.reputation / 120);
   };
   const pool = world.clubs.filter(fits);
   // A better agent puts more offers on the table; asking to leave makes clubs call too.
-  const tableSize = BALANCE.offers.count + BALANCE.agents.extraOffers[q] + (askedToLeave(save) ? 1 : 0);
+  const tableSize = BALANCE.offers.count + BALANCE.agents.extraOffers[q] + (askedToLeave(save) ? 1 : 0) + (askedForLoan(save) ? 2 : 0);
   const room = tableSize - (renewal ? 1 : 0);
   // Your own club sends you out on loan when you're young and not playing (or you asked for it).
   const minutes = save.season!.matches.reduce((t, m) => t + (m.minutes ?? 0), 0) / Math.max(1, save.season!.matches.length * 90);
   const askedLoan = askedForLoan(save);
   const offers: Offer[] = [];
-  if (!contract.parent && contract.level === "first" && !contractExpired && nextAge <= 24 && (askedLoan || ((minutes < 0.4 || rating < myClub.teamRating - 5) && rng.chance(0.65)))) {
-    const loanClub = loanClubFor(world, myClub.id, rating, rng);
-    if (loanClub) {
+  // Asked for a loan: several clubs call, each with its own offer. Otherwise
+  // the club may decide to send you out itself (one or two options).
+  const clubLoans = !askedLoan && (contract.level === "first" || nextAge >= 18) && (minutes < 0.4 || rating < myClub.teamRating - 5) && rng.chance(contract.level === "first" ? 0.65 : 0.4);
+  if (!contract.parent && !tooOldForYouth && !contractExpired && nextAge <= 24 && (askedLoan || clubLoans)) {
+    for (const loanClub of loanClubsFor(world, myClub.id, rating, rng, askedLoan ? 3 : rng.int(1, 2), standsOut, askedLoan ? save.talks.loanPref : undefined)) {
+      const trust = clamp(Math.round(52 + (rating - loanClub.teamRating) * 4 + rng.int(-4, 4)), 30, 88);
+      // Some clubs add a little on top of your wage to win the race.
+      const topUp = rng.pick([1, 1, 1.1, 1.2]);
       offers.push({
         id: `l${loanClub.id.slice(0, 6)}${rng.int(100, 999)}`,
         clubId: myClub.id,
-        level: "first",
+        level: contract.level,
         years: contract.until - summary.year,
-        wage: contract.wage,
-        trust: 60,
+        wage: roundWage(contract.wage * topUp),
+        trust,
         tag: "loan",
-        role: offerRole(rating, loanClub, "first", 60),
+        role: offerRole(rating, loanClub, "first", trust),
         loan: { clubId: loanClub.id, years: 1 },
       });
     }
@@ -156,7 +177,8 @@ export function agentReport(save: CareerSave, world: World): { save: CareerSave;
   const picked: WorldClub[] = [];
   const perLeague = new Map<string, number>();
   for (let n = 0; n < wanted && pool.length; n++) {
-    const options = pool.filter((c) => !picked.includes(c) && (perLeague.get(c.leagueKey) ?? 0) < 2);
+    const abroad = picked.filter((c) => countryOf(c.leagueKey) !== myCountry).length;
+    const options = pool.filter((c) => !picked.includes(c) && (perLeague.get(c.leagueKey) ?? 0) < 2 && (countryOf(c.leagueKey) === myCountry || abroad < maxAbroad));
     const total = options.reduce((s, c) => s + weight(c), 0);
     if (!total) break;
     let roll = rng.range(0, total);
@@ -171,9 +193,10 @@ export function agentReport(save: CareerSave, world: World): { save: CareerSave;
   }
   for (const club of picked) {
     const level = nextAge < 19 && club.teamRating > rating + 8 ? "youth" : "first";
-    const wage = level === "first" ? seniorWage(club, rating, rng) : youthWage(club, rng);
+    // Even a small club's first team pays more than an academy.
+    const wage = level === "first" ? Math.max(seniorWage(club, rating, rng) * youngPay(nextAge, strong), youthWage(club, rng) * 1.15, 180) : youthWage(club, rng);
     const trust = clamp(45 + (rating - club.teamRating) * 3, 15, 80);
-    const offer: Offer = { id: `t${club.id.slice(0, 6)}${rng.int(100, 999)}`, clubId: club.id, level, years: rng.int(2, 4), wage: Math.round(wage * BALANCE.agents.wageBoost[q]), trust, tag: "transfer", role: offerRole(rating, club, level, trust) };
+    const offer: Offer = { id: `t${club.id.slice(0, 6)}${rng.int(100, 999)}`, clubId: club.id, level, years: rng.int(2, 4), wage: roundWage(wage * BALANCE.agents.wageBoost[q]), trust, tag: "transfer", role: offerRole(rating, club, level, trust) };
     // A big club that would bench you: sign, then a season on loan somewhere you'll play.
     if (level === "first" && nextAge <= 23 && club.teamRating - rating >= 6 && rng.chance(0.55)) {
       const loanClub = loanClubFor(world, club.id, rating, rng);
@@ -188,10 +211,12 @@ export function agentReport(save: CareerSave, world: World): { save: CareerSave;
   if (talent) {
     const level = nextAge < 19 ? "youth" : "first";
     const trust = 40;
-    offers.unshift({ id: `g${talent.id.slice(0, 6)}${rng.int(100, 999)}`, clubId: talent.id, level, years: 4, wage: Math.round((level === "first" ? seniorWage(talent, rating, rng) : youthWage(talent, rng)) * BALANCE.agents.wageBoost[q]), trust, tag: "talent", role: offerRole(rating, talent, level, trust) });
+    offers.unshift({ id: `g${talent.id.slice(0, 6)}${rng.int(100, 999)}`, clubId: talent.id, level, years: 4, wage: roundWage((level === "first" ? seniorWage(talent, rating, rng) * youngPay(nextAge, true) : youthWage(talent, rng)) * BALANCE.agents.wageBoost[q]), trust, tag: "talent", role: offerRole(rating, talent, level, trust) });
   }
-  const all = [...(renewal ? [renewal] : []), ...offers].slice(0, tableSize);
-  return { save: { ...save, rng: rng.state, offers: all }, report: { contractExpired, renewal, released, offers: all.filter((o) => o !== renewal), loanOver } };
+  // A club that tried to steal you at a second-half dinner comes back with its offer.
+  const hijacked = save.hijack?.half === 2 && save.hijack.offer.clubId !== myClub.id ? save.hijack.offer : null;
+  const all = [...(hijacked ? [hijacked] : []), ...(renewal ? [renewal] : []), ...offers.filter((o) => o.clubId !== hijacked?.clubId)].slice(0, tableSize + (hijacked ? 1 : 0));
+  return { save: { ...save, rng: rng.state, offers: all, hijack: null }, report: { contractExpired, renewal, released, offers: all.filter((o) => o !== renewal), loanOver } };
 }
 
 // ---------------------------------------------------------------------------

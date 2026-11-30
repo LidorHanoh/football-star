@@ -143,6 +143,7 @@ export function SeasonEnd({ save, world, t, locale, onChange }: ScreenProps) {
           club={club}
           t={t}
           onReact={(id, withAgent) => onChange(reactInOffice(save, id, withAgent))}
+          onLoanPref={(p) => onChange({ ...save, talks: { ...save.talks, loanPref: p } })}
           onNext={() => {
             if (!newAgentPending) return openAgent();
             onChange(rollAgents(save));

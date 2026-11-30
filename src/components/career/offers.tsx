@@ -112,11 +112,14 @@ export function OfferBoard({
           </li>
         )}
         {offers.map((o, i) => {
-          const club = world.clubs.find((c) => c.id === o.clubId)!;
+          const owner = world.clubs.find((c) => c.id === o.clubId)!;
+          const loanClub = o.loan ? world.clubs.find((c) => c.id === o.loan!.clubId) : undefined;
+          // A loan from your own club: the card is about the club you'd go to.
+          const ownLoan = !!loanClub && o.clubId === save.contract?.clubId;
+          const club = ownLoan ? loanClub! : owner;
           const league = world.leagues.find((l) => l.key === club.leagueKey);
           const kit = clubKit(club);
           const starred = best === o.id;
-          const loanClub = o.loan ? world.clubs.find((c) => c.id === o.loan!.clubId) : undefined;
           const place = lastSeasonPlace(world, club, startYear(save));
           return (
             <li key={o.id} className="animate-rise" style={{ animationDelay: `${i * 110}ms` }}>
@@ -135,7 +138,7 @@ export function OfferBoard({
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5">
-                      <span className="truncate font-heading text-xl leading-tight font-black">{teamName(world, o.clubId, locale, o.level, age)}</span>
+                      <span className="truncate font-heading text-xl leading-tight font-black">{teamName(world, club.id, locale, ownLoan ? "first" : o.level, age)}</span>
                       {starred && <StarIcon className="size-4 shrink-0 fill-amber-400 text-amber-400" aria-label={t.advice.best} />}
                     </span>
                     <span className="flex items-center gap-1.5 text-xs text-white/80">
@@ -145,6 +148,7 @@ export function OfferBoard({
                     </span>
                     <span className="mt-1.5 flex flex-wrap items-center gap-1 text-[11px] font-bold">
                       {o.tag === "renew" && <span className="rounded-full bg-violet-500 px-2 py-px">{t.offers.tags.renew}</span>}
+                      {ownLoan && <span className="rounded-full bg-cyan-500 px-2 py-px text-black">{t.offers.tags.loan}</span>}
                       <span className={cn("rounded-full px-2 py-px", ROLE_COLOR[o.role])}>{t.roles[o.role]}</span>
                       {!loanClub && <span className="rounded-full bg-white/15 px-2 py-px">{t.offers.level[o.level]}</span>}
                       <span className="rounded-full bg-white/15 px-2 py-px tabular-nums">{fill(t.offers.lastSeason, { pos: place.pos })}</span>
@@ -152,7 +156,7 @@ export function OfferBoard({
                     {loanClub && (
                       <span className="mt-1 flex items-center gap-1 text-xs font-semibold text-cyan-200">
                         <ArrowRightLeftIcon className="size-3 shrink-0" aria-hidden />
-                        <span className="truncate">{fill(t.offers.loanTo, { club: teamName(world, loanClub.id, locale, "first", age) })}</span>
+                        <span className="truncate">{ownLoan ? fill(t.offers.loanFrom, { club: teamName(world, owner.id, locale, "first", age), n: o.loan!.years }) : fill(t.offers.loanTo, { club: teamName(world, loanClub.id, locale, "first", age) })}</span>
                       </span>
                     )}
                   </span>

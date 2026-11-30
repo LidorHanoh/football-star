@@ -124,6 +124,21 @@ export function sortTable(table: TableRow[]) {
  * Play the next half of the season: the whole league's fixtures for that half,
  * plus the player's own matches (first team, or the youth team's U19 games).
  */
+/** A league's table after its first half, played without you (for a winter move to another league). */
+export function simulatedTable(world: World, leagueKey: string, rng: Rng): TableRow[] {
+  const clubs = world.clubs.filter((c) => c.leagueKey === leagueKey).sort((a, b) => a.id.localeCompare(b.id));
+  const table = new Map(clubs.map((c) => [c.id, emptyRow(c.id)]));
+  for (const pairs of roundRobin(clubs.length))
+    for (const [hi, ai] of pairs) {
+      const [home, away] = [clubs[hi], clubs[ai]];
+      const hg = poisson(xg(home.teamRating, away.teamRating, true), rng);
+      const ag = poisson(xg(away.teamRating, home.teamRating, false), rng);
+      record(table.get(home.id)!, hg, ag);
+      record(table.get(away.id)!, ag, hg);
+    }
+  return [...table.values()];
+}
+
 export function playHalf(save: CareerSave, world: World): HalfResult {
   if (!save.season || !save.contract || save.season.halvesPlayed >= 2) return { save, events: [] };
   const rng = new Rng(save.rng);
@@ -219,7 +234,7 @@ export function playHalf(save: CareerSave, world: World): HalfResult {
   if (level === "first") {
     const euroAt = half === 1 ? [0.18, 0.5, 0.82] : [0.07, 0.19, 0.31, 0.45, 0.58, 0.7, 0.82, 0.96];
     if (europe) euroAt.forEach((f, k) => slots.push({ f, play: () => playEuro(k) }));
-    if (half === 2) [0.25, 0.52, 0.76, 0.99].forEach((f) => slots.push({ f, play: playCup }));
+    if (half === 2 && !season.cupTied) [0.25, 0.52, 0.76, 0.99].forEach((f) => slots.push({ f, play: playCup }));
   }
 
   // --- League fixtures (always simulated, so the table is real) ------------
