@@ -77,6 +77,16 @@ export interface LiveMatch {
   slot?: number;
 }
 
+/** This season's money, by kind (all positive). */
+export interface Ledger {
+  tickets: number;
+  tv: number;
+  prizes: number;
+  sales: number;
+  wages: number;
+  buys: number;
+}
+
 export interface MSeason {
   year: number;
   leagueKey: string;
@@ -96,6 +106,7 @@ export interface MSeason {
   /** Cup and European dates: played before this league round. */
   slots?: { round: number; comp: "cup" | EuroComp }[];
   slotsDone?: number;
+  ledger?: Ledger;
 }
 
 export interface MSummary {
@@ -122,6 +133,8 @@ export interface MSummary {
   euroRun?: { comp: EuroComp; last: KnockoutStage | "league"; won: boolean } | null;
   /** Promoted or relegated at the end of it. */
   moved?: "up" | "down";
+  /** Money made (or lost) over the season. */
+  profit?: number;
 }
 
 export interface ExPlayer {
@@ -182,6 +195,8 @@ export interface ManagerSave {
   sold: string[];
   /** Rating points added so your best XI plays at the club's real level (squad files and club ratings are built differently). */
   calib?: number;
+  /** The club's normal yearly income (€): gates, TV, sponsors. */
+  finance?: { income: number };
   /** Promotion and relegation so far: club id → the league it plays in now (only clubs that moved). */
   moves?: Record<string, string>;
   /** Club ids that sacked you (they won't call again). */

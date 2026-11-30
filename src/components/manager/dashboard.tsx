@@ -13,6 +13,7 @@ import { fill, money, teamName } from "../career/helpers";
 import { TrophyArt } from "../career/trophy";
 import { seasonLabel } from "./common";
 import { CupsCard, matchTag } from "./cups";
+import { DebtWarning, FinanceCard } from "./finance";
 import { OfferCard, useSignJob } from "./job-offers";
 import type { MScreenProps } from "./manager-app";
 import { PlayHalf } from "./play";
@@ -119,6 +120,9 @@ function HomeTab({ save, world, t, c, locale, onChange, lvl }: MScreenProps & { 
           </Button>
         </div>
       )}
+      <div className="lg:col-span-2 empty:hidden">
+        <DebtWarning save={save} t={t} />
+      </div>
       {save.windowOpen && <p className="rounded-2xl bg-emerald-500/15 p-3 text-sm font-bold text-emerald-700 lg:col-span-2 dark:text-emerald-300">🔁 {t.home.windowOpen}</p>}
       {fx && (
         <div className="flex items-center gap-3 rounded-3xl border bg-card p-3">
@@ -167,6 +171,7 @@ function ClubTab(props: MScreenProps) {
   const c = t.club;
   return (
     <div className="grid gap-3">
+      <FinanceCard save={save} t={t} locale={locale} />
       <div className="flex items-center gap-3 rounded-3xl border bg-card p-3">
         <Face seed={save.manager.face} kind={save.manager.playerFace ? "player" : "manager"} className="size-16 rounded-2xl" />
         <div className="flex-1">

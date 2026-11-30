@@ -7,6 +7,7 @@ import { sortTable } from "../season";
 import type { CareerSave, World } from "../types";
 import { buildMarket, buyPlayer, createFromPlayer, createManager, endSeason, halfTime, marketLeagues, nextFixture, outcomeOdds, playRound, putInSlot, sellPlayer, setFormation, takeJob, type SquadFiles } from "./career";
 import { bestXi, teamLevel } from "./squad";
+import { clubIncome, ledgerNet, wageBill } from "./finance";
 import { leagueWorld, promoteRelegate, zones } from "./leagues";
 import { Rng } from "../rng";
 import type { ManagerSave } from "./types";
@@ -147,6 +148,23 @@ describe("manager career", () => {
     expect(s.squad.every((p) => p.form > 1)).toBe(true);
     const plain = takeJob({ ...m, exPlayer: undefined }, m.offers[0].id, world, rowsFor(legend.id));
     expect(s.confidence).toBeGreaterThan(plain.confidence);
+  });
+
+  it("finances: the bank moves exactly by the season ledger; wages paid each half; a signing costs fee and wages", () => {
+    const m = createManager({ name: "אבי כהן", face: 3 }, world, 21);
+    let s = takeJob(m, m.offers[0].id, world, rowsFor(m.offers[0].clubId));
+    const start = s.budget;
+    // the squad you inherit costs about 70% of income
+    expect(wageBill(s.squad) / clubIncome(s)).toBeGreaterThan(0.6);
+    expect(wageBill(s.squad) / clubIncome(s)).toBeLessThan(0.8);
+    s = playSeason(s);
+    if (s.phase !== "season-end") return;
+    const l = s.season!.ledger!;
+    expect(s.budget - start).toBe(ledgerNet(l));
+    expect(l.wages).toBeGreaterThan(wageBill(s.squad) * 0.9);
+    expect(l.tickets).toBeGreaterThan(0);
+    expect(l.tv).toBeGreaterThan(0);
+    expect(endSeason(s, world).history.at(-1)!.profit).toBe(ledgerNet(l));
   });
 
   it("half-time odds add up and attacking changes them", () => {

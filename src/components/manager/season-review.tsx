@@ -6,7 +6,7 @@ import { endSeason, summarize } from "@/lib/engine/manager/career";
 import { cn } from "@/lib/utils";
 import { Celebration } from "../career/celebration";
 import { Crest } from "../career/crest";
-import { fill } from "../career/helpers";
+import { fill, money } from "../career/helpers";
 import { seasonLabel } from "./common";
 import { cupName } from "./cups";
 import { TrophyArt } from "../career/trophy";
@@ -62,6 +62,11 @@ export function SeasonReview({ save, world, t, c, locale, onChange }: MScreenPro
         ))}
         {sum.qualified && <p className="text-sky-600 dark:text-sky-400">{fill(e.qualified, { comp: c.comps[sum.qualified] })}</p>}
       </div>
+      {sum.profit !== undefined && (
+        <p className={cn("rounded-2xl border bg-card p-3 text-sm font-bold", sum.profit >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400")}>
+          💰 {fill(sum.profit >= 0 ? t.finance.profit : t.finance.loss, { n: money(Math.abs(sum.profit), locale) })}
+        </p>
+      )}
       {sum.topScorer && (
         <div className="flex items-center justify-between rounded-2xl border bg-card p-3">
           <span className="text-sm text-muted-foreground">⚽ {e.topScorer}</span>

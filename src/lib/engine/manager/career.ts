@@ -1,6 +1,7 @@
 import { BALANCE } from "../balance";
 import { afterLeaguePhase, countryOf, CUP_STAGES, EURO_KO, europeSlot, isEuropeTopFlight, knockoutOpponent } from "../competitions";
 import { isLowerClub } from "../lower-leagues";
+import { book, clubIncome, emptyLedger, GATE_SHARE, incomeFor, ledgerNet, wageBill } from "./finance";
 import { homeLeague, leagueWorld, promoteRelegate, tierShift, zones } from "./leagues";
 import { hash, personName } from "../people";
 import { clamp, newSeed, Rng } from "../rng";
@@ -177,6 +178,7 @@ export function takeJob(save: ManagerSave, offerId: string, world: World, squadR
     tactics: { formation, mentality: "balanced", xi: bestXi(squad, formation) },
     confidence: clamp(55 + Math.round(save.manager.reputation / 10), 50, 70) + (ex ? 10 : 0),
     budget: offer.budget,
+    finance: { income: incomeFor(squad) },
     offers: [],
     market: [],
     sold: [],
@@ -223,10 +225,11 @@ export function startSeason(save: ManagerSave, world: World, year: number): Mana
     europe,
     slots: cupAndEuropeDates(n - 1, europe?.comp ?? null),
     slotsDone: 0,
+    ledger: emptyLedger(),
   };
   // Europe brings prize money.
   const bonus = europe ? Math.round(clubBudget(club.reputation) * (europe.comp === "cl" ? 0.5 : 0.25)) : 0;
-  return { ...save, season, budget: save.budget + bonus, windowOpen: true, market: [], rng: rng.state };
+  return book({ ...save, season, windowOpen: true, market: [], rng: rng.state }, "prizes", bonus);
 }
 
 /** In Europe this season? From last season's finish here, or (new job) where the club ranks in its league. */
@@ -531,20 +534,30 @@ function finishMatch(save: ManagerSave, world: World, rng: Rng, m: Omit<MMatch, 
   const expected = odds.win * 3 + odds.draw;
   let confidence = clamp(save.confidence + (pts - expected) * (extra ? 1.4 : 3.2) + rng.normal() * 1.2, 0, 100);
   const match: MMatch = { ...m, half, scorers, assists, ...(pens ? { pens } : {}) };
+  // Money: a home gate (fuller when things go well), prize money for cup and European wins.
+  const income = clubIncome(save);
+  const gate = (income * GATE_SHARE) / (clubs.length - 1);
+  const mood = clamp(1 + (s.target - positionNow(save)) * 0.03 + res * 0.06, 0.7, 1.35);
+  const gateMoney = m.home ? gate * mood * (extra ? (m.comp === "cup" ? 0.8 : 1.6) : 1) : 0;
+  const won = extra ? wonKo(match) : false;
+  const prize = !extra ? 0 : m.comp === "cup" ? (won ? income * (m.stage === "final" ? 0.12 : 0.03) : 0) : (res === 1 ? income * 0.06 : res === 0 ? income * 0.02 : 0) + (m.stage && won ? income * 0.1 : 0);
   if (extra) {
     // A trophy makes the board very happy.
     if (m.stage === "final" && wonKo(match)) confidence = clamp(confidence + (m.comp === "cup" ? 10 : 18), 0, 100);
-    return { ...save, squad, rng: rng.state, confidence: Math.round(confidence), season: { ...s, matches: [...s.matches, match], slotsDone: m.round - 1000 + 1 } };
+    const done: ManagerSave = { ...save, squad, rng: rng.state, confidence: Math.round(confidence), season: { ...s, matches: [...s.matches, match], slotsDone: m.round - 1000 + 1 } };
+    return book(book(done, "tickets", gateMoney), "prizes", prize);
   }
   const round = s.round + 1;
   // Cup/European dates up to this round that weren't needed are behind us.
   const slotsDone = Math.max(s.slotsDone ?? 0, (s.slots ?? []).filter((x) => x.round <= s.round).length);
-  let next: ManagerSave = { ...save, squad, rng: rng.state, season: { ...s, table, round, slotsDone, matches: [...s.matches, match] } };
+  let next: ManagerSave = book({ ...save, squad, rng: rng.state, season: { ...s, table, round, slotsDone, matches: [...s.matches, match] } }, "tickets", gateMoney);
   const perHalf = clubs.length - 1;
   if (round === perHalf * half) {
     // End of the half: the table against the target.
     const pos = sortTable(table).findIndex((r) => r.clubId === save.clubId) + 1;
     confidence = clamp(confidence + clamp((s.target - pos) * 1.6, -10, 8), 0, 100);
+    next = book(book(next, "tv", (income * (1 - GATE_SHARE)) / 2), "wages", wageBill(next.squad) / 2);
+    if (next.budget < 0) confidence = clamp(confidence - 6, 0, 100);
     next = { ...next, confidence: Math.round(confidence) };
     if (confidence < 15) return sack(next, world);
     if (half === 1) return { ...next, windowOpen: true, season: { ...next.season!, halvesPlayed: 1, bigRounds: planBigRounds(rng, perHalf, perHalf) }, rng: rng.state };
@@ -598,6 +611,7 @@ export function summarize(save: ManagerSave, world: World, sacked = false): MSum
     cupRun: { last: cup.at(-1)?.stage ?? null, won: cupWon },
     euroRun: s.europe ? { comp: s.europe.comp, last: euLast?.stage ?? "league", won: euroWon } : null,
     ...(moved ? { moved } : {}),
+    profit: ledgerNet(s.ledger),
   };
 }
 
@@ -657,7 +671,8 @@ export function endSeason(save: ManagerSave, world: World): ManagerSave {
     phase: "season",
     squad,
     tactics: { ...save.tactics, xi },
-    budget: Math.round(save.budget * 0.5 + divisionBudget(world, newClub) * (sum.met ? 1 : 0.7)),
+    budget: Math.round(save.budget + divisionBudget(world, newClub) * (sum.met ? 0.35 : 0.2)),
+    finance: { income: Math.round(clubIncome(save) * (sum.moved === "up" ? 1.5 : sum.moved === "down" ? 0.67 : 1) * (sum.champion ? 1.05 : 1)) },
     confidence: Math.round(clamp(50 + (sum.met ? 15 : -5) + (sum.moved === "up" ? 12 : 0) + (save.confidence - 50) * 0.3, 35, 85)),
     offers: sum.met ? jobOffers(base, world, "season") : [],
     rng: rng.state,
@@ -691,7 +706,7 @@ export function moveClub(save: ManagerSave, offerId: string, world: World, squad
   const club = clubOf(world, offer.clubId);
   const squad: MPlayer[] = squadRows.map(([name, pos, number, rating, age, nat], i) => ({ id: `${club.id}-${i}`, name, pos, number, rating, age: (age ?? 26) + 1, nat, form: 0, injured: 0, apps: 0, goals: 0, assists: 0 }));
   const formation = pickFormation(squad);
-  const moved: ManagerSave = { ...save, calib: calibrate(club, squad, formation), clubId: club.id, squad, tactics: { formation, mentality: "balanced", xi: bestXi(squad, formation) }, budget: offer.budget, confidence: 60, offers: [], sold: [] };
+  const moved: ManagerSave = { ...save, calib: calibrate(club, squad, formation), clubId: club.id, squad, tactics: { formation, mentality: "balanced", xi: bestXi(squad, formation) }, budget: offer.budget, finance: { income: incomeFor(squad) }, confidence: 60, offers: [], sold: [] };
   return touch(startSeason(moved, world, save.season.year));
 }
 
@@ -765,7 +780,7 @@ export function buildMarket(save: ManagerSave, world: World, files: SquadFiles):
 export function canBuy(save: ManagerSave, p: MarketPlayer): "ok" | "money" | "refuses" | "full" {
   if (p.refuses) return "refuses";
   if (save.squad.length >= MAX_SQUAD) return "full";
-  return p.fee > save.budget ? "money" : "ok";
+  return p.fee > save.budget || save.budget < 0 ? "money" : "ok";
 }
 export function buyPlayer(save: ManagerSave, id: string): ManagerSave {
   const p = save.market.find((m) => m.id === id);
@@ -774,7 +789,7 @@ export function buyPlayer(save: ManagerSave, id: string): ManagerSave {
   void _from;
   void _r;
   const player: MPlayer = { ...rest, form: 0.5, injured: 0, apps: 0, goals: 0, assists: 0, joined: save.season?.year };
-  return touch({ ...save, budget: save.budget - fee, squad: [...save.squad, player], market: save.market.filter((m) => m.id !== id) });
+  return touch(book({ ...save, squad: [...save.squad, player], market: save.market.filter((m) => m.id !== id) }, "buys", fee));
 }
 export const saleFee = (p: MPlayer) => Math.round(playerValue(p.rating, p.age) * 0.85 / 1000) * 1000;
 export function sellPlayer(save: ManagerSave, id: string): ManagerSave {
@@ -782,7 +797,7 @@ export function sellPlayer(save: ManagerSave, id: string): ManagerSave {
   if (!p || !save.windowOpen || save.squad.length <= MIN_SQUAD) return save;
   const squad = save.squad.filter((x) => x.id !== id);
   const xi = save.tactics.xi.includes(id) ? bestXi(squad, save.tactics.formation) : save.tactics.xi;
-  return touch({ ...save, squad, budget: save.budget + saleFee(p), sold: [...save.sold, id], tactics: { ...save.tactics, xi } });
+  return touch(book({ ...save, squad, sold: [...save.sold, id], tactics: { ...save.tactics, xi } }, "sales", saleFee(p)));
 }
 
 /** League position now. */

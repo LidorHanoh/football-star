@@ -7,7 +7,9 @@ import { buildMarket, buyPlayer, canBuy, marketLeagues, MIN_SQUAD, saleFee, sell
 import { cn } from "@/lib/utils";
 import { Crest } from "../career/crest";
 import { fill, money, teamName } from "../career/helpers";
+import { wageOf } from "@/lib/engine/manager/finance";
 import { leagueFiles } from "./common";
+import { DebtWarning, WageMeter } from "./finance";
 import type { MScreenProps } from "./manager-app";
 import { PlayerRow } from "./team";
 
@@ -49,6 +51,8 @@ export function TransfersTab({ save, world, t, c, locale, onChange }: MScreenPro
           </p>
         )}
       </div>
+      <DebtWarning save={save} t={t} />
+      <WageMeter save={save} t={t} locale={locale} />
       {toast && <p className="animate-pop rounded-2xl bg-emerald-600 p-3 text-center font-bold text-white">{toast}</p>}
 
       {save.windowOpen && (
@@ -78,6 +82,7 @@ export function TransfersTab({ save, world, t, c, locale, onChange }: MScreenPro
                     />
                     {from && (
                       <p className="mt-1 flex items-center gap-1 ps-1 text-[11px] text-muted-foreground">
+                        <span className="me-auto order-last font-semibold text-amber-700 dark:text-amber-300">💶 {fill(t.finance.wage, { wage: money(wageOf(p), locale) })}</span>
                         <Crest club={from} className="size-4" /> {fill(tr.from, { club: teamName(world, from.id, locale, "first", 30) })}
                       </p>
                     )}

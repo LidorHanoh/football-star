@@ -7,7 +7,7 @@ import { halfTime, outcomeOdds, playRound, positionNow, TALK } from "@/lib/engin
 import type { ManagerSave, MMatch, TeamTalk } from "@/lib/engine/manager/types";
 import { cn } from "@/lib/utils";
 import { Crest } from "../career/crest";
-import { teamName } from "../career/helpers";
+import { money, teamName } from "../career/helpers";
 import { Takeover } from "../career/situations";
 import { storeManager } from "./common";
 import { matchTag } from "./cups";
@@ -32,7 +32,7 @@ export function PlayHalf({ save: initial, world, t, c, locale, onChange: commit,
   };
   const [fast, setFast] = useState(false);
   const [talked, setTalked] = useState<MMatch | null>(null);
-  const [start] = useState(() => ({ matches: initial.season?.matches.length ?? 0, confidence: initial.confidence, half: initial.season?.halvesPlayed ?? 0 }));
+  const [start] = useState(() => ({ matches: initial.season?.matches.length ?? 0, confidence: initial.confidence, budget: initial.budget, half: initial.season?.halvesPlayed ?? 0 }));
 
   const s = save.season;
   const done = !s || save.phase !== "season" || s.halvesPlayed !== start.half;
@@ -102,6 +102,13 @@ export function PlayHalf({ save: initial, world, t, c, locale, onChange: commit,
                 <p className="text-xs text-white/70">{p.boardNow}</p>
               </div>
             </div>
+            <p className="flex items-center justify-between rounded-2xl bg-white/10 px-3 py-2 text-sm">
+              <span className="text-white/70">💰 {t.finance.halfMoney}</span>
+              <span dir="ltr" className={cn("font-heading text-lg font-black tabular-nums", save.budget >= start.budget ? "text-emerald-300" : "text-rose-300")}>
+                {save.budget >= start.budget ? "+" : "−"}
+                {money(Math.abs(save.budget - start.budget), locale)}
+              </span>
+            </p>
             <Button size="lg" className="h-14 bg-white text-lg font-black text-black hover:bg-white/90" onClick={() => {
               commit(save);
               onClose();

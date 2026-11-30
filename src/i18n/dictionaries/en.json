@@ -2210,6 +2210,29 @@
     },
     "menu": {
       "newConfirm": "Start a new manager career? Your current one will be deleted."
+    },
+    "finance": {
+      "title": "Finances",
+      "seasonSoFar": "This season so far",
+      "income": "Income",
+      "expenses": "Costs",
+      "tickets": "Tickets",
+      "tv": "TV & sponsors",
+      "prizes": "Prize money",
+      "sales": "Player sales",
+      "wages": "Wages",
+      "buys": "Signings",
+      "net": "Season balance",
+      "wageBill": "Wages per season",
+      "incomeYear": "Normal income per season",
+      "wageRatio": "Wages are {pct}% of income",
+      "wageHigh": "Wages are too high — the bank will run dry.",
+      "debt": "The club is in debt! No signings, and the board is unhappy.",
+      "wage": "{wage} a season",
+      "halfMoney": "Money this half",
+      "profit": "Season profit: {n}",
+      "loss": "Season loss: {n}",
+      "explain": "Ticket money from every home game, TV and sponsors each half. Wages are paid at the end of each half."
     }
   }
 }
