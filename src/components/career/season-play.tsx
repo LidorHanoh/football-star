@@ -1,6 +1,6 @@
 "use client";
 
-import { SkipForwardIcon } from "lucide-react";
+import { FastForwardIcon, SkipForwardIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { Locale } from "@/i18n/config";
@@ -61,6 +61,20 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
     setSaveState(s);
   };
   const [pos, setPos] = useState<{ i: number; step: Step; qi: number }>({ i: 0, step: "pre", qi: 0 });
+  // Fast forward: the clock runs much quicker (remembered on this device).
+  const [fast, setFastState] = useState(() => {
+    try {
+      return localStorage.getItem("fs-fast") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const setFast = (v: boolean) => {
+    setFastState(v);
+    try {
+      localStorage.setItem("fs-fast", v ? "1" : "0");
+    } catch {}
+  };
   const { i, step, qi } = pos;
   const [toasts, setToasts] = useState<Toast[]>([]);
   const offset = before.season!.matches.length;
@@ -415,6 +429,14 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
               <div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${((i + (step === "score" || step === "pre" ? 0.5 : 1)) / matches.length) * 100}%` }} />
             </div>
           </div>
+          <button
+            type="button"
+            onClick={() => setFast(!fast)}
+            aria-pressed={fast}
+            className={cn("flex h-10 shrink-0 items-center gap-1 rounded-full border px-3 text-sm font-black transition active:scale-95", fast ? "border-amber-400 bg-amber-400 text-black shadow-[0_0_16px_rgba(251,191,36,0.5)]" : "bg-card hover:bg-muted")}
+          >
+            <FastForwardIcon className="size-4" aria-hidden /> {fast ? "×4" : t.play.fast}
+          </button>
         </div>
         <Toasts items={toasts} />
       </div>
@@ -475,10 +497,12 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
                     <span className="max-w-24 truncate sm:max-w-40">{nameOf(opp.id)}</span>
                   </span>
                 )}
+                speed={fast ? 1.7 : 1}
                 onEnd={end}
               />
             )}
             isKeeper={before.player.position === "GK"}
+            speed={fast ? 4 : 1}
             running={step === "score"}
             t={t}
             onDone={() => {
@@ -513,7 +537,7 @@ type LiveEvent = { min: number; kind: "goal" | "against" | "chanceMe" | "chance"
 const TICK_MS = 22;
 const HOLD_MS: Record<LiveEvent["kind"], number> = { goal: 700, against: 650, chanceMe: 350, chance: 0, oppChance: 0, saveMe: 350 };
 
-function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed, goalMinutes, clips, renderClip, isKeeper, running, t, onDone }: { m: MatchResult; myClub: WorldClub; opp: WorldClub; myName: string; oppName: string; comp: string | null; stage: string | null; surname: string; seed: number; goalMinutes: number[]; clips: Highlight[]; renderClip: (h: Highlight, onEnd: () => void) => React.ReactNode; isKeeper: boolean; running: boolean; t: CareerDict; onDone: () => void }) {
+function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed, goalMinutes, clips, renderClip, isKeeper, speed, running, t, onDone }: { m: MatchResult; myClub: WorldClub; opp: WorldClub; myName: string; oppName: string; comp: string | null; stage: string | null; surname: string; seed: number; goalMinutes: number[]; clips: Highlight[]; renderClip: (h: Highlight, onEnd: () => void) => React.ReactNode; isKeeper: boolean; speed: number; running: boolean; t: CareerDict; onDone: () => void }) {
   const [minute, setMinute] = useState(0);
   const [finished, setFinished] = useState(false);
   // The camera: your goals and assists are shown as they happen, the clock waits.
@@ -554,12 +578,13 @@ function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed
   useEffect(() => {
     if (!running || playing) return;
     if (finished) {
-      const timer = setTimeout(onDone, 1000);
+      const timer = setTimeout(onDone, 1000 / speed);
       return () => clearTimeout(timer);
     }
     // The clock stops for a moment when something happens — longest for your goal.
     const now = events.find((e) => e.min === minute);
-    const hold = now ? (now.me ? 1600 : HOLD_MS[now.kind]) : 0;
+    // Fast forward still stops a little on your goals, so you see them.
+    const hold = now ? (now.me ? Math.max(700, 1600 / speed) : HOLD_MS[now.kind] / speed) : 0;
     const timer = setTimeout(() => {
       if (minute >= 90) return setFinished(true);
       // Just before your goal goes in, the camera cuts to it.
@@ -569,10 +594,10 @@ function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed
         setPlaying(clip);
       }
       setMinute((x) => x + 1);
-    }, TICK_MS + hold);
+    }, TICK_MS / speed + hold);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a clock: re-run on every tick
-  }, [minute, running, finished, events, playing]);
+  }, [minute, running, finished, events, playing, speed]);
 
   if (playing)
     return (

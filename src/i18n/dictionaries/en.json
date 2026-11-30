@@ -563,7 +563,8 @@
         "saveMe": "Big save from {name}!",
         "chance": "Good chance for us — wide",
         "oppChance": "{club} threaten — wide"
-      }
+      },
+      "fast": "Fast"
     },
     "setPiece": {
       "penaltyTitle": "Penalty! You step up",
