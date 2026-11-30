@@ -7,6 +7,8 @@ import { sortTable } from "../season";
 import type { World } from "../types";
 import { buildMarket, buyPlayer, createManager, endSeason, halfTime, marketLeagues, nextFixture, outcomeOdds, playRound, putInSlot, sellPlayer, setFormation, takeJob, type SquadFiles } from "./career";
 import { bestXi, teamLevel } from "./squad";
+import { leagueWorld, promoteRelegate, zones } from "./leagues";
+import { Rng } from "../rng";
 import type { ManagerSave } from "./types";
 
 const world: World = withLowerLeagues({ leagues: data.leagues as World["leagues"], clubs: data.clubs as World["clubs"] });
@@ -80,6 +82,49 @@ describe("manager career", () => {
     for (const row of s.season!.table) expect(row.p).toBe((s.season!.table.length - 1) * 2);
     const next = endSeason(s, world);
     expect(next.history.at(-1)!.qualified === undefined).toBe(false);
+  });
+
+  it("promotion and relegation: clubs swap divisions, league sizes stay the same", () => {
+    expect(zones("isr")).toEqual({ up: 0, down: 2 });
+    expect(zones("isr2")).toEqual({ up: 2, down: 2 });
+    expect(zones("esp")).toEqual({ up: 0, down: 0 });
+    const order = world.clubs.filter((c) => c.leagueKey === "isr2").map((c) => c.id);
+    const moves = promoteRelegate(world, {}, "isr2", order, new Rng(5));
+    expect(moves[order[0]]).toBe("isr");
+    expect(moves[order[1]]).toBe("isr");
+    expect(moves[order.at(-1)!]).toBe("isr3");
+    const moved = leagueWorld(world, moves);
+    for (const k of ["isr", "isr2", "isr3", "isr4"]) expect(moved.clubs.filter((c) => c.leagueKey === k).length).toBe(world.clubs.filter((c) => c.leagueKey === k).length);
+    // Same moves again on the moved world: nothing changes; going home clears the move.
+    expect(leagueWorld(moved, moves).clubs.map((c) => c.leagueKey)).toEqual(moved.clubs.map((c) => c.leagueKey));
+    const back = leagueWorld(moved, {});
+    expect(back.clubs.map((c) => c.leagueKey)).toEqual(world.clubs.map((c) => c.leagueKey));
+    expect(back.clubs.some((c) => c.homeLeague)).toBe(false);
+  });
+
+  it("a strong Liga Leumit club aims for promotion and, when it goes up, plays next season in Ligat Ha'Al", () => {
+    const top = world.clubs.filter((c) => c.leagueKey === "isr2").sort((a, b) => b.teamRating - a.teamRating)[0];
+    let ups = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const m = createManager({ name: "אבי כהן", face: 3 }, world, seed);
+      let s = takeJob({ ...m, offers: [{ id: "o", clubId: top.id, objective: "promotion", target: 2, budget: 500_000 }] }, "o", world, rowsFor(top.id));
+      expect(s.season!.objective).toBe("promotion");
+      s = playSeason(s);
+      if (s.phase !== "season-end") continue;
+      const pos = sortTable(s.season!.table).findIndex((r) => r.clubId === top.id) + 1;
+      const next = endSeason(s, world);
+      expect(next.history.at(-1)!.moved).toBe(pos <= 2 ? "up" : pos > 14 ? "down" : undefined);
+      if (pos <= 2 && next.phase === "season") {
+        ups++;
+        expect(next.season!.leagueKey).toBe("isr");
+        expect(next.season!.table).toHaveLength(14);
+        expect(next.moves![top.id]).toBe("isr");
+        // and the season plays on in the new league
+        const after = playSeason(next);
+        expect(["season-end", "sacked", "finished"]).toContain(after.phase);
+      }
+    }
+    expect(ups).toBeGreaterThan(0);
   });
 
   it("half-time odds add up and attacking changes them", () => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { leagueWorld } from "@/lib/engine/manager/leagues";
 import { ArrowLeftIcon, ArrowRightIcon, MenuIcon, RotateCcwIcon, XIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -29,7 +30,7 @@ export interface MScreenProps {
 const subscribe = () => () => {};
 
 /** The manager career: one save, straight in. */
-export function ManagerApp({ world, t, c, locale }: { world: World; t: ManagerDict; c: CareerDict; locale: Locale }) {
+export function ManagerApp({ world: baseWorld, t, c, locale }: { world: World; t: ManagerDict; c: CareerDict; locale: Locale }) {
   const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
   const [save, setSave] = useState<ManagerSave | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -53,6 +54,8 @@ export function ManagerApp({ world, t, c, locale }: { world: World; t: ManagerDi
     setMenu(false);
     setCreating(true);
   };
+  // This career's leagues (clubs promoted and relegated along the way).
+  const world = leagueWorld(baseWorld, save?.moves);
   const BackIcon = getDir(locale) === "rtl" ? ArrowRightIcon : ArrowLeftIcon;
   const club = save?.clubId ? world.clubs.find((x) => x.id === save.clubId) : undefined;
   const props = save ? { save, world, t, c, locale, onChange: update } : null;

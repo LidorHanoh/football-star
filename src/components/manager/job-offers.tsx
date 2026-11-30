@@ -15,6 +15,7 @@ import { Face } from "../career/face";
 import { fill, money, teamName } from "../career/helpers";
 import { ClubStars } from "../career/offers";
 import { CountryFlag } from "../career/region-picker";
+import { homeLeague } from "@/lib/engine/manager/leagues";
 import { leagueFile, type ManagerDict } from "./common";
 import type { MScreenProps } from "./manager-app";
 
@@ -73,7 +74,7 @@ export function useSignJob(save: ManagerSave, world: World, onChange: (s: Manage
     setFailed(false);
     try {
       const club = world.clubs.find((c) => c.id === offer.clubId)!;
-      const file = await leagueFile(club.leagueKey);
+      const file = await leagueFile(homeLeague(club));
       const rows = file[club.id];
       if (!rows?.length) throw new Error("no squad");
       onChange(mode === "take" ? takeJob(save, offer.id, world, rows) : moveClub(save, offer.id, world, rows));

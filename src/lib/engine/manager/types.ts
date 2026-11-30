@@ -6,7 +6,7 @@ export type MTrophy = "league" | "cup" | EuroComp;
 export type Formation = "4-4-2" | "4-3-3" | "4-2-3-1" | "3-5-2" | "5-3-2";
 export type Mentality = "defensive" | "balanced" | "attacking";
 /** What the board wants this season. */
-export type Objective = "title" | "top3" | "topHalf" | "survive";
+export type Objective = "title" | "top3" | "topHalf" | "survive" | "promotion";
 /** Half-time call in a big match. */
 export type TeamTalk = "attack" | "steady" | "defend";
 
@@ -120,6 +120,8 @@ export interface MSummary {
   qualified?: EuroComp | null;
   cupRun?: { last: KnockoutStage | null; won: boolean };
   euroRun?: { comp: EuroComp; last: KnockoutStage | "league"; won: boolean } | null;
+  /** Promoted or relegated at the end of it. */
+  moved?: "up" | "down";
 }
 
 export interface JobOffer {
@@ -163,6 +165,8 @@ export interface ManagerSave {
   sold: string[];
   /** Rating points added so your best XI plays at the club's real level (squad files and club ratings are built differently). */
   calib?: number;
+  /** Promotion and relegation so far: club id → the league it plays in now (only clubs that moved). */
+  moves?: Record<string, string>;
   /** Club ids that sacked you (they won't call again). */
   sackedBy: string[];
   /** Trophies: league titles, by season. */

@@ -2035,13 +2035,15 @@
       "title": "Win the league",
       "top3": "Finish in the top three",
       "topHalf": "Finish in the top half",
-      "survive": "Avoid relegation"
+      "survive": "Avoid relegation",
+      "promotion": "Win promotion"
     },
     "objShort": {
       "title": "Title",
       "top3": "Top 3",
       "topHalf": "Top half",
-      "survive": "Survival"
+      "survive": "Survival",
+      "promotion": "Promotion"
     },
     "tabs": {
       "home": "Home",
@@ -2084,7 +2086,10 @@
       "euroKo": "{comp}: {stage}",
       "euroOut": "{comp}: knocked out",
       "euroWon": "{comp}: winners! 🏆",
-      "euroPrize": "European prize money added to the budget"
+      "euroPrize": "European prize money added to the budget",
+      "zoneUp": "Promotion",
+      "zoneDown": "Relegation",
+      "zoneEurope": "Europe"
     },
     "team": {
       "formation": "Formation",
@@ -2130,7 +2135,9 @@
       "sacked": "Sacked",
       "champion": "Champions!",
       "topScorer": "Top scorer: {name} ({n})",
-      "record": "W{w} D{d} L{l}"
+      "record": "W{w} D{d} L{l}",
+      "promoted": "Promoted",
+      "relegated": "Relegated"
     },
     "play": {
       "round": "Round {n}",
@@ -2179,7 +2186,11 @@
       "euroLeague": "{comp}: out in the league phase",
       "won": "{name}: winners! 🏆",
       "qualified": "You qualified for the {comp} next season! 🌍",
-      "noCup": "{cup}: didn't play"
+      "noCup": "{cup}: didn't play",
+      "promoted": "Promoted! 🚀",
+      "relegated": "Relegated 💔",
+      "promotedText": "Next season you play in the {league}. A bigger budget is waiting.",
+      "relegatedText": "Next season you play in the {league}."
     },
     "over": {
       "title": "Career over",

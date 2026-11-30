@@ -22,6 +22,8 @@ export interface WorldClub {
   teamRating: number; // avg world rating of the best XI
   /** Transfermarkt id: the crest lives at /crests/{tmId}.webp */
   tmId?: number;
+  /** Manager career: the league it started in, when it has since been promoted or relegated. */
+  homeLeague?: string;
 }
 
 export interface World {

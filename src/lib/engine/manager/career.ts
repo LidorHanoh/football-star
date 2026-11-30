@@ -1,6 +1,7 @@
 import { BALANCE } from "../balance";
 import { afterLeaguePhase, countryOf, CUP_STAGES, EURO_KO, europeSlot, isEuropeTopFlight, knockoutOpponent } from "../competitions";
 import { isLowerClub } from "../lower-leagues";
+import { homeLeague, leagueWorld, promoteRelegate, tierShift, zones } from "./leagues";
 import { hash, personName } from "../people";
 import { clamp, newSeed, Rng } from "../rng";
 import { record, roundRobin, sortTable } from "../season";
@@ -55,10 +56,13 @@ export function objectiveFor(world: World, club: WorldClub): { objective: Object
   const clubs = leagueClubs(world, club.leagueKey).sort((a, b) => b.teamRating - a.teamRating || b.reputation - a.reputation);
   const rank = clubs.findIndex((c) => c.id === club.id) + 1;
   const n = clubs.length;
-  if (rank === 1) return { objective: "title", target: 1 };
-  if (rank <= 3) return { objective: "top3", target: 3 };
+  const z = zones(club.leagueKey);
+  // Lower divisions: the best want to go up.
+  if (z.up && rank <= z.up + 1) return { objective: "promotion", target: z.up };
+  if (!z.up && rank === 1) return { objective: "title", target: 1 };
+  if (!z.up && rank <= 3) return { objective: "top3", target: 3 };
   if (rank <= Math.floor(n / 2)) return { objective: "topHalf", target: Math.floor(n / 2) };
-  return { objective: "survive", target: n - 2 };
+  return { objective: "survive", target: n - (z.down || 2) };
 }
 
 /**
@@ -67,8 +71,9 @@ export function objectiveFor(world: World, club: WorldClub): { objective: Object
  * a sacking the phone rings less (and maybe not at all).
  */
 export function jobOffers(save: ManagerSave, world: World, mode: "start" | "season" | "sacked"): JobOffer[] {
+  world = leagueWorld(world, save.moves);
   const rng = new Rng(hash(`${save.id}:${save.season?.year ?? 0}:${save.history.length}:${mode}:jobs`));
-  const make = (club: WorldClub): JobOffer => ({ id: `${club.id}:${save.history.length}`, clubId: club.id, ...objectiveFor(world, club), budget: clubBudget(club.reputation) });
+  const make = (club: WorldClub): JobOffer => ({ id: `${club.id}:${save.history.length}`, clubId: club.id, ...objectiveFor(world, club), budget: divisionBudget(world, club) });
   if (mode === "start") {
     const top = leagueClubs(world, "isr").sort((a, b) => a.teamRating - b.teamRating).slice(0, 5);
     const second = leagueClubs(world, "isr2").sort((a, b) => b.teamRating - a.teamRating);
@@ -92,8 +97,12 @@ export function jobOffers(save: ManagerSave, world: World, mode: "start" | "seas
   return out.map(make);
 }
 
+/** Summer budget: the club's size, more after going up a division, less after going down. */
+const divisionBudget = (world: World, club: WorldClub) => Math.round(clubBudget(club.reputation) * 1.5 ** tierShift(world, club));
+
 /** Sign for a club: its real squad becomes yours, the board sets a target, the summer window opens. */
 export function takeJob(save: ManagerSave, offerId: string, world: World, squadRows: SquadRow[]): ManagerSave {
+  world = leagueWorld(world, save.moves);
   const offer = save.offers.find((o) => o.id === offerId);
   if (!offer) return save;
   const club = clubOf(world, offer.clubId);
@@ -138,6 +147,7 @@ function pickFormation(squad: MPlayer[]): Formation {
 }
 
 export function startSeason(save: ManagerSave, world: World, year: number): ManagerSave {
+  world = leagueWorld(world, save.moves);
   const club = clubOf(world, save.clubId!);
   const rng = new Rng(save.rng);
   const n = leagueClubs(world, club.leagueKey).length;
@@ -329,6 +339,7 @@ function dueExtra(save: ManagerSave, world: World): Extra | null {
 
 /** Your next match (league, cup or Europe), or null when the half is done. */
 export function nextFixture(save: ManagerSave, world: World): { opp: WorldClub; home: boolean; round: number; comp?: "cup" | EuroComp; stage?: KnockoutStage } | null {
+  world = leagueWorld(world, save.moves);
   const lf = leagueFixture(save, world);
   if (!lf) return null;
   const x = dueExtra(save, world);
@@ -353,6 +364,7 @@ function leagueFixture(save: ManagerSave, world: World) {
  * match yours stops at half-time (season.live) and waits for your call.
  */
 export function playRound(save: ManagerSave, world: World): ManagerSave {
+  world = leagueWorld(world, save.moves);
   const s = save.season;
   if (!s || s.live || save.phase !== "season") return save;
   const fx = leagueFixture(save, world);
@@ -405,6 +417,7 @@ function playExtra(save: ManagerSave, world: World, x: Extra): ManagerSave {
 
 /** Your half-time call in a big match: finish the second half. */
 export function halfTime(save: ManagerSave, world: World, talk: TeamTalk): ManagerSave {
+  world = leagueWorld(world, save.moves);
   const live = save.season?.live;
   if (!live) return save;
   const r = new Rng(live.seed);
@@ -490,6 +503,7 @@ function finishMatch(save: ManagerSave, world: World, rng: Rng, m: Omit<MMatch, 
 export const confidenceMood = (c: number) => (c >= 70 ? "great" : c >= 45 ? "ok" : c >= 25 ? "worried" : "danger");
 
 export function summarize(save: ManagerSave, world: World, sacked = false): MSummary {
+  world = leagueWorld(world, save.moves);
   const s = save.season!;
   const table = sortTable(s.table);
   const row = table.find((r) => r.clubId === save.clubId)!;
@@ -501,6 +515,9 @@ export function summarize(save: ManagerSave, world: World, sacked = false): MSum
   const euLast = eu.filter((m) => m.stage).at(-1);
   const euroWon = !!euLast && euLast.stage === "final" && wonKo(euLast);
   const champion = !sacked && pos === 1 && s.halvesPlayed === 2;
+  const z = zones(s.leagueKey);
+  const complete = s.round >= (table.length - 1) * 2;
+  const moved = !complete ? undefined : pos <= z.up ? ("up" as const) : pos > table.length - z.down ? ("down" as const) : undefined;
   const trophies: MTrophy[] = [...(champion ? ["league" as const] : []), ...(cupWon ? ["cup" as const] : []), ...(euroWon && s.europe ? [s.europe.comp] : [])];
   return {
     year: s.year,
@@ -522,13 +539,20 @@ export function summarize(save: ManagerSave, world: World, sacked = false): MSum
     qualified: sacked || s.halvesPlayed < 2 ? null : europeSlot(world, s.leagueKey, pos),
     cupRun: { last: cup.at(-1)?.stage ?? null, won: cupWon },
     euroRun: s.europe ? { comp: s.europe.comp, last: euLast?.stage ?? "league", won: euroWon } : null,
+    ...(moved ? { moved } : {}),
   };
 }
 
 function sack(save: ManagerSave, world: World): ManagerSave {
+  world = leagueWorld(world, save.moves);
   const summary = summarize(save, world, true);
+  const s = save.season!;
+  const done = s.round >= (s.table.length - 1) * 2;
+  const moves = done ? promoteRelegate(world, save.moves, s.leagueKey, sortTable(s.table).map((r) => r.clubId), new Rng(hash(`${save.id}:${s.year}:moves`))) : save.moves;
+  world = leagueWorld(world, moves);
   const fired: ManagerSave = {
     ...save,
+    moves,
     phase: "sacked",
     history: [...save.history, summary],
     sackedBy: [...save.sackedBy, save.clubId!],
@@ -547,28 +571,36 @@ function sack(save: ManagerSave, world: World): ManagerSave {
  * ends with the sack.
  */
 export function endSeason(save: ManagerSave, world: World): ManagerSave {
+  world = leagueWorld(world, save.moves);
   if (save.phase !== "season-end" || !save.season) return save;
   const rng = new Rng(save.rng);
   const sum = summarize(save, world);
   const club = clubOf(world, save.clubId!);
   const cups = (sum.trophies ?? []).reduce((a, k) => a + ({ league: 0, cup: 4, el: 8, cl: 15 } as const)[k], 0);
-  const repDelta = (sum.met ? 4 + (sum.champion ? 8 : 0) + (sum.target - sum.pos) * 0.8 : -3 - (sum.pos - sum.target) * 0.8) + cups;
+  const promo = sum.moved === "up" ? 6 : sum.moved === "down" ? -4 : 0;
+  const repDelta = (sum.met ? 4 + (sum.champion ? 8 : 0) + (sum.target - sum.pos) * 0.8 : -3 - (sum.pos - sum.target) * 0.8) + cups + promo;
+  // Clubs go up and down; from here on the world is next season's.
+  const moves = promoteRelegate(world, save.moves, save.season.leagueKey, sortTable(save.season.table).map((r) => r.clubId), new Rng(hash(`${save.id}:${save.season.year}:moves`)));
+  const prev = world;
+  world = leagueWorld(world, moves);
   const manager = { ...save.manager, age: save.manager.age + 1, reputation: Math.round(clamp(save.manager.reputation + repDelta, 1, 99)) };
-  const base: ManagerSave = { ...save, manager, history: [...save.history, sum], titles: [...save.titles, ...(sum.trophies ?? []).map((kind) => ({ year: sum.year, clubId: club.id, kind }))] };
-  if (!sum.met && sum.pos > sum.target + 3 && save.confidence < 35) {
+  const base: ManagerSave = { ...save, moves, manager, history: [...save.history, sum], titles: [...save.titles, ...(sum.trophies ?? []).map((kind) => ({ year: sum.year, clubId: club.id, kind }))] };
+  // Relegation usually costs the manager his job (unless the board still believes).
+  if ((!sum.met && sum.pos > sum.target + 3 && save.confidence < 35) || (sum.moved === "down" && save.confidence < 55)) {
     const fired: ManagerSave = { ...base, phase: "sacked", sackedBy: [...save.sackedBy, club.id] };
     const offers = jobOffers(fired, world, "sacked");
     return touch({ ...fired, rng: rng.state, offers, phase: offers.length ? "sacked" : "finished" });
   }
-  const squad = develop(save.squad, rng, club, world, save.season.year + 1);
+  const squad = develop(save.squad, rng, clubOf(prev, club.id), world, save.season.year + 1);
+  const newClub = clubOf(world, club.id);
   const xi = save.tactics.xi.every((id) => squad.some((p) => p.id === id)) ? save.tactics.xi : bestXi(squad, save.tactics.formation);
   const next: ManagerSave = {
     ...base,
     phase: "season",
     squad,
     tactics: { ...save.tactics, xi },
-    budget: Math.round(save.budget * 0.5 + clubBudget(club.reputation) * (sum.met ? 1 : 0.7)),
-    confidence: Math.round(clamp(50 + (sum.met ? 15 : -5) + (save.confidence - 50) * 0.3, 35, 80)),
+    budget: Math.round(save.budget * 0.5 + divisionBudget(world, newClub) * (sum.met ? 1 : 0.7)),
+    confidence: Math.round(clamp(50 + (sum.met ? 15 : -5) + (sum.moved === "up" ? 12 : 0) + (save.confidence - 50) * 0.3, 35, 85)),
     offers: sum.met ? jobOffers(base, world, "season") : [],
     rng: rng.state,
   };
@@ -595,6 +627,7 @@ function develop(squad: MPlayer[], rng: Rng, club: WorldClub, world: World, year
 
 /** Leave for a club that called after a good season (squad rows of the new club). */
 export function moveClub(save: ManagerSave, offerId: string, world: World, squadRows: SquadRow[]): ManagerSave {
+  world = leagueWorld(world, save.moves);
   const offer = save.offers.find((o) => o.id === offerId);
   if (!offer || !save.season) return save;
   const club = clubOf(world, offer.clubId);
@@ -631,15 +664,21 @@ export const MAX_SQUAD = 30;
 
 /** Which league files the market draws from: yours and two of similar level. */
 export function marketLeagues(save: ManagerSave, world: World) {
+  world = leagueWorld(world, save.moves);
   const own = world.leagues.find((l) => l.key === save.season?.leagueKey);
   if (!own) return [];
   const rng = new Rng(hash(`${save.id}:${save.season!.year}:${save.season!.halvesPlayed}:mkt`));
+  const files = (key: string) => world.clubs.filter((c) => c.leagueKey === key && !isLowerClub(c.id)).map(homeLeague);
+  const ownFiles = [...new Set(files(own.key))];
   const near = rng.shuffle(world.leagues.filter((l) => l.key !== own.key && Math.abs(l.strength - own.strength) <= 14 && !["isr3", "isr4"].includes(l.key)));
-  return [own.key, ...near.slice(0, 2).map((l) => l.key)];
+  // Amateur divisions have no squad files: their market is the league above.
+  const fallback = ownFiles.length ? [] : ["isr2"];
+  return [...new Set([...ownFiles, ...fallback, ...near.slice(0, 2).map((l) => l.key)])];
 }
 
 /** Ten players you could sign, around your level (a few a bit better). */
 export function buildMarket(save: ManagerSave, world: World, files: SquadFiles): ManagerSave {
+  world = leagueWorld(world, save.moves);
   if (!save.windowOpen || !save.clubId) return save;
   const club = clubOf(world, save.clubId);
   const avg = teamLevel(save.squad, save.tactics).avg;

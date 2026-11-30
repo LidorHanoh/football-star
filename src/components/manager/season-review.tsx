@@ -18,6 +18,9 @@ export function SeasonReview({ save, world, t, c, locale, onChange }: MScreenPro
   const e = t.end;
   const sum = summarize(save, world);
   const trophies = sum.trophies ?? [];
+  const ladder = ["isr", "isr2", "isr3", "isr4", "eng1", "eng2"];
+  const li = ladder.indexOf(save.season!.leagueKey);
+  const nextLeague = sum.moved && li >= 0 ? world.leagues.find((l) => l.key === ladder[li + (sum.moved === "up" ? -1 : 1)]) : undefined;
   const cup = cupName(world, save, c);
   const comp = sum.euroRun ? c.comps[sum.euroRun.comp] : "";
   const runs = [
@@ -37,6 +40,11 @@ export function SeasonReview({ save, world, t, c, locale, onChange }: MScreenPro
         <p className="font-heading text-6xl font-black tabular-nums">#{sum.pos}</p>
         <p className="text-white/80">{fill(e.finished, { pos: sum.pos, of: sum.of })}</p>
         <p className="mt-3 font-heading text-2xl font-black">{sum.champion ? e.champion : sum.met ? e.met : e.missed}</p>
+        {sum.moved && (
+          <p className={cn("animate-pop mx-auto mt-2 w-fit rounded-full px-4 py-1 font-heading text-lg font-black", sum.moved === "up" ? "bg-emerald-400 text-emerald-950" : "bg-white text-rose-700")}>
+            {sum.moved === "up" ? e.promoted : e.relegated}
+          </p>
+        )}
         <p className="text-sm text-white/75">
           {t.objectives[sum.objective]} · {fill(t.club.record, { w: sum.w, d: sum.d, l: sum.l })} · {sum.gf}:{sum.ga}
         </p>
@@ -61,6 +69,9 @@ export function SeasonReview({ save, world, t, c, locale, onChange }: MScreenPro
             {sum.topScorer.name} · {sum.topScorer.goals}
           </span>
         </div>
+      )}
+      {sum.moved && nextLeague && (
+        <p className="rounded-2xl border bg-card p-3 text-sm font-semibold">{fill(sum.moved === "up" ? e.promotedText : e.relegatedText, { league: nextLeague.name[locale] ?? nextLeague.name.en })}</p>
       )}
       <div className="rounded-2xl border bg-card p-3 text-sm">
         <p className="font-bold">🏢 {t.home.board}</p>

@@ -214,6 +214,7 @@ function ClubTab(props: MScreenProps) {
                   <TrophyArt key={k} kind={k} className="h-7" />
                 ))}
                 <span className="font-heading text-xl font-black tabular-nums">#{h.pos}</span>
+                {h.moved && <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold text-white", h.moved === "up" ? "bg-emerald-500" : "bg-rose-500")}>{h.moved === "up" ? `▲ ${c.promoted}` : `▼ ${c.relegated}`}</span>}
                 <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold text-white", h.sacked ? "bg-rose-600" : h.champion ? "bg-amber-500" : h.met ? "bg-emerald-600" : "bg-slate-500")}>{h.sacked ? c.sacked : h.champion ? c.champion : h.met ? c.met : c.missed}</span>
               </li>
             ))}

@@ -2035,13 +2035,15 @@
       "title": "לזכות באליפות",
       "top3": "לסיים בשלישייה הראשונה",
       "topHalf": "לסיים בחצי העליון",
-      "survive": "להישאר בליגה"
+      "survive": "להישאר בליגה",
+      "promotion": "לעלות ליגה"
     },
     "objShort": {
       "title": "אליפות",
       "top3": "טופ 3",
       "topHalf": "חצי עליון",
-      "survive": "הישארות"
+      "survive": "הישארות",
+      "promotion": "עלייה"
     },
     "tabs": {
       "home": "ראשי",
@@ -2084,7 +2086,10 @@
       "euroKo": "{comp}: {stage}",
       "euroOut": "{comp}: הודחתם",
       "euroWon": "{comp}: זכיתם! 🏆",
-      "euroPrize": "פרס השתתפות באירופה נכנס לתקציב"
+      "euroPrize": "פרס השתתפות באירופה נכנס לתקציב",
+      "zoneUp": "עולות ליגה",
+      "zoneDown": "יורדות ליגה",
+      "zoneEurope": "אירופה"
     },
     "team": {
       "formation": "מערך",
@@ -2130,7 +2135,9 @@
       "sacked": "פוטר",
       "champion": "אלופה!",
       "topScorer": "מלך השערים: {name} ({n})",
-      "record": "{w} נצ׳ · {d} ת׳ · {l} הפ׳"
+      "record": "{w} נצ׳ · {d} ת׳ · {l} הפ׳",
+      "promoted": "עלתה",
+      "relegated": "ירדה"
     },
     "play": {
       "round": "מחזור {n}",
@@ -2179,7 +2186,11 @@
       "euroLeague": "{comp}: נשארתם בשלב הליגה",
       "won": "{name}: זכיתם! 🏆",
       "qualified": "העפלתם ל{comp} בעונה הבאה! 🌍",
-      "noCup": "{cup}: לא שיחקתם"
+      "noCup": "{cup}: לא שיחקתם",
+      "promoted": "עלינו ליגה! 🚀",
+      "relegated": "ירדנו ליגה 💔",
+      "promotedText": "בעונה הבאה משחקים ב{league}. תקציב גדול יותר מחכה.",
+      "relegatedText": "בעונה הבאה משחקים ב{league}."
     },
     "over": {
       "title": "הקריירה הסתיימה",
