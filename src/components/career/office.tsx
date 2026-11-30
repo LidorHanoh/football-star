@@ -3,6 +3,7 @@
 import { BriefcaseIcon, UserIcon, UsersIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { hash } from "@/lib/engine/people";
 import { AGENT_DEAL, agentDealChance, agentShouldCome, officeAnswer, officeEffects, officeMood, officeReactions, officeTip, officeTopic, type OfficeReaction } from "@/lib/engine/office";
 import type { LoanPref } from "@/lib/engine/types";
 import type { Kit } from "@/lib/engine/people";
@@ -16,7 +17,7 @@ import { type CareerDict, fill } from "./helpers";
 /** Your words go in quotes; an action like "(slams the door)" doesn't. */
 const quote = (s: string) => (s.startsWith("(") ? s : `“${s}”`);
 
-type TopicText = { says: string; reactions: Record<string, string>; replies: Record<string, string> };
+type TopicText = { says: string | string[]; reactions: Record<string, string>; replies: Record<string, string> };
 
 const MOOD = { happy: "😊", neutral: "😐", unhappy: "😠" } as const;
 
@@ -91,7 +92,9 @@ export function OfficeTalk({ save, coach, kit, club, t, onReact, onLoanPref, onN
   const meFace = <Face seed={save.player.face} kind="player" kit={kit} className="size-11 overflow-hidden rounded-full ring-2 ring-primary/60" title={save.player.name} />;
 
   const say = (id: string) => (id === AGENT_DEAL ? o.agentDeal.say : text.reactions[id]);
-  const reply = (r: OfficeReaction) => (r.id === AGENT_DEAL ? (r.good ? o.agentDeal.won : o.agentDeal.lost) : text.replies[r.id]);
+  const reply = (r: OfficeReaction) => (r.id === AGENT_DEAL ? (r.good ? o.agentDeal.won : o.agentDeal.lost) : r.won ? (text.replies[`${r.id}Won`] ?? o.gambleWon) : text.replies[r.id]);
+  // He doesn't open the same way every year.
+  const says = Array.isArray(text.says) ? text.says[hash(`${save.id}:${save.season?.year}:says`) % text.says.length] : text.says;
 
   const fx = picked ? officeEffects(save, picked, inRoom) : null;
   const chips: Effect[] = fx
@@ -152,7 +155,7 @@ export function OfficeTalk({ save, coach, kit, club, t, onReact, onLoanPref, onN
         <>
           {inRoom && !intro && <Line face={coachFace} name={coach.name} tone={topic.money ? "plain" : "bad"}>{topic.money ? o.agentWelcome : o.agentUnwanted}</Line>}
           <Line face={coachFace} name={coach.name}>
-            {intro ? <Typing /> : <span className="animate-rise block text-lg">{text.says}</span>}
+            {intro ? <Typing /> : <span className="animate-rise block text-lg">{says}</span>}
           </Line>
 
           {/* The agent leans over */}
@@ -183,6 +186,14 @@ export function OfficeTalk({ save, coach, kit, club, t, onReact, onLoanPref, onN
                   >
                     {deal && <span className="mb-0.5 block text-xs font-semibold text-amber-700 dark:text-amber-300">💼 {fill(o.agentDeal.chip, { pct: Math.round(agentDealChance(agent!) * 100) })}</span>}
                     {quote(say(r.id))}
+                    {r.odds !== undefined && (
+                      <span className="mt-1 flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-300">
+                        🎲 {fill(o.gamble, { pct: Math.round(r.odds * 100) })}
+                        <span className="h-1.5 w-16 overflow-hidden rounded-full bg-muted">
+                          <span className="block h-full rounded-full bg-amber-500" style={{ width: `${Math.round(r.odds * 100)}%` }} />
+                        </span>
+                      </span>
+                    )}
                     {rec && (
                       <span className="absolute -top-2.5 end-3 rounded-full bg-amber-400 px-2 py-px text-[11px] font-black text-black shadow">
                         💼 {o.recommended}
@@ -228,7 +239,7 @@ export function OfficeTalk({ save, coach, kit, club, t, onReact, onLoanPref, onN
               )}
               {!replyTyping && (picked.id !== "loanMe" || save.talks.loanPref) && (
                 <>
-                  <p className={cn("animate-pop mt-1 text-center font-heading text-xl font-black", picked.good ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400")}>{picked.good ? o.wentWell : o.wentBadly}</p>
+                  <p className={cn("animate-pop mt-1 text-center font-heading text-xl font-black", picked.good ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400")}>{picked.odds !== undefined ? (picked.won ? `🎲 ${o.gamblePaid}` : `🎲 ${o.gambleLost}`) : picked.good ? o.wentWell : o.wentBadly}</p>
                   {fx?.unwanted && <p className="text-center text-xs text-muted-foreground">{o.unwantedNote}</p>}
                   <div className="flex flex-wrap justify-center gap-1.5">
                     {chips.map((c, i) => (

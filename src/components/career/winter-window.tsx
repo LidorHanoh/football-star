@@ -39,6 +39,7 @@ export function WinterWindow({ save, world, t, locale, onChange }: { save: Caree
   return (
     <Takeover label={w.title} tone="gold">
       <p className="text-center text-xs font-black tracking-[0.25em] text-amber-200 uppercase">❄️ {w.kicker}</p>
+      {save.hijack?.streak && <p className="animate-pop mx-auto mt-1 w-fit rounded-full bg-orange-500 px-3 py-0.5 text-xs font-black">🔥 {w.streak}</p>}
       <h2 className="mt-1 text-center font-heading text-3xl leading-tight font-black">{fill(w.title, { club: clubName(world, club.id, locale) })}</h2>
       <div className="mt-4 flex items-center justify-center gap-4">
         <div className="flex flex-col items-center gap-1 opacity-70">

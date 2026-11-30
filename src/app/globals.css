@@ -423,39 +423,6 @@ body:has([data-home]) footer {
   display: none;
 }
 
-/* Big-moment duels (defending): the attacker runs in, you make your move. */
-@keyframes duel-att {
-  0% { transform: translateX(-120%); }
-  55% { transform: translateX(-10%); }
-  100% { transform: translateX(-10%); }
-}
-@keyframes duel-att-past {
-  0% { transform: translateX(-120%); }
-  55% { transform: translateX(-10%); }
-  100% { transform: translateX(160%); }
-}
-@keyframes duel-slide {
-  0%, 40% { transform: translateX(0) rotate(0); }
-  70%, 100% { transform: translateX(-45%) rotate(-70deg); }
-}
-@keyframes duel-chase {
-  0% { transform: translateX(80%); }
-  60%, 100% { transform: translateX(0); }
-}
-@keyframes duel-bump {
-  0%, 45% { transform: translateX(0); }
-  60% { transform: translateX(-30%) scale(1.15); }
-  75%, 100% { transform: translateX(-18%); }
-}
-@keyframes duel-ball-won {
-  0%, 55% { transform: translate(0, 0); }
-  100% { transform: translate(120%, -60%) rotate(540deg); }
-}
-@keyframes duel-ball-lost {
-  0% { transform: translateX(-120%); }
-  55% { transform: translateX(-10%); }
-  100% { transform: translateX(170%) rotate(720deg); }
-}
 @keyframes heart {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.18); }

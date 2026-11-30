@@ -63,8 +63,8 @@ export function IntlTakeover({ brk, country, locale, t, onClose }: { brk: IntlBr
       <Takeover tone="dark" label={it.breakTitle}>
         <div className="text-center">
           <CountryFlag country={country} className="animate-pop mx-auto mb-4 h-16 w-24 rounded-lg opacity-60 grayscale shadow-xl" />
-          <p className="font-heading text-3xl font-black">{it.notPicked}</p>
-          <p className="mx-auto mt-3 max-w-md text-lg text-white/80">{fill(it.notPickedText, { nation })}</p>
+          <p className="font-heading text-3xl font-black">{brk.injured ? `🩹 ${it.injuredTitle}` : it.notPicked}</p>
+          <p className="mx-auto mt-3 max-w-md text-lg text-white/80">{fill(brk.injured ? it.injuredText : it.notPickedText, { nation })}</p>
           <Button size="lg" className="mt-8 h-14 w-full bg-white text-base font-bold text-black hover:bg-white/90" onClick={onClose} autoFocus>
             {t.next}
           </Button>

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { keyAttrs } from "@/lib/engine/attrs";
 import { attrWeight, canTrain, train, trainingGain } from "@/lib/engine/career";
+import { FIRE_BOOST, seasonFire } from "@/lib/engine/fire";
 import { attrTier, type AttrTier } from "@/lib/engine/hype";
 import { staffTips } from "@/lib/engine/shop";
 import { type Attrs, type CareerSave } from "@/lib/engine/types";
@@ -39,8 +40,17 @@ export function TrainingList({ save, t, onChange }: { save: CareerSave; t: Caree
   // Your personal coach (if you hired one) points at what to train next.
   const coachPick = staffTips(save).find((x) => x.who === "skillsCoach");
   const pick = coachPick?.who === "skillsCoach" ? coachPick.attr : null;
+  const fire = seasonFire(save);
   return (
     <>
+      {fire > 0 && (
+        <p className="animate-pop mb-2 flex items-center gap-2 rounded-2xl bg-gradient-to-r from-red-600 via-orange-500 to-amber-400 px-3 py-2 text-sm font-bold text-white">
+          <span className="animate-heart" aria-hidden>
+            🔥
+          </span>
+          {fill(t.fire.text, { n: FIRE_BOOST[fire] })}
+        </p>
+      )}
       <ul className="grid gap-2 sm:grid-cols-2">
         {order.map((k) => {
           const raw = p.attrs[k];
@@ -53,7 +63,8 @@ export function TrainingList({ save, t, onChange }: { save: CareerSave; t: Caree
           return (
             <li key={k} className={cn("relative overflow-hidden rounded-2xl border bg-card p-3 transition", best.has(k) && "border-primary/40", pick === k && "border-sky-500 ring-1 ring-sky-500/50", lit && "ring-2 ring-emerald-400")}>
               <div className="flex items-center gap-3">
-                <span key={`${k}${v}`} className={cn("grid size-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br font-heading text-2xl font-black text-white shadow-md tabular-nums", tone(raw), lit && "animate-pop")}>
+                <span key={`${k}${v}`} className={cn("relative grid size-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br font-heading text-2xl font-black text-white shadow-md tabular-nums", tone(raw), lit && "animate-pop", fire > 0 && "ring-2 ring-orange-400")}>
+                  {fire > 0 && <span className="absolute -end-2 -top-2 rounded-full bg-orange-500 px-1 text-[10px] leading-4 font-black shadow">+{FIRE_BOOST[fire]}</span>}
                   <span>
                     {v}
                     {frac > 0 && <sup className="text-[0.55rem] opacity-80">.{frac}</sup>}

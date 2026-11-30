@@ -25,6 +25,15 @@ export interface OfficeReaction {
   leave?: boolean;
   /** He gives you a raise (20%) and a longer contract. */
   raise?: boolean;
+  /**
+   * A gamble: standing up to him can work. \`base\` is the chance before your
+   * season and his trust are counted; \`won\` replaces the outcome if it does.
+   */
+  gamble?: { base: number; won: Omit<OfficeReaction, "id" | "good" | "gamble"> };
+  /** Shown with a gamble: your chance it works (0..1). */
+  odds?: number;
+  /** The gamble paid off. */
+  won?: boolean;
 }
 
 export interface OfficeTopic {
@@ -37,22 +46,27 @@ export interface OfficeTopic {
 }
 
 const r = (id: string, trust: number, good: boolean, extra: Omit<OfficeReaction, "id" | "trust" | "good"> = {}): OfficeReaction => ({ id, trust, good, ...extra });
+/** A risky answer: \`trust\`/\`extra\` is what happens if it backfires. */
+const g = (id: string, base: number, trust: number, won: OfficeReaction["gamble"] extends infer G ? (G extends { won: infer W } ? W : never) : never, extra: Omit<OfficeReaction, "id" | "trust" | "good"> = {}): OfficeReaction => ({ id, trust, good: false, gamble: { base, won }, ...extra });
 
 export const OFFICE_TOPICS: OfficeTopic[] = [
   // He's happy with you
-  { id: "praise", mood: "happy", money: true, reactions: [r("thanks", 7, true, { bars: { form: 4, morale: 6 } }), r("moreGoals", 5, true, { bars: { morale: 8 } }), r("humble", 3, true, { bars: { chemistry: 6 } }), r("raise", -8, false, { bars: { morale: -3 } }), r("startEvery", -6, false)] },
+  { id: "praise", mood: "happy", money: true, reactions: [r("thanks", 7, true, { bars: { form: 4, morale: 6 } }), r("moreGoals", 5, true, { bars: { morale: 8 } }), r("humble", 3, true, { bars: { chemistry: 6 } }), g("raise", 0.3, -8, { trust: -1, raise: true }, { bars: { morale: -3 } }), g("startEvery", 0.4, -6, { trust: 3, bars: { morale: 5 } })] },
   { id: "captaincy", mood: "happy", money: true, when: (s) => s.player.age >= 22 && s.contract?.level === "first", reactions: [r("proud", 9, true, { bars: { chemistry: 10, fans: 6 } }), r("askTeam", 6, true, { bars: { chemistry: 12 } }), r("vice", 3, true, { bars: { chemistry: 5 } }), r("notReady", -4, false, { bars: { morale: -4 } }), r("onlyWithRaise", -12, false, { bars: { chemistry: -6 } })] },
   { id: "bigClubs", mood: "happy", money: true, when: (s) => s.contract?.level === "first", reactions: [r("staying", 11, true, { bars: { fans: 8 } }), r("showIt", -2, true, { raise: true }), r("seeOffers", -7, false, { leave: true }), r("ifRight", -4, false, { leave: true, bars: { fans: -3 } }), r("wantToGo", -15, false, { leave: true, bars: { fans: -8 } })] },
   { id: "newContract", mood: "happy", money: true, when: (s) => s.bars.trust >= 60, reactions: [r("signNow", 6, true, { raise: true, bars: { morale: 5 } }), r("longer", 8, true, { raise: true, bars: { morale: 8, fans: 3 } }), r("agentTalks", 0, true), r("thinkAboutIt", -4, false), r("wantMore", -10, false, { bars: { morale: -4 } })] },
   // He wants more
-  { id: "wantMore", mood: "neutral", reactions: [r("workHarder", 6, true, { bars: { training: 9 } }), r("extraSessions", 8, true, { bars: { training: 7, fitness: 5 } }), r("askHelp", 5, true, { bars: { form: 4 } }), r("needMinutes", -4, false, { bars: { morale: -3 } }), r("blameSystem", -12, false, { bars: { chemistry: -5 } })] },
-  { id: "newSigning", mood: "neutral", reactions: [r("competition", 7, true, { bars: { training: 7 } }), r("helpHim", 6, true, { bars: { chemistry: 10 } }), r("showMe", 4, true, { bars: { morale: 7 } }), r("noChance", -5, false, { bars: { fans: 4 } }), r("leaveThen", -12, false, { leave: true })] },
-  { id: "fitness", mood: "neutral", reactions: [r("summerGym", 6, true, { bars: { fitness: 10 } }), r("dietPlan", 5, true, { bars: { fitness: 8 } }), r("physioPlan", 4, true, { bars: { fitness: 6 } }), r("imFine", -7, false), r("blameLoad", -9, false, { bars: { morale: -3 } })] },
-  { id: "position", mood: "neutral", reactions: [r("tryIt", 8, true, { bars: { training: 6 } }), r("trainIt", 7, true, { bars: { training: 9 } }), r("askWhy", 2, true, { bars: { form: 2 } }), r("ifIPlay", 1, false), r("myPosition", -8, false, { bars: { morale: -3 } })] },
+  { id: "wantMore", mood: "neutral", reactions: [r("workHarder", 6, true, { bars: { training: 9 } }), r("extraSessions", 8, true, { bars: { training: 7, fitness: 5 } }), r("askHelp", 5, true, { bars: { form: 4 } }), g("needMinutes", 0.4, -4, { trust: 3, bars: { morale: 4 } }, { bars: { morale: -3 } }), r("blameSystem", -12, false, { bars: { chemistry: -5 } })] },
+  { id: "newSigning", mood: "neutral", reactions: [r("competition", 7, true, { bars: { training: 7 } }), r("helpHim", 6, true, { bars: { chemistry: 10 } }), r("showMe", 4, true, { bars: { morale: 7 } }), g("noChance", 0.35, -5, { trust: 3, bars: { fans: 4, morale: 3 } }, { bars: { fans: 4 } }), r("leaveThen", -12, false, { leave: true })] },
+  { id: "fitness", mood: "neutral", reactions: [r("summerGym", 6, true, { bars: { fitness: 10 } }), r("dietPlan", 5, true, { bars: { fitness: 8 } }), r("physioPlan", 4, true, { bars: { fitness: 6 } }), g("imFine", 0.35, -7, { trust: 2, bars: { morale: 3 } }), r("blameLoad", -9, false, { bars: { morale: -3 } })] },
+  { id: "position", mood: "neutral", reactions: [r("tryIt", 8, true, { bars: { training: 6 } }), r("trainIt", 7, true, { bars: { training: 9 } }), r("askWhy", 2, true, { bars: { form: 2 } }), r("ifIPlay", 1, false), g("myPosition", 0.35, -8, { trust: 2, bars: { form: 3 } }, { bars: { morale: -3 } })] },
+  { id: "fans", mood: "neutral", reactions: [r("winThemOver", 6, true, { bars: { fans: 8 } }), r("ignoreNoise", 4, true, { bars: { morale: 3 } }), r("talkToFans", 3, true, { bars: { fans: 10, chemistry: -2 } }), g("dontCare", 0.3, -6, { trust: 2, bars: { morale: 3 } }, { bars: { fans: -5 } }), r("complain", -8, false, { bars: { fans: -6 } })] },
+  { id: "leader", mood: "happy", when: (s) => s.player.age >= 21, reactions: [r("mentor", 7, true, { bars: { chemistry: 10 } }), r("leadByExample", 6, true, { bars: { training: 5 } }), r("focusMe", 2, true, { bars: { form: 4 } }), g("wantArmband", 0.35, -6, { trust: 4, bars: { fans: 4, chemistry: 3 } }), r("notMyJob", -8, false, { bars: { chemistry: -4 } })] },
   // He's not happy
   { id: "benched", mood: "unhappy", reactions: [r("whatToDo", 8, true, { bars: { training: 6 } }), r("proveWrong", 6, true, { bars: { form: 5, morale: 5 } }), r("loanMe", -2, false, { leave: true }), r("publicMoan", -12, false, { bars: { fans: 5, chemistry: -6 } }), r("slamDoor", -16, false, { bars: { fans: -4, morale: -5 } })] },
-  { id: "attitude", mood: "unhappy", reactions: [r("sorry", 9, true, { bars: { chemistry: 6 } }), r("changeNow", 7, true, { bars: { morale: 4, training: 4 } }), r("silence", -3, false), r("notTrue", -8, false), r("blameOthers", -12, false, { bars: { chemistry: -10 } })] },
-  { id: "notReady", mood: "unhappy", when: (s) => s.player.age <= 20, reactions: [r("learn", 8, true, { bars: { training: 8 } }), r("watchSeniors", 6, true, { bars: { chemistry: 7 } }), r("youthAgain", 3, true, { bars: { form: 4 } }), r("loanMe", 0, true, { leave: true }), r("readyNow", -7, false, { bars: { morale: -3 } })] },
+  { id: "attitude", mood: "unhappy", reactions: [r("sorry", 9, true, { bars: { chemistry: 6 } }), r("changeNow", 7, true, { bars: { morale: 4, training: 4 } }), g("silence", 0.35, -3, { trust: 1, bars: { chemistry: 2 } }), g("notTrue", 0.35, -8, { trust: 5, bars: { morale: 4 } }), r("blameOthers", -12, false, { bars: { chemistry: -10 } })] },
+  { id: "discipline", mood: "unhappy", reactions: [r("apologize", 8, true, { bars: { chemistry: 4 } }), r("fineMe", 6, true, { bars: { morale: -3 } }), g("wasntMe", 0.3, -10, { trust: 3, bars: { morale: 3 } }), r("teammatesToo", -9, false, { bars: { chemistry: -6 } }), r("laughOff", -13, false, { bars: { chemistry: -4 } })] },
+  { id: "notReady", mood: "unhappy", when: (s) => s.player.age <= 20, reactions: [r("learn", 8, true, { bars: { training: 8 } }), r("watchSeniors", 6, true, { bars: { chemistry: 7 } }), r("youthAgain", 3, true, { bars: { form: 4 } }), r("loanMe", 0, true, { leave: true }), g("readyNow", 0.35, -7, { trust: 4, bars: { morale: 5 } }, { bars: { morale: -3 } })] },
   { id: "lastChance", mood: "unhappy", when: (s) => s.bars.trust < 45, reactions: [r("allIn", 8, true, { bars: { training: 7 } }), r("fullPreseason", 7, true, { bars: { fitness: 8 } }), r("loanMe", -1, false, { leave: true }), r("agentCall", -7, false, { leave: true }), r("shrug", -14, false, { bars: { morale: -5 } })] },
 ];
 
@@ -76,8 +90,28 @@ export function officeMood(save: CareerSave): OfficeMood {
 export function officeTopic(save: CareerSave): OfficeTopic {
   const mood = officeMood(save);
   const pool = OFFICE_TOPICS.filter((t) => t.mood === mood && (!t.when || t.when(save)));
-  const rng = new Rng(hash(`${save.id}:${save.season?.year}:office`));
-  return rng.pick(pool);
+  const year = save.season?.year ?? 0;
+  // Never the same talk as last season (as far as his pick for last year goes).
+  const last = new Rng(hash(`${save.id}:${year - 1}:office`)).pick(pool);
+  const fresh = pool.length > 1 ? pool.filter((t) => t.id !== last.id) : pool;
+  return new Rng(hash(`${save.id}:${year}:office`)).pick(fresh);
+}
+
+/** Your chance a risky answer works: a good season and his trust help. */
+export function gambleChance(save: CareerSave, base: number) {
+  const played = (save.season?.matches ?? []).filter((m) => m.minutes && m.rating);
+  const avg = played.length ? played.reduce((s, m) => s + m.rating!, 0) / played.length : 6.3;
+  return clamp(base + (avg - 6.6) * 0.25 + (save.bars.trust - 50) * 0.004, 0.08, 0.8);
+}
+
+/** Resolve the gambles of this talk (seeded, so a reload keeps the outcome). */
+function resolveGambles(save: CareerSave, reactions: OfficeReaction[]): OfficeReaction[] {
+  return reactions.map((x) => {
+    if (!x.gamble) return x;
+    const odds = gambleChance(save, x.gamble.base);
+    const won = new Rng(hash(`${save.id}:${save.season?.year}:${x.id}:gamble`)).chance(odds);
+    return won ? { ...x, ...x.gamble.won, bars: x.gamble.won.bars ?? {}, good: true, odds, won: true } : { ...x, odds, won: false };
+  });
 }
 
 /** The manager doesn't want your agent at a football talk. */
@@ -90,11 +124,11 @@ const agentDealWon = (save: CareerSave, agent: Agent) => new Rng(hash(`${save.id
 /** The answers you can give (the agent adds one on a money talk if he came). */
 export function officeReactions(save: CareerSave, withAgent: boolean): OfficeReaction[] {
   const topic = officeTopic(save);
-  if (!withAgent || !save.agent || !topic.money) return topic.reactions;
+  if (!withAgent || !save.agent || !topic.money) return resolveGambles(save, topic.reactions);
   const won = agentDealWon(save, save.agent);
   // Shown before the choice as just "your agent asks"; the outcome is decided by his quality.
   const deal = won ? r(AGENT_DEAL, -1, true, { raise: true, bars: { morale: 4 } }) : r(AGENT_DEAL, -7, false, { bars: { morale: -3 } });
-  return [...topic.reactions.filter((x) => x.id !== "agentTalks"), deal];
+  return [...resolveGambles(save, topic.reactions.filter((x) => x.id !== "agentTalks")), deal];
 }
 
 /** How much an answer is worth to you (for the agent's pick). */

@@ -4,6 +4,7 @@ import { BALANCE } from "./balance";
 import { hidePotential, netWage, readPotential } from "./career";
 import { injuryFactor, payHalf } from "./shop";
 import { internationalBreaks, playTournament } from "./international";
+import { FIRE_BOOST, fireLevel } from "./fire";
 import { clamp, Rng } from "./rng";
 import type { Attrs, CareerSave, Comp, EuroComp, Highlight, InjuryKind, KnockoutStage, MatchResult, MatchStats, Position, SetPieceKind, TableRow, World, WorldClub } from "./types";
 
@@ -161,7 +162,10 @@ export function playHalf(save: CareerSave, world: World): HalfResult {
   /** One of your matches: out injured, or played (and maybe injured in it). */
   const myMatch = (strength: number, opp: WorldClub, home: boolean, roundNo: number): MatchResult => {
     const out = (player.injury?.matches ?? 0) > 0;
-    const m = playMyMatch(rng, player, bars, strength, opp, home, half, roundNo, highlights, out);
+    // On a hot streak you play above yourself (it builds and fades match by match).
+    const fire = fireLevel([...season.matches, ...matches]);
+    const m = playMyMatch(rng, fire ? { ...player, rating: player.rating + FIRE_BOOST[fire] } : player, bars, strength, opp, home, half, roundNo, highlights, out);
+    if (fire && m.minutes) m.fire = fire;
     if (out) {
       const left = player.injury!.matches - 1;
       player.injury = left > 0 ? { ...player.injury!, matches: left } : undefined;
@@ -265,7 +269,21 @@ export function playHalf(save: CareerSave, world: World): HalfResult {
   // --- Youth team: U19 matches against the youth sides of league rivals ----
   if (level === "youth") {
     const opponents = rng.shuffle(clubs.filter((c) => c.id !== myClub.id)).slice(0, BALANCE.season.youthMatchesPerHalf);
+    // Injuries in the first team: the manager calls you up for a few games.
+    const close = player.rating >= myClub.teamRating - 20 && player.age >= 16;
+    const crisis = close && !player.injury && rng.chance(clamp(0.28 + (bars.trust - 50) * 0.005 + (player.rating - (myClub.teamRating - 10)) * 0.02, 0.1, 0.55));
+    const callAt = crisis ? rng.int(1, Math.max(1, opponents.length - 2)) : -1;
+    const callN = rng.int(2, 4);
     opponents.forEach((opp, i) => {
+      if (i === callAt) {
+        events.push({ key: "callUp", params: { club: myClub.id } });
+        const firstTeam = rng.shuffle(clubs.filter((c) => c.id !== myClub.id)).slice(0, callN);
+        const saved = bars.trust;
+        // Short of players: he trusts you more than usual for these games.
+        bars.trust = Math.min(100, bars.trust + 20);
+        firstTeam.forEach((o, k) => matches.push({ ...myMatch(myClub.teamRating, o, k % 2 === 0, 50 + k), callUp: true }));
+        bars.trust = saved;
+      }
       const youthOpp = { ...opp, teamRating: opp.teamRating - 12 };
       matches.push(myMatch(myStrength, youthOpp, i % 2 === 0, i + 1));
     });
@@ -349,7 +367,16 @@ export function playHalf(save: CareerSave, world: World): HalfResult {
 
   // --- Youth → first team promotion ----------------------------------------
   let contract = save.contract;
-  if (level === "youth" && canPromote(player.rating, player.age, myClub.teamRating, bars.trust)) {
+  // The call-up went well: he keeps you with the first team.
+  const called = matches.filter((m) => m.callUp && m.minutes);
+  const calledAvg = called.length ? called.reduce((s, m) => s + (m.rating ?? 6), 0) / called.length : 0;
+  const calledGa = called.reduce((s, m) => s + m.goals + m.assists, 0);
+  const impressed = called.length > 0 && (calledAvg >= 6.4 || (calledGa >= 1 && calledAvg >= 5.8));
+  if (level === "youth" && matches.some((m) => m.callUp)) events.push({ key: impressed ? "callUpStay" : "callUpBack" });
+  if (level === "youth" && impressed) {
+    contract = { ...contract, level: "first" };
+    bars.trust = Math.max(45, bars.trust - 5);
+  } else if (level === "youth" && canPromote(player.rating, player.age, myClub.teamRating, bars.trust)) {
     contract = { ...contract, level: "first" };
     bars.trust = Math.max(40, bars.trust - 15);
     events.push({ key: "promoted", params: { club: myClub.id } });
@@ -372,7 +399,13 @@ export function playHalf(save: CareerSave, world: World): HalfResult {
   // The national team: breaks during the half, and a tournament some summers.
   // Only a first-team player in a top division gets called up.
   const topFlight = contract.level === "first" && (world.leagues.find((l) => l.key === season.leagueKey)?.tier ?? 1) === 1;
-  const breaks = internationalBreaks({ ...save, player, bars }, half, topFlight);
+  // Injured around the break (the league matches either side of it): no call-up.
+  const league = matches.filter((m) => !m.comp);
+  const injuredAt = (at: number) => {
+    const k = Math.min(league.length - 1, Math.floor(at * league.length));
+    return k >= 0 && !!(league[k]?.out || league[k]?.injured || league[k + 1]?.out);
+  };
+  const breaks = internationalBreaks({ ...save, player, bars }, half, topFlight, injuredAt);
   const intl = [...(season.intl ?? []), ...breaks];
   const tournament = half === 2 ? playTournament({ ...save, player, bars, season: { ...season, intl } }, topFlight) : undefined;
 

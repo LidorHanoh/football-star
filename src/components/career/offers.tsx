@@ -9,7 +9,7 @@ import { ROLE_START } from "@/lib/engine/attrs";
 import { clubStars, lastSeasonPlace, netWage, SEASON_START_YEAR, signOffer } from "@/lib/engine/career";
 import { type Ask, canNegotiate, negotiate, type NegotiationResult } from "@/lib/engine/negotiation";
 import { clubKit } from "@/lib/engine/people";
-import type { Agent, CareerSave, Offer, World, WorldClub } from "@/lib/engine/types";
+import type { Agent, CareerSave, Offer, Role, World, WorldClub } from "@/lib/engine/types";
 import { cn } from "@/lib/utils";
 import type { ScreenProps } from "./career-app";
 import { Crest } from "./crest";
@@ -87,7 +87,7 @@ export function OfferBoard({
   /** The offer your agent would take (gets a star). */
   best?: string | null;
   /** "Stay at your club" as the first row. */
-  stay?: { title: string; text: string; button: string; onStay: () => void };
+  stay?: { title: string; text: string; button: string; onStay: () => void; club?: WorldClub; wage?: number; until?: number; role?: Role; recommended?: boolean; agentName?: string; onNegotiate?: () => string | null };
   onSign: (offerId: string) => void;
   onAskMore: (offerId: string, ask: Ask, withAgent: boolean) => NegotiationResult | null;
 }) {
@@ -101,14 +101,56 @@ export function OfferBoard({
     <>
       <ul className="grid grid-cols-1 gap-3">
         {stay && (
-          <li className="animate-rise flex items-center gap-3 rounded-3xl border-2 border-dashed border-primary/60 bg-primary/5 p-3">
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-heading font-bold">{stay.title}</p>
-              <p className="truncate text-xs text-muted-foreground">{stay.text}</p>
+          <li className={cn("animate-rise relative overflow-hidden rounded-3xl border-2 bg-card p-3.5 shadow-sm", stay.recommended ? "border-amber-400" : "border-dashed border-primary/60")}>
+            {stay.recommended && (
+              <span className="absolute -top-px end-4 rounded-b-lg bg-amber-400 px-2 py-0.5 text-[11px] font-black text-black">💼 {fill(t.offers.agentPicks, { name: stay.agentName ?? "" })}</span>
+            )}
+            <div className="flex items-center gap-3">
+              {stay.club && (
+                <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-white shadow">
+                  <Crest club={stay.club} className="size-11" />
+                </span>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-heading text-lg font-black">{stay.title}</p>
+                <p className="truncate text-xs text-muted-foreground">{stay.text}</p>
+              </div>
             </div>
-            <Button className="h-11 shrink-0" onClick={stay.onStay}>
-              {stay.button}
-            </Button>
+            {stay.wage !== undefined && (
+              <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-xl bg-muted/60 p-2">
+                  <dt className="text-[11px] text-muted-foreground">{t.offers.currentWage}</dt>
+                  <dd className="font-heading font-black tabular-nums">{money(stay.wage, locale)}</dd>
+                </div>
+                <div className="rounded-xl bg-muted/60 p-2">
+                  <dt className="text-[11px] text-muted-foreground">{t.offers.until}</dt>
+                  <dd className="font-heading font-black tabular-nums">{stay.until}</dd>
+                </div>
+                <div className="rounded-xl bg-muted/60 p-2">
+                  <dt className="text-[11px] text-muted-foreground">{t.offers.role}</dt>
+                  <dd className="font-heading font-black">{stay.role ? t.roles[stay.role] : "–"}</dd>
+                </div>
+              </dl>
+            )}
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {stay.onNegotiate ? (
+                <Button
+                  variant="outline"
+                  className="h-12"
+                  onClick={() => {
+                    const id = stay.onNegotiate!();
+                    if (id) setOpenId(id);
+                  }}
+                >
+                  <HandshakeIcon aria-hidden /> {t.offers.negotiateStay}
+                </Button>
+              ) : (
+                <span />
+              )}
+              <Button className="h-12" onClick={stay.onStay}>
+                {stay.button}
+              </Button>
+            </div>
           </li>
         )}
         {offers.map((o, i) => {

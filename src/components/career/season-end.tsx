@@ -6,9 +6,9 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { agentSummary } from "@/lib/engine/advice";
 import { negotiate } from "@/lib/engine/negotiation";
-import { agentTierFor, betterAgentAvailable, rollAgents, switchAgent } from "@/lib/engine/career";
+import { agentTierFor, betterAgentAvailable, offerRole, rollAgents, switchAgent } from "@/lib/engine/career";
 import { reactInOffice } from "@/lib/engine/office";
-import { agentReport, canRetire, mustRetire, retire, seasonSummary, startNextSeason, type AgentReport } from "@/lib/engine/season-end";
+import { agentReport, canRetire, mustRetire, openExtension, retire, seasonSummary, startNextSeason, type AgentReport } from "@/lib/engine/season-end";
 import { clubKit, clubManager } from "@/lib/engine/people";
 import type { ScreenProps } from "./career-app";
 import { AgentCard } from "./agent-picker";
@@ -58,6 +58,8 @@ export function SeasonEnd({ save, world, t, locale, onChange }: ScreenProps) {
   const stayUntil = loanOver ? parent!.until : contract.until;
   const canStay = !contractOver && !(report?.released ?? false) && !(contract.level === "youth" && save.player.age + 1 >= 19);
   const advice = agentSummary(save, world, canStay);
+  const stayClubObj = world.clubs.find((c) => c.id === stayClub);
+  const stayRole = stayClubObj ? offerRole(save.player.rating, stayClubObj, loanOver ? parent!.level : contract.level, save.bars.trust) : undefined;
 
   return (
     <section className="mx-auto max-w-5xl px-3 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-8">
@@ -222,7 +224,11 @@ export function SeasonEnd({ save, world, t, locale, onChange }: ScreenProps) {
                 locale={locale}
                 age={save.player.age + 1}
                 best={advice?.pick?.id ?? null}
-                stay={canStay ? { title: fill(loanOver ? s.backFromLoan : s.stay, { club: teamName(world, stayClub, locale, loanOver ? parent!.level : contract.level, save.player.age + 1) }), text: fill(s.underContract, { year: stayUntil + 1 }), button: fill(s.startNext, { year: nextLabel }), onStay: () => onChange(startNextSeason(save, world, null)) } : undefined}
+                stay={canStay ? { title: fill(loanOver ? s.backFromLoan : s.stay, { club: teamName(world, stayClub, locale, loanOver ? parent!.level : contract.level, save.player.age + 1) }), text: fill(s.underContract, { year: stayUntil + 1 }), button: fill(s.startNext, { year: nextLabel }), onStay: () => onChange(startNextSeason(save, world, null)), club: world.clubs.find((c) => c.id === stayClub), wage: contract.wage, until: stayUntil, role: stayRole, recommended: !!advice && !advice.pick, agentName: save.agent?.name.split(" ")[0], onNegotiate: loanOver ? undefined : () => {
+                      const r = openExtension(save, world);
+                      onChange(r.save);
+                      return r.id;
+                    } } : undefined}
                 onSign={(id) => onChange(startNextSeason(save, world, id))}
                 onAskMore={(id, ask, withAgent) => {
                   const r = negotiate(save, id, ask, withAgent);

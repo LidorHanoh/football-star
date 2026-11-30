@@ -154,12 +154,15 @@ export function moveChance(save: CareerSave, move: MoveId, oppLevel: number, pla
  * yours, an assist, or a goal kept out. Failure in defence costs a goal. The
  * score, your numbers, the table and your morale all change with it.
  */
-export function resolveMoment(save: CareerSave, index: number, half: number, planned: PlannedMoment, move: MoveId, oppLevel: number, hesitated = false): { save: CareerSave; ok: boolean; clip: Highlight | null } {
+export function resolveMoment(save: CareerSave, index: number, half: number, planned: PlannedMoment, move: MoveId, oppLevel: number, hesitated = false): { save: CareerSave; ok: boolean; clip: Highlight | null; roll: number; chance: number } {
   const season = save.season!;
   const m = season.matches[index];
   const key = momentKey(half, m);
-  if (season.moments?.[key]) return { save, ok: season.moments[key].ok, clip: null };
-  const ok = new Rng(planned.seed).chance(moveChance(save, move, oppLevel, planned, hesitated));
+  const chance = moveChance(save, move, oppLevel, planned, hesitated);
+  // The dice: under the chance is a success (the screen shows this roll).
+  const roll = new Rng(planned.seed).next();
+  if (season.moments?.[key]) return { save, ok: season.moments[key].ok, clip: null, roll, chance };
+  const ok = roll < chance;
   const reward = MOVES[move].reward;
   const next: MatchResult = { ...m };
   let highlight: Highlight | null = null;
@@ -205,6 +208,8 @@ export function resolveMoment(save: CareerSave, index: number, half: number, pla
   return {
     ok,
     clip,
+    roll,
+    chance,
     save: {
       ...save,
       bars,

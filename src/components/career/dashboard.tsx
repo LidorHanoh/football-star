@@ -7,6 +7,7 @@ import { roleFor } from "@/lib/engine/attrs";
 import { netWage, teamStrength } from "@/lib/engine/career";
 import { runOf } from "@/lib/engine/competitions";
 import { clubKit } from "@/lib/engine/people";
+import { seasonFire, withStreakOffer } from "@/lib/engine/fire";
 import { playHalf, promotionRating, type HalfEvent, sortTable } from "@/lib/engine/season";
 import type { CareerSave } from "@/lib/engine/types";
 import { cn } from "@/lib/utils";
@@ -23,6 +24,7 @@ import { LeagueLeaders } from "./league-leaders";
 import { PlayerStats, TrainingSheet } from "./player-stats";
 import { SeasonPlay } from "./season-play";
 import { Squad } from "./squad";
+import { BestSkill, FireBanner, RivalCard, SeasonNumbers } from "./dashboard-cards";
 import { StatusBars } from "./status-bars";
 
 type Stage = { kind: "idle" } | { kind: "simulating" } | { kind: "playing"; events: HalfEvent[]; next: CareerSave } | { kind: "summary"; events: HalfEvent[]; pending?: CareerSave };
@@ -74,7 +76,9 @@ export function Dashboard({ save, world, t, locale, onChange }: ScreenProps) {
         world={world}
         t={t}
         locale={locale}
-        onFinish={(final) => {
+        onFinish={(done) => {
+          // A half on fire: a club may come for you now (winter) or in the summer.
+          const final = withStreakOffer(done, world);
           // Save only after the half is watched, so a refresh mid-way replays it.
           // After the second half, keep the summary on screen until the player moves on.
           if (final.phase === "season-end") setStage({ kind: "summary", events: stage.events, pending: final });
@@ -91,8 +95,6 @@ export function Dashboard({ save, world, t, locale, onChange }: ScreenProps) {
 
   const matches = season.matches;
   const played = matches.filter((m) => m.minutes);
-  const ratings = played.map((m) => m.rating!).filter(Boolean);
-  const avg = ratings.length ? (ratings.reduce((s, r) => s + r, 0) / ratings.length).toFixed(2) : "–";
   const table = sortTable(season.table);
   const myPos = table.findIndex((r) => r.clubId === club.id);
   // Phone-sized: the leader, and you with the teams either side of you.
@@ -121,13 +123,22 @@ export function Dashboard({ save, world, t, locale, onChange }: ScreenProps) {
     <section className="mx-auto grid max-w-5xl gap-3 px-3 pt-3 pb-40 sm:px-4 md:pb-10 lg:grid-cols-[1.3fr_1fr]">
       <WinterWindow save={save} world={world} t={t} locale={locale} onChange={onChange} />
       {/* Player card */}
-      <div className="rounded-3xl border bg-gradient-to-br from-primary/15 via-card to-card p-3 shadow-sm sm:p-5 lg:col-span-2">
-        <div className="flex items-center gap-3 sm:gap-4">
+      <div className="relative overflow-hidden rounded-3xl border bg-card p-3 shadow-sm sm:p-5 lg:col-span-2">
+        {/* Club colours behind the card, the crest as a watermark */}
+        <span aria-hidden className="pointer-events-none absolute inset-0 opacity-25 dark:opacity-35" style={{ background: `radial-gradient(120% 90% at 0% 0%, ${clubKit(club).primary} 0%, transparent 55%), radial-gradient(90% 80% at 100% 0%, ${clubKit(club).secondary} 0%, transparent 50%)` }} />
+        <Crest club={club} className="pointer-events-none absolute -end-8 -top-8 size-40 opacity-10" />
+        <div className="relative flex items-center gap-3 sm:gap-4">
           <div className="relative shrink-0">
-            <Face seed={view.player.face} kit={clubKit(club)} number={view.player.kit} className="animate-pop size-16 rounded-2xl shadow-lg sm:size-24" title={view.player.name} />
-            <span key={view.player.rating} className="animate-pop absolute -end-2 -bottom-2 grid size-9 place-items-center rounded-xl bg-primary font-heading text-base font-black text-primary-foreground tabular-nums shadow-lg ring-2 ring-background sm:size-10 sm:text-lg" title={d.world}>
+            <span aria-hidden className={cn("absolute -inset-1 rounded-[1.1rem] bg-gradient-to-br blur-[2px]", seasonFire(view) ? "animate-pulse from-orange-500 to-amber-300" : "from-primary/70 to-primary/10")} />
+            <Face seed={view.player.face} kit={clubKit(club)} number={view.player.kit} className="animate-pop relative size-16 rounded-2xl shadow-lg sm:size-24" title={view.player.name} />
+            <span key={view.player.rating} className="animate-pop absolute -end-2.5 -bottom-2.5 grid size-10 place-items-center rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 font-heading text-lg font-black text-black tabular-nums shadow-lg ring-2 ring-background sm:size-12 sm:text-xl" title={d.world}>
               {view.player.rating}
             </span>
+            {seasonFire(view) > 0 && (
+              <span className="animate-heart absolute -start-2 -top-2 grid size-7 place-items-center rounded-full bg-orange-500 text-sm shadow-lg ring-2 ring-background" aria-label={t.fire.hot}>
+                🔥
+              </span>
+            )}
           </div>
           <div className="min-w-0 flex-1">
             <h1 className="flex items-center gap-2 font-heading text-lg leading-tight font-extrabold sm:text-3xl">
@@ -168,7 +179,8 @@ export function Dashboard({ save, world, t, locale, onChange }: ScreenProps) {
             <DumbbellIcon className="size-5 shrink-0" aria-hidden />
           </button>
         ) : null}
-        <div className="mt-3">
+        <FireBanner save={view} t={t} />
+        <div className="relative mt-3">
           <StatusBars bars={view.bars} t={t} />
         </div>
         <HypeCard save={view} t={t} />
@@ -284,19 +296,9 @@ export function Dashboard({ save, world, t, locale, onChange }: ScreenProps) {
               </div>
             )}
 
-            <dl className="grid grid-cols-4 gap-1.5 text-center">
-              {[
-                [d.apps, played.length],
-                [d.goals, matches.reduce((s, m) => s + m.goals, 0)],
-                [d.assists, matches.reduce((s, m) => s + m.assists, 0)],
-                [d.avg, avg],
-              ].map(([label, value]) => (
-                <div key={String(label)} className="rounded-xl bg-muted/60 px-1 py-1.5">
-                  <dd className="font-heading text-lg leading-tight font-extrabold tabular-nums sm:text-2xl">{value}</dd>
-                  <dt className="truncate text-[11px] text-muted-foreground sm:text-xs">{label}</dt>
-                </div>
-              ))}
-            </dl>
+            <SeasonNumbers matches={matches} t={t} />
+            <BestSkill save={view} t={t} />
+            <RivalCard save={view} world={world} t={t} locale={locale} onChange={train} />
 
             {view.player.injury && (
               <p className="flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm font-medium">

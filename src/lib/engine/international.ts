@@ -133,6 +133,8 @@ export interface IntlBreak {
   close?: boolean;
   matches: IntlMatch[];
   firstCap?: boolean;
+  /** Injured at the time: the national team can't call you. */
+  injured?: boolean;
 }
 
 export interface Tournament {
@@ -215,7 +217,7 @@ function playIntl(rng: Rng, save: CareerSave, opp: string, home: boolean, starte
 }
 
 /** International breaks in a half: three in the autumn, one in March. */
-export function internationalBreaks(save: CareerSave, half: 1 | 2, topFlight = true): IntlBreak[] {
+export function internationalBreaks(save: CareerSave, half: 1 | 2, topFlight = true, injuredAt: (at: number) => boolean = () => false): IntlBreak[] {
   // Only players in a top division's first team are on the national coach's radar.
   if (!topFlight) return [];
   const year = save.season?.year ?? 2026;
@@ -227,6 +229,8 @@ export function internationalBreaks(save: CareerSave, half: 1 | 2, topFlight = t
   let capped = (save.history ?? []).some((h) => (h.intl?.caps ?? 0) > 0) || (save.season?.intl ?? []).some((b) => b.matches.some((m) => m.minutes));
   return slots.map((at) => {
     const score = callUpScore(save) + rng.normal() * 1.2;
+    // Injured: no call-up, however well you play (the dice still roll, so a reload changes nothing).
+    if (injuredAt(at)) return { half, at, picked: false, close: score >= 0, injured: true, matches: [] };
     const picked = score >= 0;
     if (!picked) return { half, at, picked, close: score > -3, matches: [] };
     const starter = score >= 4;
@@ -251,7 +255,8 @@ export function playTournament(save: CareerSave, topFlight = true): Tournament |
   const form = quals.reduce((s, m) => s + (m.gf > m.ga ? 0.03 : m.gf < m.ga ? -0.03 : 0), 0);
   const chance = comp === "copa" ? 1 : clamp((me - 62) / 22 + (comp === "wc" ? 0.12 : 0) + form, 0.05, 0.97);
   const qualified = rng.chance(chance);
-  const picked = qualified && topFlight && callUpScore(save) + rng.normal() * 1.2 >= 0;
+  // Still injured when the squad is named: you miss the tournament.
+  const picked = qualified && topFlight && callUpScore(save) + rng.normal() * 1.2 >= 0 && !save.player.injury;
   const starter = callUpScore(save) >= 4;
   const tour: Tournament = { comp, year: year + 1, qualified, picked, matches: [], last: "group", won: false };
   if (!qualified) return tour;

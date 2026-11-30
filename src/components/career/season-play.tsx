@@ -1,8 +1,7 @@
 "use client";
 
-import { FastForwardIcon, SkipForwardIcon } from "lucide-react";
+import { FastForwardIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
 import type { Locale } from "@/i18n/config";
 import { afterLeaguePhase, CUP_STAGES, EURO_KO, euroPoints, wonTie } from "@/lib/engine/competitions";
 import { clubKit, clubManager, hash } from "@/lib/engine/people";
@@ -18,7 +17,6 @@ import { Celebration } from "./celebration";
 import { Crest } from "./crest";
 import { Face } from "./face";
 import { type CareerDict, clubName, fill, teamName } from "./helpers";
-import { HighlightClip } from "./highlights";
 import { SetPieceGame } from "./set-piece";
 import { DrawTakeover, FAN_MOMENTS, type FanMoment, FanTakeover, NewsTakeover, SituationTakeover, type Toast, Toasts } from "./situations";
 import { IntlTakeover, TournamentTakeover } from "./international";
@@ -186,6 +184,9 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
       if (draw && draw.index === k) q.push({ kind: "draw", comp: draw.comp, clubs: draw.clubs });
       for (const b of intlAt) if (b.index === k) q.push({ kind: "intl", brk: b.brk });
       if (k > 0 && matches[k - 1].out && !x.out) q.push({ kind: "recovered" });
+      // Called up to the first team (injury crisis)
+      if (x.callUp && !matches[k - 1]?.callUp) q.push({ kind: "news", icon: "🚨", good: true, title: t.callUp.title, text: fill(t.callUp.text, { club: clubName(world, myClub.id, locale) }) });
+      if (!x.callUp && matches[k - 1]?.callUp) q.push({ kind: "news", icon: "↩️", good: false, title: t.callUp.backTitle, text: t.callUp.backText });
     } else {
       if (x.injured) {
         let n = 0;
@@ -204,6 +205,7 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
   const intlThisSeason = (after.season!.intl ?? []).some((b) => b.picked);
   const tourMoments: Moment[] = tour && (tour.qualified || intlThisSeason) ? [{ kind: "tournament", tour }, ...(tour.won && tour.picked ? [{ kind: "trophy", trophy: tour.comp, subtitle: `${t.intl.comps[tour.comp]} ${tour.year}` } as Moment] : [])] : [];
   const endQueue: Moment[] = [
+    ...events.filter((e) => e.key === "callUpStay").map((): Moment => ({ kind: "news", icon: "🌟", good: true, title: t.callUp.stayTitle, text: fill(t.callUp.stayText, { club: clubName(world, myClub.id, locale) }) })),
     ...events.filter((e) => e.key === "breakthrough").map((e): Moment => ({ kind: "news", icon: "🚀", good: true, title: t.breakthrough.title, text: fill(t.breakthrough.text, { from: e.params!.from, to: e.params!.to }) })),
     ...events.filter((e) => e.key === "roleDown" || e.key === "roleUp").map((e): Moment => ({ kind: "role", up: e.key === "roleUp", to: e.params!.to as Role })),
     ...events.filter((e) => e.key === "positionChanged" || e.key === "positionKept").map((e): Moment => ({ kind: "news", icon: e.key === "positionChanged" ? "🔄" : "↩️", good: e.key === "positionChanged", title: e.key === "positionChanged" ? t.trial.changedTitle : t.trial.keptTitle, text: fill(e.key === "positionChanged" ? t.trial.changedText : t.trial.keptText, { pos: t.positions[e.params!.pos as keyof typeof t.positions] }) })),
@@ -359,15 +361,13 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
           opp={opp}
           oppLevel={level === "youth" ? opp.teamRating - 12 : opp.teamRating}
           oppName={nameOf(opp.id)}
-          myKit={myKit}
-          oppKit={oppKit}
-          myName={myName}
+          surname={surname}
           t={t}
           onPick={(mv, hesitated) => {
             momentsDone.current.add(i);
             const r = resolveMoment(saveRef.current, offset + i, half, moments.get(i)!, mv, level === "youth" ? opp.teamRating - 12 : opp.teamRating, hesitated);
             setSave(r.save);
-            return { ok: r.ok, clip: r.clip };
+            return { ok: r.ok, roll: r.roll, chance: r.chance };
           }}
           onDone={() => {
             momentsDone.current.add(i);
@@ -469,38 +469,14 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
             m={m}
             myClub={myClub}
             opp={opp}
-            myName={myName}
-            oppName={nameOf(opp.id)}
-            comp={compName(m)}
+            myName={m.callUp ? clubName(world, myClub.id, locale) : myName}
+            oppName={m.callUp ? clubName(world, opp.id, locale) : nameOf(opp.id)}
+            comp={m.callUp ? `🚨 ${t.callUp.badge}` : compName(m)}
             stage={m.stage ? t.stages[m.stage] : null}
             surname={surname}
             seed={hash(`${after.id}:${half}:${i}`)}
             goalMinutes={save.season!.highlights.filter((h) => h.half === half && h.round === m.round && h.opponentId === m.opponentId && h.kind === "goal").map((h) => h.minute)}
             clips={clipsOf(i).filter((h) => !h.id.startsWith("hm"))}
-            renderClip={(h, end) => (
-              <HighlightClip
-                key={h.id}
-                h={h}
-                isKeeper={before.player.position === "GK"}
-                myKit={myKit}
-                oppKit={oppKit}
-                playerNumber={before.player.kit}
-                label={t.highlights.kinds[h.kind]}
-                caption={fill(t.highlights.lines[h.kind][h.seed % t.highlights.lines[h.kind].length], { name })}
-                scoreLine={(sc) => (
-                  <span className="flex items-center gap-2 rounded-lg bg-black/70 px-2.5 py-1 text-xs font-bold text-white sm:text-sm">
-                    <span className="rounded bg-rose-600 px-1.5 text-white tabular-nums">LIVE {h.minute}&apos;</span>
-                    <span className="max-w-24 truncate sm:max-w-40">{myName}</span>
-                    <span className="tabular-nums">
-                      {sc[0]}–{sc[1]}
-                    </span>
-                    <span className="max-w-24 truncate sm:max-w-40">{nameOf(opp.id)}</span>
-                  </span>
-                )}
-                speed={fast ? 1.7 : 1}
-                onEnd={end}
-              />
-            )}
             isKeeper={before.player.position === "GK"}
             speed={fast ? 4 : 1}
             running={step === "score"}
@@ -537,14 +513,14 @@ type LiveEvent = { min: number; kind: "goal" | "against" | "chanceMe" | "chance"
 const TICK_MS = 22;
 const HOLD_MS: Record<LiveEvent["kind"], number> = { goal: 700, against: 650, chanceMe: 350, chance: 0, oppChance: 0, saveMe: 350 };
 
-function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed, goalMinutes, clips, renderClip, isKeeper, speed, running, t, onDone }: { m: MatchResult; myClub: WorldClub; opp: WorldClub; myName: string; oppName: string; comp: string | null; stage: string | null; surname: string; seed: number; goalMinutes: number[]; clips: Highlight[]; renderClip: (h: Highlight, onEnd: () => void) => React.ReactNode; isKeeper: boolean; speed: number; running: boolean; t: CareerDict; onDone: () => void }) {
+function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed, goalMinutes, clips, isKeeper, speed, running, t, onDone }: { m: MatchResult; myClub: WorldClub; opp: WorldClub; myName: string; oppName: string; comp: string | null; stage: string | null; surname: string; seed: number; goalMinutes: number[]; clips: Highlight[]; isKeeper: boolean; speed: number; running: boolean; t: CareerDict; onDone: () => void }) {
   const [minute, setMinute] = useState(0);
   const [finished, setFinished] = useState(false);
-  // The camera: your goals and assists are shown as they happen, the clock waits.
-  const [playing, setPlaying] = useState<Highlight | null>(null);
-  const shown = useRef(new Set<string>());
   const assistMinutes = useMemo(() => clips.filter((h) => h.kind === "assist").map((h) => h.minute), [clips]);
   // When things happen (seeded): your goals at your highlight minutes, the rest spread out.
+  // When you're on the pitch (a sub comes on late, a starter may go off).
+  const onMin = m.minutes ? (m.started ? 1 : Math.max(1, 90 - m.minutes)) : 91;
+  const offMin = m.minutes && m.started ? Math.min(90, m.minutes) : 90;
   const events = useMemo(() => {
     const rng = new Rng(seed);
     const r = () => rng.next();
@@ -576,38 +552,24 @@ function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed
   }, [seed, goalMinutes, assistMinutes, isKeeper, m.goals, m.goalsFor, m.goalsAgainst, m.assists, m.minutes, m.started]);
 
   useEffect(() => {
-    if (!running || playing) return;
+    if (!running) return;
     if (finished) {
-      const timer = setTimeout(onDone, 1000 / speed);
+      const timer = setTimeout(onDone, m.out ? 350 : 1000 / speed);
       return () => clearTimeout(timer);
     }
     // The clock stops for a moment when something happens — longest for your goal.
     const now = events.find((e) => e.min === minute);
     // Fast forward still stops a little on your goals, so you see them.
-    const hold = now ? (now.me ? Math.max(700, 1600 / speed) : HOLD_MS[now.kind] / speed) : 0;
+    const hold = now ? (now.me ? Math.max(700, 1600 / speed) : HOLD_MS[now.kind] / speed) : 0 + (m.minutes && !m.started && minute === onMin ? 1200 / speed : 0);
     const timer = setTimeout(() => {
       if (minute >= 90) return setFinished(true);
-      // Just before your goal goes in, the camera cuts to it.
-      const clip = clips.find((h) => h.minute === minute + 1 && !shown.current.has(h.id));
-      if (clip) {
-        shown.current.add(clip.id);
-        setPlaying(clip);
-      }
       setMinute((x) => x + 1);
-    }, TICK_MS / speed + hold);
+      // Off the pitch the match runs by quicker: you're watching, not playing.
+    }, m.out ? 4 : (TICK_MS / speed) * (minute < onMin || minute > offMin ? 0.35 : 1) + hold);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a clock: re-run on every tick
-  }, [minute, running, finished, events, playing, speed]);
+  }, [minute, running, finished, events, speed]);
 
-  if (playing)
-    return (
-      <div className="-mx-4 grid gap-2 sm:mx-0">
-        {renderClip(playing, () => setPlaying(null))}
-        <Button size="lg" variant="outline" className="mx-4 h-12 sm:mx-0 sm:justify-self-end" onClick={() => setPlaying(null)}>
-          <SkipForwardIcon aria-hidden /> {t.highlights.skip}
-        </Button>
-      </div>
-    );
 
   const happened = events.filter((e) => e.min <= minute);
   const goals = happened.filter((e) => e.kind === "goal" || e.kind === "against");
@@ -648,8 +610,23 @@ function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed
         </div>
       )}
       <div className="relative">
+        {/* Where you are right now */}
+        {!finished && (minute < onMin || minute > offMin || m.out) && (
+          <div className="animate-rise mb-3 flex items-center justify-center gap-2 rounded-xl bg-black/40 px-3 py-1.5 text-sm font-bold ring-1 ring-white/15">
+            <span aria-hidden>{m.out ? "🩹" : minute > offMin ? "🔁" : "🪑"}</span>
+            <span>{m.out ? t.injury.injured : minute > offMin ? t.play.subbedOff : !m.minutes ? t.play.benchAll : t.play.benchNow}</span>
+            {!m.out && (m.minutes ?? 0) > 0 && minute < onMin && <span className="rounded-full bg-amber-400 px-2 py-px text-xs text-black tabular-nums">{fill(t.play.warmingUp, { min: onMin })}</span>}
+            <span className="ms-1 rounded-full bg-white/15 px-1.5 py-px text-[10px] font-black">⏩</span>
+          </div>
+        )}
+        {!finished && (m.minutes ?? 0) > 0 && !m.started && minute === onMin && (
+          <div className="animate-pop mb-3 rounded-xl bg-emerald-500 px-3 py-1.5 text-center text-sm font-black">🔼 {fill(t.play.subOnNow, { name: surname })}</div>
+        )}
         <div className="mb-3 flex items-center justify-between gap-2 text-xs font-bold text-white/70">
-          <span className="truncate">{comp ? `${comp}${stage ? ` · ${stage}` : ""}` : t.comps.league}</span>
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate">{comp ? `${comp}${stage ? ` · ${stage}` : ""}` : t.comps.league}</span>
+            {m.fire && <span className="animate-heart shrink-0 rounded-full bg-orange-500 px-2 py-px text-[10px] font-black text-white">🔥 {m.fire === 2 ? t.fire.onFire : t.fire.hot}</span>}
+          </span>
           <span className={cn("shrink-0 rounded-full px-2 py-0.5 tabular-nums", finished ? "bg-white/15" : "bg-rose-600 text-white")}>{finished ? t.play.fullTime : `${minute}'`}</span>
         </div>
         <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">

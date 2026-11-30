@@ -122,6 +122,10 @@ export interface Contract {
 }
 
 export interface MatchResult {
+  /** You were hot (1) / on fire (2) going into this match. */
+  fire?: 1 | 2;
+  /** A youth player called up to the first team (injury crisis). */
+  callUp?: boolean;
   half: 1 | 2;
   round: number;
   opponentId: string;
@@ -319,13 +323,15 @@ export interface CareerSave {
   /** Situations faced recently (so they don't repeat too soon). */
   seenSituations?: string[];
   /** A club tried to steal you at dinner: their offer, waiting for the next window. */
-  hijack?: { offer: Offer; half: 1 | 2 } | null;
+  hijack?: { /** Came from a hot streak, not a dinner. */ streak?: boolean; offer: Offer; half: 1 | 2 } | null;
   /** The contract screen to show next. */
   signed?: Signing;
   /** Money: what's in the bank now and everything earned in the career (€). */
   wallet?: { balance: number; earned: number };
   /** Things you bought (shop item ids); each can be bought once. */
   items?: string[];
+  /** Teammates you overtook for a place (by club and name). */
+  rivalsBeaten?: string[];
   /** The manager is trying you in a new position: decided at the end of the next half. */
   trial?: { to: Position; from: Position };
   /** The last position change, told once between matches. */

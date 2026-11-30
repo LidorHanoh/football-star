@@ -7,6 +7,7 @@ import type { Locale } from "@/i18n/config";
 import { trophyCabinet } from "@/lib/engine/stats";
 import type { CareerSave, Trophy, World } from "@/lib/engine/types";
 import { cn } from "@/lib/utils";
+import { Crest } from "./crest";
 import { type CareerDict, fill, localized } from "./helpers";
 import { CountryFlag } from "./region-picker";
 import { TrophyArt } from "./trophy";
@@ -73,6 +74,7 @@ export function TrophyRoom({ save, world, t, locale }: { save: CareerSave; world
   const nameOf = useTrophyName(world, t, locale);
   const [open, setOpen] = useState(false);
   const [pitch, setPitch] = useState(false);
+  const [detail, setDetail] = useState<{ w: Won; years: number[] } | null>(null);
 
   // One slot per competition (×N when won again), in the order first won.
   const groups = new Map<string, { w: Won; years: number[] }>();
@@ -114,8 +116,10 @@ export function TrophyRoom({ save, world, t, locale }: { save: CareerSave; world
                     <ul className="grid grid-cols-4 items-end gap-2 px-1">
                       {row.map((g, i) => (
                         <li key={`${g.w.trophy}${g.w.year}`} className={cn("flex flex-col items-center", open ? "animate-trophy-in" : "opacity-0")} style={{ animationDelay: `${900 + (r * 4 + i) * 140}ms` }}>
+                          <button type="button" disabled={!open} onClick={() => setDetail(g)} className="flex w-full flex-col items-center rounded-lg transition hover:scale-105 focus-visible:ring-2 focus-visible:ring-amber-300 active:scale-95" aria-label={`${nameOf(g.w)} · ${g.years.map(seasonLabel).join(", ")}`}>
                           <TrophyArt kind={g.w.trophy} className="h-16 drop-shadow-[0_8px_10px_rgba(0,0,0,0.6)] sm:h-20" title={nameOf(g.w)} />
                           <Plate w={g.w} save={save} world={world} name={nameOf(g.w)} years={g.years.length > 2 ? `${seasonLabel(g.years[0])} – ${seasonLabel(g.years.at(-1)!)}` : g.years.map(seasonLabel).join(" · ")} count={g.years.length} />
+                          </button>
                         </li>
                       ))}
                     </ul>
@@ -153,6 +157,36 @@ export function TrophyRoom({ save, world, t, locale }: { save: CareerSave; world
         )}
       </div>
       {pitch && <TrophyPitch all={all} save={save} world={world} t={t} nameOf={nameOf} onClose={() => setPitch(false)} />}
+      {detail && (
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4 backdrop-blur-sm" onClick={() => setDetail(null)}>
+          <div className="animate-pop relative w-full max-w-sm overflow-hidden rounded-3xl bg-gradient-to-b from-[#3b2412] to-[#140b04] p-5 text-center text-white shadow-2xl ring-1 ring-amber-300/30" onClick={(e) => e.stopPropagation()}>
+            <span aria-hidden className="absolute inset-x-16 top-4 h-28 rounded-full bg-amber-300/25 blur-2xl" />
+            <TrophyArt kind={detail.w.trophy} className="relative mx-auto h-32 drop-shadow-[0_12px_14px_rgba(0,0,0,0.7)]" />
+            <p className="mt-3 text-xs font-bold tracking-[0.2em] text-amber-200/80 uppercase">{t.trophies[detail.w.trophy]}</p>
+            <p className="font-heading text-2xl font-black">{nameOf(detail.w)}</p>
+            {detail.years.length > 1 && <p className="mt-1 text-sm font-bold text-amber-300">×{detail.years.length}</p>}
+            <ul className="mt-4 grid gap-1.5 text-start">
+              {all
+                .filter((x) => x.trophy === detail.w.trophy && nameOf(x) === nameOf(detail.w))
+                .map((x) => {
+                  const club = world.clubs.find((c) => c.id === x.clubId);
+                  return (
+                    <li key={`${x.year}${x.clubId}`} className="flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2">
+                      <span className="font-heading font-black tabular-nums">{seasonLabel(x.year)}</span>
+                      <span className="ms-auto flex min-w-0 items-center gap-1.5 text-sm">
+                        <span className="truncate">{club ? localized(club.name, locale) : save.player.nationality}</span>
+                        {club && <Crest club={club} className="size-5 shrink-0" />}
+                      </span>
+                    </li>
+                  );
+                })}
+            </ul>
+            <Button className="relative mt-4 h-11 w-full bg-white text-black hover:bg-white/90" onClick={() => setDetail(null)} autoFocus>
+              {t.close}
+            </Button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

@@ -1,15 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { duelLevel, MOVES, moveChance, movesFor, type MoveId, type PlannedMoment, sceneBonus, sceneGroup } from "@/lib/engine/moments";
-import type { Kit } from "@/lib/engine/people";
 import { keeperSkill } from "@/lib/engine/season";
-import type { CareerSave, Highlight, WorldClub } from "@/lib/engine/types";
+import type { CareerSave, WorldClub } from "@/lib/engine/types";
 import { cn } from "@/lib/utils";
 import { Crest } from "./crest";
 import { EffectChip } from "./effect-chip";
-import { HighlightClip } from "./highlights";
 import { type CareerDict, fill, isEnglishName } from "./helpers";
 import { Takeover } from "./situations";
 
@@ -30,9 +28,7 @@ export function MomentTakeover({
   opp,
   oppLevel,
   oppName,
-  myKit,
-  oppKit,
-  myName,
+  surname,
   t,
   onPick,
   onDone,
@@ -42,11 +38,9 @@ export function MomentTakeover({
   opp: WorldClub;
   oppLevel: number;
   oppName: string;
-  myKit: Kit;
-  oppKit: Kit;
-  myName: string;
+  surname: string;
   t: CareerDict;
-  onPick: (move: MoveId, hesitated: boolean) => { ok: boolean; clip: Highlight | null };
+  onPick: (move: MoveId, hesitated: boolean) => { ok: boolean; roll: number; chance: number };
   onDone: () => void;
 }) {
   const mt = t.moments;
@@ -61,7 +55,7 @@ export function MomentTakeover({
   const [odds] = useState(() => Object.fromEntries(moves.map((m) => [m, [moveChance(save, m, oppLevel, planned), moveChance(save, m, oppLevel, planned, true)]])) as Record<MoveId, [number, number]>);
   const [picked, setPicked] = useState<MoveId | null>(null);
   const [hesitated, setHesitated] = useState(false);
-  const [res, setRes] = useState<{ ok: boolean; clip: Highlight | null } | null>(null);
+  const [res, setRes] = useState<{ ok: boolean; roll: number; chance: number } | null>(null);
   const [phase, setPhase] = useState<"choose" | "play" | "result">("choose");
   const [left, setLeft] = useState(DECIDE_S);
 
@@ -72,12 +66,6 @@ export function MomentTakeover({
     return () => clearTimeout(timer);
   }, [left, phase, hesitated]);
 
-  // Duels without a clip: a short animation, then the result.
-  useEffect(() => {
-    if (phase !== "play" || res?.clip) return;
-    const timer = setTimeout(() => setPhase("result"), 2100);
-    return () => clearTimeout(timer);
-  }, [phase, res]);
 
   const value = (m: MoveId) => {
     const attr = MOVES[m].attr;
@@ -173,47 +161,11 @@ export function MomentTakeover({
         </>
       )}
 
-      {phase !== "choose" && picked && (
-        <p className="mb-3 text-center font-heading text-xl font-black">
-          <span aria-hidden>{MOVE_ICON[picked]}</span> {mt.moves[picked]}
-          {hesitated && <span className="ms-2 rounded-full bg-rose-500/40 px-2 py-0.5 align-middle text-xs">{mt.hesitated}</span>}
-        </p>
-      )}
-
-      {/* The move, played out */}
-      {phase === "play" && res?.clip && (
-        <div className="-mx-2">
-          <HighlightClip
-            h={res.clip}
-            isKeeper={pos === "GK"}
-            myKit={myKit}
-            oppKit={oppKit}
-            playerNumber={save.player.kit}
-            playerSkin={undefined}
-            label={mt.results[resultKey]}
-            caption={mt.watch}
-            scoreLine={(sc) => (
-              <span className="flex items-center gap-2 rounded-lg bg-black/70 px-2.5 py-1 text-xs font-bold text-white">
-                <span className="rounded bg-amber-400 px-1.5 text-black tabular-nums">{planned.minute}&apos;</span>
-                <span className="max-w-20 truncate">{myName}</span>
-                <span className="tabular-nums">
-                  {sc[0]}–{sc[1]}
-                </span>
-                <span className="max-w-20 truncate">{oppName}</span>
-              </span>
-            )}
-            onEnd={() => setPhase("result")}
-          />
-          <button type="button" className="mt-2 w-full text-center text-sm font-semibold text-white/70 underline-offset-4 hover:underline" onClick={() => setPhase("result")}>
-            {t.highlights.skip}
-          </button>
-        </div>
-      )}
-      {phase === "play" && res && !res.clip && picked && <Duel move={picked} ok={res.ok} myKit={myKit} oppKit={oppKit} />}
+      {/* The move, as a quick text line and the dice running across your chance */}
+      {phase !== "choose" && picked && res && <Roll key={picked} line={fill(mt.doing[picked], { name: surname })} chance={res.chance} roll={res.roll} ok={res.ok} okText={mt.results[resultKey]} onDone={() => setPhase("result")} />}
 
       {phase === "result" && picked && res && (
-        <div className="animate-pop mt-2 text-center" aria-live="polite">
-          <p className={cn("font-heading text-4xl font-black", ok ? "text-emerald-300" : "text-rose-300")}>{mt.results[resultKey]}</p>
+        <div className="animate-rise mt-4 text-center" aria-live="polite">
           <p className="mt-1 text-sm text-white/70">{(ok ? mt.okLines : mt.failLines)[planned.seed % (ok ? mt.okLines : mt.failLines).length]}</p>
           <div className="mt-3 flex flex-wrap justify-center gap-1.5">
             <EffectChip e={{ label: t.bars.morale, value: ok ? 5 : -4, good: ok }} dark />
@@ -226,32 +178,6 @@ export function MomentTakeover({
         </div>
       )}
     </Takeover>
-  );
-}
-
-/** A defending duel in a few frames: the attacker comes at you, you make your move. */
-function Duel({ move, ok, myKit, oppKit }: { move: MoveId; ok: boolean; myKit: Kit; oppKit: Kit }) {
-  const mine = move === "tackle" ? "duel-slide" : move === "chase" ? "duel-chase" : "duel-bump";
-  const shirt = (k: Kit) => ({ background: `linear-gradient(180deg, ${k.primary} 0 60%, ${k.secondary} 60% 100%)` });
-  return (
-    <div dir="ltr" className="relative mx-auto h-40 overflow-hidden rounded-2xl bg-gradient-to-b from-emerald-700 to-emerald-900" aria-hidden>
-      <div className="absolute inset-0 opacity-20" style={{ background: "repeating-linear-gradient(90deg, #fff 0 30px, transparent 30px 60px)" }} />
-      <div className="absolute inset-x-0 bottom-8 h-px bg-white/40" />
-      {/* Attacker with the ball */}
-      <div className="absolute bottom-8 left-1/2 flex items-end gap-1" style={{ animation: `${ok ? "duel-att" : "duel-att-past"} 1.8s cubic-bezier(.3,.7,.4,1) forwards` }}>
-        <span className="block h-14 w-6 rounded-t-full" style={shirt(oppKit)} />
-      </div>
-      <span className="absolute bottom-7 left-1/2 ms-5 text-xl" style={{ animation: `${ok ? "duel-ball-won" : "duel-ball-lost"} 1.8s ease-out forwards` }}>
-        ⚽
-      </span>
-      {/* You */}
-      <div className="absolute right-[22%] bottom-8 origin-bottom" style={{ animation: `${mine} 1.8s cubic-bezier(.3,.7,.4,1) forwards` }}>
-        <span className="block h-14 w-6 rounded-t-full ring-2 ring-amber-300" style={shirt(myKit)} />
-      </div>
-      <span className="absolute top-3 left-1/2 -translate-x-1/2 animate-pop text-3xl" style={{ animationDelay: "1.2s", animationFillMode: "both" }}>
-        {ok ? "💥" : "😱"}
-      </span>
-    </div>
   );
 }
 
@@ -293,5 +219,77 @@ export function NameTakeover({ save, t, reason, onDone }: { save: CareerSave; t:
         </form>
       </div>
     </Takeover>
+  );
+}
+
+/**
+ * The reveal: "Avi shoots…" types out, then a needle races across a bar whose
+ * green part is your chance. It slows down and stops on the dice: inside the
+ * green, it lights up; outside, everything greys out.
+ */
+function Roll({ line, chance, roll, ok, okText, onDone }: { line: string; chance: number; roll: number; ok: boolean; okText: string; onDone: () => void }) {
+  const [typed, setTyped] = useState(0);
+  const [at, setAt] = useState(0);
+  const [stopped, setStopped] = useState(false);
+  const raf = useRef(0);
+  const doneRef = useRef(onDone);
+  useEffect(() => {
+    doneRef.current = onDone;
+  });
+  // Type the line.
+  useEffect(() => {
+    if (typed >= line.length) return;
+    const timer = setTimeout(() => setTyped((n) => n + 1), 28);
+    return () => clearTimeout(timer);
+  }, [typed, line]);
+  // Then run the needle: fast sweeps that slow down and land on the roll.
+  const ready = typed >= line.length;
+  useEffect(() => {
+    if (!ready) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const D = reduced ? 1 : 2300;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const k = Math.min(1, (now - start) / D);
+      const ease = 1 - Math.pow(1 - k, 3);
+      // A wobble around the landing spot that dies out.
+      const wobble = Math.sin(k * Math.PI * 7) * (1 - ease) * 0.5;
+      setAt(Math.min(0.999, Math.max(0, roll + wobble)));
+      if (k < 1) raf.current = requestAnimationFrame(tick);
+      else {
+        setAt(roll);
+        setStopped(true);
+        setTimeout(() => doneRef.current(), 900);
+      }
+    };
+    raf.current = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf.current);
+  }, [ready, roll]);
+
+  const pct = Math.round(chance * 100);
+  const inside = at < chance;
+  return (
+    <div className={cn("mt-2 transition-all duration-700", stopped && !ok && "opacity-80 grayscale")}>
+      <p className="min-h-16 text-center font-heading text-2xl leading-tight font-black">
+        {line.slice(0, typed)}
+        {!ready && <span className="animate-pulse">▍</span>}
+      </p>
+      <div dir="ltr" className={cn("relative mt-4 h-12 overflow-hidden rounded-2xl bg-white/10 ring-2 transition-all", stopped ? (ok ? "ring-emerald-300 shadow-[0_0_40px_rgba(52,211,153,0.7)]" : "ring-rose-400/60") : "ring-white/20")}>
+        <div className={cn("absolute inset-y-0 left-0 transition-colors duration-500", stopped && ok ? "bg-emerald-400" : "bg-emerald-500/45")} style={{ width: `${pct}%` }} />
+        <div className="absolute inset-y-0 border-l-2 border-dashed border-white/70" style={{ left: `${pct}%` }} />
+        <span className="absolute inset-y-0 left-2 flex items-center text-xs font-black text-white/90">{pct}%</span>
+        {ready && (
+          <div className={cn("absolute inset-y-0 w-1.5 -translate-x-1/2 rounded-full shadow-[0_0_12px_white]", stopped ? (ok ? "bg-white" : "bg-rose-400") : inside ? "bg-white" : "bg-rose-200")} style={{ left: `${at * 100}%` }} />
+        )}
+      </div>
+      <div dir="ltr" className="mt-2 flex justify-between text-xs font-bold tabular-nums text-white/60">
+        <span>0</span>
+        <span className={cn("font-heading text-3xl font-black transition-colors", stopped ? (ok ? "text-emerald-300" : "text-rose-300") : "text-white")}>{ready ? Math.round(at * 100) : "–"}</span>
+        <span>100</span>
+      </div>
+      {stopped && (
+        <p className={cn("mt-2 text-center font-heading text-5xl font-black", ok ? "animate-pop text-emerald-300 drop-shadow-[0_0_20px_rgba(52,211,153,0.8)]" : "animate-[shake_0.4s_ease-in-out] text-rose-300")}>{okText}</p>
+      )}
+    </div>
   );
 }

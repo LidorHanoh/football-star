@@ -273,3 +273,23 @@ export function retire(save: CareerSave): CareerSave {
 
 /** Old enough to choose to retire (from 33). */
 export const canRetire = (save: CareerSave) => save.player.age >= 33;
+
+/**
+ * Staying, but on better terms: your club's extension offer to negotiate
+ * (your current wage, a longer deal). Added to the table when you ask.
+ */
+export function extensionOffer(save: CareerSave, world: World): Offer | null {
+  const c = save.contract;
+  if (!c || c.parent || !save.season) return null;
+  const club = world.clubs.find((x) => x.id === c.clubId);
+  if (!club) return null;
+  const trust = save.bars.trust;
+  return { id: `x${save.season.year}`, clubId: c.clubId, level: c.level, years: Math.max(2, c.until - save.season.year + 1), wage: c.wage, trust, tag: "renew", role: offerRole(save.player.rating, club, c.level, trust) };
+}
+
+export function openExtension(save: CareerSave, world: World): { save: CareerSave; id: string | null } {
+  const offer = extensionOffer(save, world);
+  if (!offer) return { save, id: null };
+  if (save.offers.some((o) => o.id === offer.id)) return { save, id: offer.id };
+  return { save: { ...save, offers: [offer, ...save.offers] }, id: offer.id };
+}
