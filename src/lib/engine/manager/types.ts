@@ -1,4 +1,7 @@
-import type { Position, TableRow } from "../types";
+import type { EuroComp, KnockoutStage, Position, TableRow } from "../types";
+
+export type MComp = "league" | "cup" | EuroComp;
+export type MTrophy = "league" | "cup" | EuroComp;
 
 export type Formation = "4-4-2" | "4-3-3" | "4-2-3-1" | "3-5-2" | "5-3-2";
 export type Mentality = "defensive" | "balanced" | "attacking";
@@ -49,6 +52,12 @@ export interface MMatch {
   assists: string[];
   /** Half-time talk in a big match. */
   talk?: { pick: TeamTalk; htFor: number; htAgainst: number };
+  /** Absent = league. */
+  comp?: MComp;
+  /** Knockout round (cup / European knockouts). */
+  stage?: KnockoutStage;
+  /** A knockout draw went to penalties. */
+  pens?: "won" | "lost";
 }
 
 /** A match waiting at half-time for your call. */
@@ -62,6 +71,10 @@ export interface LiveMatch {
   xgFor: number;
   xgAgainst: number;
   seed: number;
+  comp?: MComp;
+  stage?: KnockoutStage;
+  /** Cup/Europe slot index. */
+  slot?: number;
 }
 
 export interface MSeason {
@@ -78,6 +91,11 @@ export interface MSeason {
   /** Rounds with a half-time call this half. */
   bigRounds: number[];
   live?: LiveMatch;
+  /** European campaign this season (null = not in Europe). */
+  europe?: { comp: EuroComp; draw: string[] } | null;
+  /** Cup and European dates: played before this league round. */
+  slots?: { round: number; comp: "cup" | EuroComp }[];
+  slotsDone?: number;
 }
 
 export interface MSummary {
@@ -96,6 +114,12 @@ export interface MSummary {
   topScorer?: { name: string; goals: number };
   champion: boolean;
   sacked?: boolean;
+  /** Trophies won this season. */
+  trophies?: MTrophy[];
+  /** European place earned for next season. */
+  qualified?: EuroComp | null;
+  cupRun?: { last: KnockoutStage | null; won: boolean };
+  euroRun?: { comp: EuroComp; last: KnockoutStage | "league"; won: boolean } | null;
 }
 
 export interface JobOffer {
@@ -142,5 +166,5 @@ export interface ManagerSave {
   /** Club ids that sacked you (they won't call again). */
   sackedBy: string[];
   /** Trophies: league titles, by season. */
-  titles: { year: number; clubId: string }[];
+  titles: { year: number; clubId: string; kind?: MTrophy }[];
 }

@@ -14,7 +14,8 @@ const BIG5 = new Set(["England", "Spain", "Italy", "Germany", "France"]);
 export const CUP_STAGES: KnockoutStage[] = ["r16", "qf", "sf", "final"];
 export const EURO_KO: KnockoutStage[] = ["po", "r16", "qf", "sf", "final"];
 
-const countryOf = (world: World, leagueKey: string) => world.leagues.find((l) => l.key === leagueKey)?.country ?? "";
+export const isEuropeTopFlight = (world: World, leagueKey: string) => EUROPE.has(countryOf(world, leagueKey)) && tierOf(world, leagueKey) === 1;
+export const countryOf = (world: World, leagueKey: string) => world.leagues.find((l) => l.key === leagueKey)?.country ?? "";
 const tierOf = (world: World, leagueKey: string) => world.leagues.find((l) => l.key === leagueKey)?.tier ?? 1;
 
 /** European places for a league position. */

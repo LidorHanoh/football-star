@@ -12,6 +12,7 @@ import { Face } from "../career/face";
 import { fill, money, teamName } from "../career/helpers";
 import { TrophyArt } from "../career/trophy";
 import { seasonLabel } from "./common";
+import { CupsCard, matchTag } from "./cups";
 import { OfferCard, useSignJob } from "./job-offers";
 import type { MScreenProps } from "./manager-app";
 import { PlayHalf } from "./play";
@@ -99,7 +100,7 @@ export function ManagerDashboard(props: MScreenProps) {
   );
 }
 
-function HomeTab({ save, world, t, locale, onChange, lvl }: MScreenProps & { lvl: number }) {
+function HomeTab({ save, world, t, c, locale, onChange, lvl }: MScreenProps & { lvl: number }) {
   const fx = nextFixture(save, world);
   const { busy, failed, sign } = useSignJob(save, world, onChange, "move");
   const last = (save.season?.matches ?? []).slice(-5);
@@ -126,6 +127,7 @@ function HomeTab({ save, world, t, locale, onChange, lvl }: MScreenProps & { lvl
             <p className="text-xs text-muted-foreground">
               {t.home.next} · {fx.home ? t.home.home : t.home.away}
             </p>
+            {matchTag(fx, world, save, c) && <p className="truncate text-xs font-bold text-amber-600 dark:text-amber-300">🏆 {matchTag(fx, world, save, c)}</p>}
             <p className="truncate font-heading text-lg font-bold">{teamName(world, fx.opp.id, locale, "first", 30)}</p>
           </div>
           <div className="text-center">
@@ -152,6 +154,7 @@ function HomeTab({ save, world, t, locale, onChange, lvl }: MScreenProps & { lvl
           </div>
         )}
       </div>
+      <CupsCard save={save} world={world} t={t} c={c} />
       <div className="lg:col-span-2">
         <LeagueTable save={save} world={world} locale={locale} t={t} compact />
       </div>
@@ -159,7 +162,8 @@ function HomeTab({ save, world, t, locale, onChange, lvl }: MScreenProps & { lvl
   );
 }
 
-function ClubTab({ save, world, t, locale }: MScreenProps) {
+function ClubTab(props: MScreenProps) {
+  const { save, world, t, locale } = props;
   const c = t.club;
   return (
     <div className="grid gap-3">
@@ -177,8 +181,8 @@ function ClubTab({ save, world, t, locale }: MScreenProps) {
         {save.titles.length ? (
           <ul className="flex flex-wrap gap-3">
             {save.titles.map((x) => (
-              <li key={`${x.year}${x.clubId}`} className="flex flex-col items-center">
-                <TrophyArt kind="league" className="h-16" />
+              <li key={`${x.year}${x.clubId}${x.kind ?? "league"}`} className="flex flex-col items-center" title={x.kind === "cup" ? props.c.comps.cup : props.c.trophies[x.kind ?? "league"]}>
+                <TrophyArt kind={x.kind ?? "league"} className="h-16" />
                 <span className="text-[11px] font-bold">{seasonLabel(x.year)}</span>
                 <span className="max-w-20 truncate text-[10px] text-muted-foreground">{teamName(world, x.clubId, locale, "first", 30)}</span>
               </li>
@@ -206,6 +210,9 @@ function ClubTab({ save, world, t, locale }: MScreenProps) {
                     {h.topScorer ? ` · ${fill(c.topScorer, { name: h.topScorer.name, n: h.topScorer.goals })}` : ""}
                   </p>
                 </div>
+                {(h.trophies ?? []).filter((k) => k !== "league").map((k) => (
+                  <TrophyArt key={k} kind={k} className="h-7" />
+                ))}
                 <span className="font-heading text-xl font-black tabular-nums">#{h.pos}</span>
                 <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold text-white", h.sacked ? "bg-rose-600" : h.champion ? "bg-amber-500" : h.met ? "bg-emerald-600" : "bg-slate-500")}>{h.sacked ? c.sacked : h.champion ? c.champion : h.met ? c.met : c.missed}</span>
               </li>

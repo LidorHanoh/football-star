@@ -10,6 +10,7 @@ import { Crest } from "../career/crest";
 import { teamName } from "../career/helpers";
 import { Takeover } from "../career/situations";
 import { storeManager } from "./common";
+import { matchTag } from "./cups";
 import type { MScreenProps } from "./manager-app";
 
 const TALKS: TeamTalk[] = ["attack", "steady", "defend"];
@@ -20,7 +21,7 @@ const TALK_ICON: Record<TeamTalk, string> = { attack: "🔥", steady: "🧠", de
  * at half-time and you choose what to tell the players (odds shown). At the
  * end: league position and the board's mood.
  */
-export function PlayHalf({ save: initial, world, t, locale, onChange: commit, onClose }: MScreenProps & { onClose: () => void }) {
+export function PlayHalf({ save: initial, world, t, c, locale, onChange: commit, onClose }: MScreenProps & { onClose: () => void }) {
   const p = t.play;
   // Plays on its own copy (saved to the device every round) and hands it back on close,
   // so the season-end or sacked screen doesn't replace this one mid-summary.
@@ -62,15 +63,16 @@ export function PlayHalf({ save: initial, world, t, locale, onChange: commit, on
         <ol className="grid gap-1.5">
           {[...mine].reverse().map((m, i) => {
             const opp = world.clubs.find((c) => c.id === m.opponentId)!;
-            const res = m.gf > m.ga ? "w" : m.gf === m.ga ? "d" : "l";
+            const res = m.pens ? (m.pens === "won" ? "w" : "l") : m.gf > m.ga ? "w" : m.gf === m.ga ? "d" : "l";
             return (
-              <li key={m.round} className={cn("flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-2", i === 0 && "animate-rise")}>
+              <li key={m.round} className={cn("flex items-center gap-2 rounded-2xl border p-2", m.comp && m.comp !== "league" ? "border-amber-300/40 bg-amber-300/10" : "border-white/10 bg-white/5", i === 0 && "animate-rise")}>
                 <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg text-xs font-black", res === "w" ? "bg-emerald-500" : res === "d" ? "bg-slate-500" : "bg-rose-600")}>{res === "w" ? p.win[0] : res === "d" ? p.draw[0] : p.loss[0]}</span>
                 <Crest club={opp} className="size-7 shrink-0" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-bold">
                     {name(opp.id)} <span className="text-xs font-normal text-white/60">({m.home ? t.home.home : t.home.away})</span>
                   </span>
+                  {matchTag(m, world, save, c) && <span className="block truncate text-[11px] font-bold text-amber-300">🏆 {matchTag(m, world, save, c)}{m.pens ? ` · ${m.pens === "won" ? p.pensWon : p.pensLost}` : ""}</span>}
                   {m.scorers.length > 0 && <span className="block truncate text-[11px] text-white/60">⚽ {m.scorers.map(scorerName).join(", ")}</span>}
                 </span>
                 {m.talk && <span aria-hidden>{TALK_ICON[m.talk.pick]}</span>}
@@ -110,7 +112,7 @@ export function PlayHalf({ save: initial, world, t, locale, onChange: commit, on
         )}
       </div>
 
-      {live && <HalfTimeCall save={save} t={t} locale={locale} world={world} onPick={(talk) => {
+      {live && <HalfTimeCall save={save} t={t} c={c} locale={locale} world={world} onPick={(talk) => {
         const next = halfTime(save, world, talk);
         const m = next.season?.matches.at(-1);
         onChange(next);
@@ -124,10 +126,12 @@ export function PlayHalf({ save: initial, world, t, locale, onChange: commit, on
               {talked.gf}–{talked.ga}
             </p>
             <p className="text-white/80">{name(talked.opponentId)}</p>
+            {matchTag(talked, world, save, c) && <p className="mt-1 text-sm font-bold text-amber-300">🏆 {matchTag(talked, world, save, c)}</p>}
+            {talked.pens && <p className="mt-1 font-bold">{talked.pens === "won" ? p.pensWon : p.pensLost}</p>}
             <p className="mt-2 text-sm text-white/60">
               {p.ht}: <span dir="ltr">{talked.talk?.htFor}–{talked.talk?.htAgainst}</span> · {TALK_ICON[talked.talk!.pick]} {p.talks[talked.talk!.pick]}
             </p>
-            <p className="mt-3 font-heading text-2xl font-black">{talkVerdict(talked) > 0 ? p.talkWorked : talkVerdict(talked) < 0 ? p.talkFailed : p.draw}</p>
+            <p className="mt-3 font-heading text-2xl font-black">{talked.stage ? (talked.gf > talked.ga || talked.pens === "won" ? p.through : p.out) : talkVerdict(talked) > 0 ? p.talkWorked : talkVerdict(talked) < 0 ? p.talkFailed : p.draw}</p>
             <Button size="lg" className="mt-6 h-14 w-full bg-white text-base font-bold text-black hover:bg-white/90" onClick={() => setTalked(null)} autoFocus>
               {p.continue}
             </Button>
@@ -146,7 +150,7 @@ function talkVerdict(m: MMatch) {
 }
 
 /** Half-time in a big match: three calls, each with its odds. */
-function HalfTimeCall({ save, t, world, locale, onPick }: { save: ManagerSave; t: MScreenProps["t"]; world: MScreenProps["world"]; locale: MScreenProps["locale"]; onPick: (talk: TeamTalk) => void }) {
+function HalfTimeCall({ save, t, c, world, locale, onPick }: { save: ManagerSave; t: MScreenProps["t"]; c: MScreenProps["c"]; world: MScreenProps["world"]; locale: MScreenProps["locale"]; onPick: (talk: TeamTalk) => void }) {
   const live = save.season!.live!;
   const p = t.play;
   const opp = world.clubs.find((c) => c.id === live.opponentId)!;
@@ -164,6 +168,7 @@ function HalfTimeCall({ save, t, world, locale, onPick }: { save: ManagerSave; t
         <span>{ag}</span>
         <Crest club={away} className="size-14" />
       </div>
+      {matchTag(live, world, save, c) && <p className="mb-1 text-center text-sm font-black text-amber-300">🏆 {matchTag(live, world, save, c)}</p>}
       <p className="mb-1 text-center text-sm text-white/70">
         {teamName(world, home.id, locale, "first", 30)} – {teamName(world, away.id, locale, "first", 30)}
       </p>

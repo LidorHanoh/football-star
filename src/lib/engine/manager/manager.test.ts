@@ -53,9 +53,33 @@ describe("manager career", () => {
     if (s.phase === "season-end") {
       const n = t.length;
       for (const r of t) expect(r.p).toBe((n - 1) * 2);
-      expect(s.season!.matches).toHaveLength((n - 1) * 2);
-      expect(s.season!.matches.filter((x) => x.talk)).toHaveLength(6);
+      const league = s.season!.matches.filter((x) => !x.comp || x.comp === "league");
+      expect(league).toHaveLength((n - 1) * 2);
+      expect(league.filter((x) => x.talk)).toHaveLength(6);
+      // The cup: at least one round, and it ends when you lose (or after the final).
+      const cup = s.season!.matches.filter((x) => x.comp === "cup");
+      expect(cup.length).toBeGreaterThan(0);
+      expect(cup.slice(0, -1).every((x) => x.gf > x.ga || x.pens === "won")).toBe(true);
     }
+  });
+
+  it("a top Israeli club plays in Europe: six league-phase games, knockouts only if it got the points", () => {
+    const top = world.clubs.filter((c) => c.leagueKey === "isr").sort((a, b) => b.teamRating - a.teamRating || b.reputation - a.reputation)[0];
+    const m = createManager({ name: "אבי כהן", face: 3 }, world, 11);
+    const withOffer: ManagerSave = { ...m, offers: [{ id: "top", clubId: top.id, objective: "title", target: 1, budget: 1_000_000 }] };
+    let s = takeJob(withOffer, "top", world, rowsFor(top.id));
+    expect(s.season!.europe?.comp).toBe("cl");
+    expect(s.season!.europe!.draw).toHaveLength(6);
+    s = playSeason(s);
+    if (s.phase !== "season-end") return;
+    const eu = s.season!.matches.filter((x) => x.comp === "cl");
+    expect(eu.filter((x) => !x.stage)).toHaveLength(6);
+    const pts = eu.filter((x) => !x.stage).reduce((a, x) => a + (x.gf > x.ga ? 3 : x.gf === x.ga ? 1 : 0), 0);
+    expect(eu.some((x) => x.stage)).toBe(pts >= 7);
+    // League table untouched by cup/European games.
+    for (const row of s.season!.table) expect(row.p).toBe((s.season!.table.length - 1) * 2);
+    const next = endSeason(s, world);
+    expect(next.history.at(-1)!.qualified === undefined).toBe(false);
   });
 
   it("half-time odds add up and attacking changes them", () => {

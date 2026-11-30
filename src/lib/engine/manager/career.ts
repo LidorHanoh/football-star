@@ -1,11 +1,12 @@
 import { BALANCE } from "../balance";
+import { afterLeaguePhase, countryOf, CUP_STAGES, EURO_KO, europeSlot, isEuropeTopFlight, knockoutOpponent } from "../competitions";
 import { isLowerClub } from "../lower-leagues";
 import { hash, personName } from "../people";
 import { clamp, newSeed, Rng } from "../rng";
 import { record, roundRobin, sortTable } from "../season";
-import type { Position, TableRow, World, WorldClub } from "../types";
+import type { EuroComp, KnockoutStage, Position, TableRow, World, WorldClub } from "../types";
 import { bestXi, clampForm, clubBudget, matchXi, playerValue, teamLevel } from "./squad";
-import type { Formation, JobOffer, LiveMatch, ManagerSave, MarketPlayer, MMatch, MPlayer, MSeason, MSummary, Objective, TeamTalk } from "./types";
+import type { Formation, JobOffer, LiveMatch, ManagerSave, MarketPlayer, MMatch, MPlayer, MSeason, MSummary, MTrophy, Objective, TeamTalk } from "./types";
 
 export const MANAGER_START_YEAR = 2026;
 /** Rows of a league squad file: [name, position, number, rating, age, nationality]. */
@@ -140,6 +141,8 @@ export function startSeason(save: ManagerSave, world: World, year: number): Mana
   const club = clubOf(world, save.clubId!);
   const rng = new Rng(save.rng);
   const n = leagueClubs(world, club.leagueKey).length;
+  const euroComp = europeFor(save, world, club);
+  const europe = euroComp ? { comp: euroComp, draw: euroDraw(new Rng(hash(`${save.id}:${year}:draw`)), world, club, euroComp) } : null;
   const season: MSeason = {
     year,
     leagueKey: club.leagueKey,
@@ -149,8 +152,67 @@ export function startSeason(save: ManagerSave, world: World, year: number): Mana
     matches: [],
     ...objectiveFor(world, club),
     bigRounds: planBigRounds(rng, n - 1, 0),
+    europe,
+    slots: cupAndEuropeDates(n - 1, europe?.comp ?? null),
+    slotsDone: 0,
   };
-  return { ...save, season, windowOpen: true, market: [], rng: rng.state };
+  // Europe brings prize money.
+  const bonus = europe ? Math.round(clubBudget(club.reputation) * (europe.comp === "cl" ? 0.5 : 0.25)) : 0;
+  return { ...save, season, budget: save.budget + bonus, windowOpen: true, market: [], rng: rng.state };
+}
+
+/** In Europe this season? From last season's finish here, or (new job) where the club ranks in its league. */
+function europeFor(save: ManagerSave, world: World, club: WorldClub): EuroComp | null {
+  const last = save.history.at(-1);
+  if (last && last.clubId === club.id && !last.sacked && last.qualified !== undefined) return last.qualified ?? null;
+  const ranked = leagueClubs(world, club.leagueKey).sort((a, b) => b.teamRating - a.teamRating || b.reputation - a.reputation);
+  return europeSlot(world, club.leagueKey, ranked.findIndex((c) => c.id === club.id) + 1);
+}
+
+/**
+ * Europe in pots, like the real draw: a few giants, mostly clubs from
+ * mid-sized leagues. Pots are rating bands, strongest first.
+ */
+const EURO_POTS: Record<EuroComp, [number, number][]> = {
+  cl: [[82, 99], [77, 81], [72, 76], [64, 71]],
+  el: [[77, 81], [73, 76], [69, 72], [62, 68]],
+};
+function euroPot(world: World, club: WorldClub, comp: EuroComp, pot: number) {
+  const [lo, hi] = EURO_POTS[comp][pot];
+  const me = countryOf(world, club.leagueKey);
+  return world.clubs.filter((c) => c.teamRating >= lo && c.teamRating <= hi && isEuropeTopFlight(world, c.leagueKey) && countryOf(world, c.leagueKey) !== me);
+}
+/** Six league-phase opponents: one from pot 1, two from pots 2 and 3, one from pot 4. */
+function euroDraw(rng: Rng, world: World, club: WorldClub, comp: EuroComp) {
+  const picks: string[] = [];
+  [1, 2, 2, 1].forEach((n, pot) => {
+    for (const c of rng.shuffle(euroPot(world, club, comp, pot))) {
+      if (n <= 0) break;
+      if (!picks.includes(c.id)) {
+        picks.push(c.id);
+        n--;
+      }
+    }
+  });
+  return rng.shuffle(picks);
+}
+/** European knockout opponent: the further you go, the stronger they get. */
+function euroKoOpponent(rng: Rng, world: World, club: WorldClub, comp: EuroComp, stage: KnockoutStage, avoid: string[]) {
+  const pots = { po: [2, 3], r16: [1, 2], qf: [0, 1], sf: [0], final: [0] }[stage];
+  const pool = pots.flatMap((p) => euroPot(world, club, comp, p));
+  const free = pool.filter((c) => !avoid.includes(c.id));
+  return rng.pick(free.length ? free : pool);
+}
+
+/**
+ * When cup and European matches come (before which league round). Europe:
+ * three league-phase games in the first half, then three more and up to five
+ * knockouts. The cup: four rounds in the second half.
+ */
+function cupAndEuropeDates(per: number, euro: EuroComp | null) {
+  const at = (fs: number[], half: 0 | 1, comp: "cup" | EuroComp) => fs.map((f) => ({ round: Math.min(per - 1, Math.floor(f * per)) + half * per, comp }));
+  const euroDates = euro ? [...at([0.18, 0.5, 0.82], 0, euro), ...at([0.07, 0.19, 0.31, 0.45, 0.58, 0.7, 0.82, 0.96], 1, euro)] : [];
+  return [...euroDates, ...at([0.25, 0.52, 0.76, 0.99], 1, "cup")].sort((a, b) => a.round - b.round);
 }
 
 /** 3 matches a half get a half-time call from you. */
@@ -216,8 +278,64 @@ function fixtures(n: number, round: number) {
 }
 export const roundsInSeason = (world: World, leagueKey: string) => (leagueClubs(world, leagueKey).length - 1) * 2;
 
-/** Your next match (opponent and venue), or null when the half is done. */
-export function nextFixture(save: ManagerSave, world: World) {
+/** A cup or European match in slot i (null when you're out or that date isn't needed). */
+interface Extra {
+  slot: number;
+  comp: "cup" | EuroComp;
+  stage?: KnockoutStage;
+  opp: WorldClub;
+  home: boolean;
+  /** Finals are on neutral ground. */
+  neutral: boolean;
+}
+export const wonKo = (m: MMatch) => m.gf > m.ga || (m.gf === m.ga && m.pens === "won");
+export const euroLeaguePoints = (ms: MMatch[]) => ms.filter((m) => !m.stage).reduce((a, m) => a + (m.gf > m.ga ? 3 : m.gf === m.ga ? 1 : 0), 0);
+function extraAt(save: ManagerSave, world: World, i: number): Extra | null {
+  const s = save.season!;
+  const slot = s.slots![i];
+  const club = clubOf(world, save.clubId!);
+  const rng = new Rng(hash(`${save.id}:${s.year}:x${i}`));
+  const ko = (stage: KnockoutStage, comp: "cup" | EuroComp, avoid: string[]): Extra => ({ slot: i, comp, stage, opp: comp === "cup" ? knockoutOpponent(rng, world, club, comp, stage, avoid) : euroKoOpponent(rng, world, club, comp, stage, avoid), home: stage === "final" ? false : rng.chance(0.5), neutral: stage === "final" });
+  if (slot.comp === "cup") {
+    const played = s.matches.filter((m) => m.comp === "cup");
+    const last = played.at(-1);
+    if (last && (!wonKo(last) || last.stage === "final")) return null;
+    const stage = CUP_STAGES[played.length];
+    return stage ? ko(stage, "cup", played.map((m) => m.opponentId)) : null;
+  }
+  const eu = s.europe;
+  if (!eu) return null;
+  const done = s.matches.filter((m) => m.comp === eu.comp);
+  const lp = done.filter((m) => !m.stage).length;
+  if (lp < 6) {
+    const opp = world.clubs.find((c) => c.id === eu.draw[lp]);
+    return opp ? { slot: i, comp: eu.comp, opp, home: lp % 2 === 0, neutral: false } : null;
+  }
+  const kos = done.filter((m) => m.stage);
+  const last = kos.at(-1);
+  const stage = !last ? afterLeaguePhase(euroLeaguePoints(done)) : wonKo(last) && last.stage !== "final" ? EURO_KO[EURO_KO.indexOf(last.stage!) + 1] : null;
+  return stage ? ko(stage, eu.comp, [...eu.draw, ...kos.map((m) => m.opponentId)]) : null;
+}
+/** The cup/European match due now, if any (dates you're no longer needed for are skipped). */
+function dueExtra(save: ManagerSave, world: World): Extra | null {
+  const s = save.season;
+  if (!s?.slots) return null;
+  for (let i = s.slotsDone ?? 0; i < s.slots.length && s.slots[i].round <= s.round; i++) {
+    const x = extraAt(save, world, i);
+    if (x) return x;
+  }
+  return null;
+}
+
+/** Your next match (league, cup or Europe), or null when the half is done. */
+export function nextFixture(save: ManagerSave, world: World): { opp: WorldClub; home: boolean; round: number; comp?: "cup" | EuroComp; stage?: KnockoutStage } | null {
+  const lf = leagueFixture(save, world);
+  if (!lf) return null;
+  const x = dueExtra(save, world);
+  return x ? { opp: x.opp, home: x.home, round: lf.round, comp: x.comp, stage: x.stage } : lf;
+}
+
+function leagueFixture(save: ManagerSave, world: World) {
   const s = save.season;
   if (!s || !save.clubId) return null;
   const clubs = leagueClubs(world, s.leagueKey);
@@ -237,8 +355,10 @@ export function nextFixture(save: ManagerSave, world: World) {
 export function playRound(save: ManagerSave, world: World): ManagerSave {
   const s = save.season;
   if (!s || s.live || save.phase !== "season") return save;
-  const fx = nextFixture(save, world);
+  const fx = leagueFixture(save, world);
   if (!fx) return save;
+  const x = dueExtra(save, world);
+  if (x) return playExtra(save, world, x);
   const rng = new Rng(save.rng);
   const clubs = leagueClubs(world, s.leagueKey);
   const table = new Map(s.table.map((r) => [r.clubId, { ...r }]));
@@ -265,6 +385,24 @@ export function playRound(save: ManagerSave, world: World): ManagerSave {
   return touch(finishMatch({ ...next, rng: rng.state }, world, rng, { round: s.round, opponentId: fx.opp.id, home: fx.home, gf, ga }, outcomeOdds(0, 0, xgFor, xgAgainst)));
 }
 
+/** A cup or European match. From the quarter-finals on, it stops at half-time for your call. */
+function playExtra(save: ManagerSave, world: World, x: Extra): ManagerSave {
+  const rng = new Rng(save.rng);
+  const lvl = teamLevel(save.squad, save.tactics);
+  const cal = save.calib ?? 0;
+  const xgFor = xg(lvl.att + cal, x.opp.teamRating, x.home && !x.neutral);
+  const xgAgainst = xg(x.opp.teamRating, lvl.def + cal, !x.home && !x.neutral);
+  const base: ManagerSave = { ...save, windowOpen: false, market: [] };
+  const round = 1000 + x.slot;
+  if (x.stage === "qf" || x.stage === "sf" || x.stage === "final") {
+    const live: LiveMatch = { round, opponentId: x.opp.id, home: x.home, htFor: poisson(xgFor * 0.45, rng), htAgainst: poisson(xgAgainst * 0.45, rng), xgFor: xgFor * 0.55, xgAgainst: xgAgainst * 0.55, seed: rng.int(1, 2 ** 30), comp: x.comp, stage: x.stage, slot: x.slot };
+    return touch({ ...base, rng: rng.state, season: { ...base.season!, live } });
+  }
+  const gf = poisson(xgFor, rng);
+  const ga = poisson(xgAgainst, rng);
+  return touch(finishMatch({ ...base, rng: rng.state }, world, rng, { round, opponentId: x.opp.id, home: x.home, gf, ga, comp: x.comp, ...(x.stage ? { stage: x.stage } : {}) }, outcomeOdds(0, 0, xgFor, xgAgainst)));
+}
+
 /** Your half-time call in a big match: finish the second half. */
 export function halfTime(save: ManagerSave, world: World, talk: TeamTalk): ManagerSave {
   const live = save.season?.live;
@@ -275,7 +413,7 @@ export function halfTime(save: ManagerSave, world: World, talk: TeamTalk): Manag
   const rng = new Rng(save.rng);
   const odds = outcomeOdds(0, 0, live.xgFor / 0.55, live.xgAgainst / 0.55);
   const season = { ...save.season!, live: undefined };
-  return touch(finishMatch({ ...save, season }, world, rng, { round: live.round, opponentId: live.opponentId, home: live.home, gf, ga, talk: { pick: talk, htFor: live.htFor, htAgainst: live.htAgainst } }, odds));
+  return touch(finishMatch({ ...save, season }, world, rng, { round: live.round, opponentId: live.opponentId, home: live.home, gf, ga, talk: { pick: talk, htFor: live.htFor, htAgainst: live.htAgainst }, ...(live.comp ? { comp: live.comp } : {}), ...(live.stage ? { stage: live.stage } : {}) }, odds));
 }
 
 const SCORE_W: Record<Position, number> = { GK: 0, CB: 0.5, LB: 0.6, RB: 0.6, DM: 0.7, CM: 1.5, AM: 3, LW: 3, RW: 3, ST: 5 };
@@ -300,9 +438,14 @@ function finishMatch(save: ManagerSave, world: World, rng: Rng, m: Omit<MMatch, 
     scorers.push(sc.id);
     if (rng.chance(0.75)) assists.push(weighted(rng, xi, ASSIST_W, sc.id).id);
   }
+  const extra = !!m.comp && m.comp !== "league";
   const table = s.table.map((r) => ({ ...r }));
-  record(table.find((r) => r.clubId === save.clubId)!, m.gf, m.ga);
-  record(table.find((r) => r.clubId === m.opponentId)!, m.ga, m.gf);
+  if (!extra) {
+    record(table.find((r) => r.clubId === save.clubId)!, m.gf, m.ga);
+    record(table.find((r) => r.clubId === m.opponentId)!, m.ga, m.gf);
+  }
+  // A knockout draw goes to penalties (the better side is a little likelier to win them).
+  const pens: MMatch["pens"] = extra && m.stage && m.gf === m.ga ? (rng.chance(clamp(0.5 + (odds.win - (1 - odds.win - odds.draw)) * 0.5, 0.25, 0.75)) ? "won" : "lost") : undefined;
   const res = m.gf > m.ga ? 1 : m.gf === m.ga ? 0 : -1;
   const inXi = new Set(xi.map((p) => p.id));
   const squad = save.squad.map((p) => {
@@ -315,10 +458,17 @@ function finishMatch(save: ManagerSave, world: World, rng: Rng, m: Omit<MMatch, 
   // The board: points against what they expected from this fixture.
   const pts = res === 1 ? 3 : res === 0 ? 1 : 0;
   const expected = odds.win * 3 + odds.draw;
-  let confidence = clamp(save.confidence + (pts - expected) * 3.2 + rng.normal() * 1.2, 0, 100);
+  let confidence = clamp(save.confidence + (pts - expected) * (extra ? 1.4 : 3.2) + rng.normal() * 1.2, 0, 100);
+  const match: MMatch = { ...m, half, scorers, assists, ...(pens ? { pens } : {}) };
+  if (extra) {
+    // A trophy makes the board very happy.
+    if (m.stage === "final" && wonKo(match)) confidence = clamp(confidence + (m.comp === "cup" ? 10 : 18), 0, 100);
+    return { ...save, squad, rng: rng.state, confidence: Math.round(confidence), season: { ...s, matches: [...s.matches, match], slotsDone: m.round - 1000 + 1 } };
+  }
   const round = s.round + 1;
-  const match: MMatch = { ...m, half, scorers, assists };
-  let next: ManagerSave = { ...save, squad, rng: rng.state, season: { ...s, table, round, matches: [...s.matches, match] } };
+  // Cup/European dates up to this round that weren't needed are behind us.
+  const slotsDone = Math.max(s.slotsDone ?? 0, (s.slots ?? []).filter((x) => x.round <= s.round).length);
+  let next: ManagerSave = { ...save, squad, rng: rng.state, season: { ...s, table, round, slotsDone, matches: [...s.matches, match] } };
   const perHalf = clubs.length - 1;
   if (round === perHalf * half) {
     // End of the half: the table against the target.
@@ -339,12 +489,19 @@ function finishMatch(save: ManagerSave, world: World, rng: Rng, m: Omit<MMatch, 
 // ---------------------------------------------------------------------------
 export const confidenceMood = (c: number) => (c >= 70 ? "great" : c >= 45 ? "ok" : c >= 25 ? "worried" : "danger");
 
-export function summarize(save: ManagerSave, sacked = false): MSummary {
+export function summarize(save: ManagerSave, world: World, sacked = false): MSummary {
   const s = save.season!;
   const table = sortTable(s.table);
   const row = table.find((r) => r.clubId === save.clubId)!;
   const pos = table.indexOf(row) + 1;
   const top = [...save.squad].sort((a, b) => b.goals - a.goals)[0];
+  const cup = s.matches.filter((m) => m.comp === "cup");
+  const cupWon = !!cup.at(-1) && cup.at(-1)!.stage === "final" && wonKo(cup.at(-1)!);
+  const eu = s.europe ? s.matches.filter((m) => m.comp === s.europe!.comp) : [];
+  const euLast = eu.filter((m) => m.stage).at(-1);
+  const euroWon = !!euLast && euLast.stage === "final" && wonKo(euLast);
+  const champion = !sacked && pos === 1 && s.halvesPlayed === 2;
+  const trophies: MTrophy[] = [...(champion ? ["league" as const] : []), ...(cupWon ? ["cup" as const] : []), ...(euroWon && s.europe ? [s.europe.comp] : [])];
   return {
     year: s.year,
     clubId: save.clubId!,
@@ -359,13 +516,17 @@ export function summarize(save: ManagerSave, sacked = false): MSummary {
     gf: row.gf,
     ga: row.ga,
     ...(top && top.goals ? { topScorer: { name: top.name, goals: top.goals } } : {}),
-    champion: !sacked && pos === 1 && s.halvesPlayed === 2,
+    champion,
     ...(sacked ? { sacked: true } : {}),
+    trophies,
+    qualified: sacked || s.halvesPlayed < 2 ? null : europeSlot(world, s.leagueKey, pos),
+    cupRun: { last: cup.at(-1)?.stage ?? null, won: cupWon },
+    euroRun: s.europe ? { comp: s.europe.comp, last: euLast?.stage ?? "league", won: euroWon } : null,
   };
 }
 
 function sack(save: ManagerSave, world: World): ManagerSave {
-  const summary = summarize(save, true);
+  const summary = summarize(save, world, true);
   const fired: ManagerSave = {
     ...save,
     phase: "sacked",
@@ -388,11 +549,12 @@ function sack(save: ManagerSave, world: World): ManagerSave {
 export function endSeason(save: ManagerSave, world: World): ManagerSave {
   if (save.phase !== "season-end" || !save.season) return save;
   const rng = new Rng(save.rng);
-  const sum = summarize(save);
+  const sum = summarize(save, world);
   const club = clubOf(world, save.clubId!);
-  const repDelta = sum.met ? 4 + (sum.champion ? 8 : 0) + (sum.target - sum.pos) * 0.8 : -3 - (sum.pos - sum.target) * 0.8;
+  const cups = (sum.trophies ?? []).reduce((a, k) => a + ({ league: 0, cup: 4, el: 8, cl: 15 } as const)[k], 0);
+  const repDelta = (sum.met ? 4 + (sum.champion ? 8 : 0) + (sum.target - sum.pos) * 0.8 : -3 - (sum.pos - sum.target) * 0.8) + cups;
   const manager = { ...save.manager, age: save.manager.age + 1, reputation: Math.round(clamp(save.manager.reputation + repDelta, 1, 99)) };
-  const base: ManagerSave = { ...save, manager, history: [...save.history, sum], titles: sum.champion ? [...save.titles, { year: sum.year, clubId: club.id }] : save.titles };
+  const base: ManagerSave = { ...save, manager, history: [...save.history, sum], titles: [...save.titles, ...(sum.trophies ?? []).map((kind) => ({ year: sum.year, clubId: club.id, kind }))] };
   if (!sum.met && sum.pos > sum.target + 3 && save.confidence < 35) {
     const fired: ManagerSave = { ...base, phase: "sacked", sackedBy: [...save.sackedBy, club.id] };
     const offers = jobOffers(fired, world, "sacked");

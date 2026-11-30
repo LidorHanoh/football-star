@@ -45,7 +45,7 @@ export function LeagueTable({ save, world, locale, t, compact }: { save: Manager
                   </span>
                 </td>
                 <td className="w-8 text-center text-muted-foreground">{r.p}</td>
-                <td className="w-10 text-center text-muted-foreground">{r.gf - r.ga > 0 ? `+${r.gf - r.ga}` : r.gf - r.ga}</td>
+                <td dir="ltr" className="w-10 text-center text-muted-foreground">{r.gf - r.ga > 0 ? `+${r.gf - r.ga}` : r.gf - r.ga}</td>
                 <td className="w-8 text-center font-black">{r.pts}</td>
               </tr>
             );

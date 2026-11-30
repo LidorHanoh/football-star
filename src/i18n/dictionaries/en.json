@@ -2074,7 +2074,17 @@
       "interested": "Clubs are interested in you",
       "interestedText": "After a good season other clubs want you. You can move — or stay.",
       "move": "Move",
-      "stay": "Stay here"
+      "stay": "Stay here",
+      "cups": "Cups & Europe",
+      "cupNext": "{cup}: {stage} coming up",
+      "cupWaiting": "{cup}: starts in the second half",
+      "cupOut": "{cup}: knocked out",
+      "cupWon": "{cup}: winners! 🏆",
+      "euroPts": "{comp}: {pts} pts from {n} games",
+      "euroKo": "{comp}: {stage}",
+      "euroOut": "{comp}: knocked out",
+      "euroWon": "{comp}: winners! 🏆",
+      "euroPrize": "European prize money added to the budget"
     },
     "team": {
       "formation": "Formation",
@@ -2112,7 +2122,7 @@
     "club": {
       "history": "History",
       "noHistory": "No seasons yet. The first one is waiting.",
-      "titles": "Titles",
+      "titles": "Trophy cabinet",
       "reputation": "Reputation",
       "seasons": "Seasons",
       "met": "Target met",
@@ -2145,7 +2155,12 @@
       "boardNow": "Board confidence",
       "continue": "Continue",
       "talkWorked": "Your call worked!",
-      "talkFailed": "Not this time…"
+      "talkFailed": "Not this time…",
+      "pens": "penalties",
+      "pensWon": "Won on penalties!",
+      "pensLost": "Lost on penalties",
+      "out": "Knocked out",
+      "through": "Through to the next round!"
     },
     "end": {
       "title": "Season review",
@@ -2156,7 +2171,15 @@
       "boardMet": "Excellent work. On to next season together.",
       "boardMissed": "The board is disappointed. Next season has to be better.",
       "next": "Next season",
-      "topScorer": "Team top scorer"
+      "topScorer": "Team top scorer",
+      "trophies": "Trophies this season",
+      "cupRun": "{cup}: {stage}",
+      "cupOut": "{cup}: out in the {stage}",
+      "euroOut": "{comp}: out in the {stage}",
+      "euroLeague": "{comp}: out in the league phase",
+      "won": "{name}: winners! 🏆",
+      "qualified": "You qualified for the {comp} next season! 🌍",
+      "noCup": "{cup}: didn't play"
     },
     "over": {
       "title": "Career over",

@@ -8,18 +8,27 @@ import { Celebration } from "../career/celebration";
 import { Crest } from "../career/crest";
 import { fill } from "../career/helpers";
 import { seasonLabel } from "./common";
+import { cupName } from "./cups";
+import { TrophyArt } from "../career/trophy";
 import type { MScreenProps } from "./manager-app";
 import { LeagueTable } from "./table";
 
 /** End of the season: where you finished, the target, what the board thinks. */
 export function SeasonReview({ save, world, t, c, locale, onChange }: MScreenProps) {
-  const sum = summarize(save);
-  const club = world.clubs.find((x) => x.id === save.clubId)!;
   const e = t.end;
-  const [party, setParty] = useState(sum.champion);
+  const sum = summarize(save, world);
+  const trophies = sum.trophies ?? [];
+  const cup = cupName(world, save, c);
+  const comp = sum.euroRun ? c.comps[sum.euroRun.comp] : "";
+  const runs = [
+    sum.cupRun?.won ? fill(e.won, { name: cup }) : sum.cupRun?.last ? fill(e.cupOut, { cup, stage: c.stages[sum.cupRun.last] }) : fill(e.noCup, { cup }),
+    ...(sum.euroRun ? [sum.euroRun.won ? fill(e.won, { name: comp }) : sum.euroRun.last === "league" ? fill(e.euroLeague, { comp }) : fill(e.euroOut, { comp, stage: c.stages[sum.euroRun.last] })] : []),
+  ];
+  const club = world.clubs.find((x) => x.id === save.clubId)!;
+  const [party, setParty] = useState(trophies.length > 0);
   return (
     <section className="mx-auto grid max-w-lg gap-4 px-3 py-5 sm:px-4">
-      {party && <Celebration trophies={["league"]} subtitle={e.champion} t={c} onClose={() => setParty(false)} />}
+      {party && <Celebration trophies={trophies} subtitle={sum.champion ? e.champion : fill(e.won, { name: trophies[0] === "cup" ? cup : c.comps[trophies[0] as "cl" | "el"] })} t={c} onClose={() => setParty(false)} />}
       <div className={cn("relative overflow-hidden rounded-3xl p-5 text-center text-white shadow-xl", sum.met ? "bg-[radial-gradient(circle_at_50%_0%,#15803d_0%,#052e16_80%)]" : "bg-[radial-gradient(circle_at_50%_0%,#9f1239_0%,#1c0a0f_80%)]")}>
         <Crest club={club} className="animate-pop mx-auto size-20" />
         <p className="mt-2 text-xs font-bold tracking-[0.2em] text-white/70 uppercase">
@@ -31,6 +40,19 @@ export function SeasonReview({ save, world, t, c, locale, onChange }: MScreenPro
         <p className="text-sm text-white/75">
           {t.objectives[sum.objective]} · {fill(t.club.record, { w: sum.w, d: sum.d, l: sum.l })} · {sum.gf}:{sum.ga}
         </p>
+      </div>
+      {trophies.length > 0 && (
+        <div className="flex flex-wrap items-end justify-center gap-4 rounded-2xl border bg-card p-3">
+          {trophies.map((k) => (
+            <TrophyArt key={k} kind={k} className="animate-pop h-20" />
+          ))}
+        </div>
+      )}
+      <div className="grid gap-1 rounded-2xl border bg-card p-3 text-sm font-semibold">
+        {runs.map((x) => (
+          <p key={x}>🏆 {x}</p>
+        ))}
+        {sum.qualified && <p className="text-sky-600 dark:text-sky-400">{fill(e.qualified, { comp: c.comps[sum.qualified] })}</p>}
       </div>
       {sum.topScorer && (
         <div className="flex items-center justify-between rounded-2xl border bg-card p-3">
