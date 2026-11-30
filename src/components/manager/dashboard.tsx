@@ -168,7 +168,7 @@ function ClubTab(props: MScreenProps) {
   return (
     <div className="grid gap-3">
       <div className="flex items-center gap-3 rounded-3xl border bg-card p-3">
-        <Face seed={save.manager.face} kind="manager" className="size-16 rounded-2xl" />
+        <Face seed={save.manager.face} kind={save.manager.playerFace ? "player" : "manager"} className="size-16 rounded-2xl" />
         <div className="flex-1">
           <p className="font-heading text-xl font-black">{save.manager.name}</p>
           <p className="text-sm text-muted-foreground">

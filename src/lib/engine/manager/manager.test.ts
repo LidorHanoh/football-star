@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 import data from "../../../data/world.json";
 import { withLowerLeagues } from "../lower-leagues";
 import { sortTable } from "../season";
-import type { World } from "../types";
-import { buildMarket, buyPlayer, createManager, endSeason, halfTime, marketLeagues, nextFixture, outcomeOdds, playRound, putInSlot, sellPlayer, setFormation, takeJob, type SquadFiles } from "./career";
+import type { CareerSave, World } from "../types";
+import { buildMarket, buyPlayer, createFromPlayer, createManager, endSeason, halfTime, marketLeagues, nextFixture, outcomeOdds, playRound, putInSlot, sellPlayer, setFormation, takeJob, type SquadFiles } from "./career";
 import { bestXi, teamLevel } from "./squad";
 import { leagueWorld, promoteRelegate, zones } from "./leagues";
 import { Rng } from "../rng";
@@ -125,6 +125,28 @@ describe("manager career", () => {
       }
     }
     expect(ups).toBeGreaterThan(0);
+  });
+
+  it("an ex-player: same world next season, offers from his legend club and by reputation, a respected first job", () => {
+    const legend = world.clubs.filter((c) => c.leagueKey === "isr").sort((a, b) => b.reputation - a.reputation)[1];
+    const other = world.clubs.find((c) => c.leagueKey === "isr2")!;
+    const season = (year: number, clubId: string, trophies: string[] = []) => ({ year, clubId, level: "first", ratingEnd: 74, goals: 8, assists: 3, apps: 30, trophies, intl: { caps: 4, goals: 1 } });
+    const history = [season(2026, other.id), ...[2027, 2028, 2029, 2030, 2031, 2032].map((y, i) => season(y, legend.id, i === 2 ? ["league"] : []))];
+    const player = { player: { name: "יוסי מזרחי", face: 412, age: 36, rating: 70 }, history } as unknown as CareerSave;
+    const m = createFromPlayer(player, world, 77);
+    expect(m.manager.name).toBe("יוסי מזרחי");
+    expect(m.manager.playerFace).toBe(true);
+    expect(m.startYear).toBe(2033);
+    expect(m.exPlayer!.legendClubId).toBe(legend.id);
+    expect(m.offers.length).toBeGreaterThanOrEqual(2);
+    expect(m.offers[0]).toMatchObject({ clubId: legend.id, why: "legend" });
+    expect(new Set(m.offers.map((o) => o.clubId)).size).toBe(m.offers.length);
+    expect(m.manager.reputation).toBeGreaterThan(22);
+    const s = takeJob(m, m.offers[0].id, world, rowsFor(legend.id));
+    expect(s.season!.year).toBe(2033);
+    expect(s.squad.every((p) => p.form > 1)).toBe(true);
+    const plain = takeJob({ ...m, exPlayer: undefined }, m.offers[0].id, world, rowsFor(legend.id));
+    expect(s.confidence).toBeGreaterThan(plain.confidence);
   });
 
   it("half-time odds add up and attacking changes them", () => {

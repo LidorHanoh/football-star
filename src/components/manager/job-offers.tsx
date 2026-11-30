@@ -28,6 +28,7 @@ export function OfferCard({ offer, world, t, locale, busy, onAccept, label }: { 
     <div className="relative overflow-hidden rounded-3xl text-white shadow-lg" style={{ background: `linear-gradient(120deg, ${kit.primary} 0%, color-mix(in oklab, ${kit.primary} 45%, #0b1220) 55%, #0b1220 100%)` }}>
       <span aria-hidden className="animate-sweep pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/15 to-transparent" />
       <Crest club={club} className="pointer-events-none absolute -end-6 -bottom-8 size-36 opacity-15" />
+      {offer.why && <p className="relative mx-4 mt-3 w-fit rounded-full bg-white/90 px-3 py-0.5 text-xs font-black text-black">{t.offers.why[offer.why]}</p>}
       <div className="relative flex items-center gap-3 p-4">
         <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-white shadow-lg">
           <Crest club={club} className="size-12" />
@@ -90,6 +91,7 @@ export function useSignJob(save: ManagerSave, world: World, onChange: (s: Manage
 export function JobOffers({ save, world, t, locale, onChange }: MScreenProps) {
   const sacked = save.phase === "sacked";
   const { busy, failed, sign } = useSignJob(save, world, onChange, "take");
+  const ex = save.history.length === 0 ? save.exPlayer : undefined;
   return (
     <section className="mx-auto grid max-w-lg gap-4 px-3 py-5 sm:px-4">
       {sacked ? (
@@ -99,14 +101,15 @@ export function JobOffers({ save, world, t, locale, onChange }: MScreenProps) {
         </div>
       ) : (
         <div className="flex items-center gap-3">
-          <Face seed={save.manager.face} kind="manager" className="size-14 rounded-2xl" />
+          <Face seed={save.manager.face} kind={save.manager.playerFace ? "player" : "manager"} className="size-14 rounded-2xl" />
           <div>
             <p className="text-xs font-bold tracking-[0.2em] text-sky-600 uppercase">📞 {t.offers.kicker}</p>
-            <h1 className="font-heading text-3xl leading-tight font-black">{t.offers.title}</h1>
-            <p className="text-sm text-muted-foreground">{fill(t.offers.subtitle, { n: save.offers.length })}</p>
+            <h1 className="font-heading text-3xl leading-tight font-black">{ex ? t.offers.exTitle : t.offers.title}</h1>
+            <p className="text-sm text-muted-foreground">{ex ? fill(t.offers.exText, { seasons: ex.seasons, peak: ex.peak, trophies: ex.trophies }) : fill(t.offers.subtitle, { n: save.offers.length })}</p>
           </div>
         </div>
       )}
+      {ex && <p className="rounded-2xl bg-amber-500/15 p-3 text-sm font-semibold text-amber-800 dark:text-amber-200">🤝 {t.offers.respect}</p>}
       {failed && <p className="rounded-xl bg-destructive/10 p-2 text-sm font-semibold text-destructive">{t.offers.failed}</p>}
       <ul className="grid gap-3">
         {save.offers.map((o, i) => (
@@ -123,7 +126,7 @@ export function JobOffers({ save, world, t, locale, onChange }: MScreenProps) {
 export function CareerOver({ save, world, t, locale, onNew }: MScreenProps & { onNew: () => void }) {
   return (
     <section className="mx-auto grid max-w-lg gap-4 px-4 py-8 text-center">
-      <Face seed={save.manager.face} kind="manager" className="mx-auto size-28 rounded-3xl" />
+      <Face seed={save.manager.face} kind={save.manager.playerFace ? "player" : "manager"} className="mx-auto size-28 rounded-3xl" />
       <h1 className="font-heading text-3xl font-black">{t.over.title}</h1>
       <p className="text-muted-foreground">{fill(t.over.text, { n: save.history.length, t: save.titles.length })}</p>
       <ul className="grid gap-2 text-start">

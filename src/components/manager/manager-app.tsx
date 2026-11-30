@@ -105,7 +105,7 @@ export function ManagerApp({ world: baseWorld, t, c, locale }: { world: World; t
           {save && !creating ? (
             <span className="flex items-center gap-1.5">
               {club && <Crest club={club} className="size-7" />}
-              <Face seed={save.manager.face} kind="manager" className="size-9 overflow-hidden rounded-full" />
+              <Face seed={save.manager.face} kind={save.manager.playerFace ? "player" : "manager"} className="size-9 overflow-hidden rounded-full" />
               <Button variant="ghost" size="icon" aria-label={c.menu.title} onClick={() => setMenu(true)}>
                 <MenuIcon aria-hidden />
               </Button>

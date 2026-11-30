@@ -7,7 +7,8 @@ import { clamp, newSeed, Rng } from "../rng";
 import { record, roundRobin, sortTable } from "../season";
 import type { EuroComp, KnockoutStage, Position, TableRow, World, WorldClub } from "../types";
 import { bestXi, clampForm, clubBudget, matchXi, playerValue, teamLevel } from "./squad";
-import type { Formation, JobOffer, LiveMatch, ManagerSave, MarketPlayer, MMatch, MPlayer, MSeason, MSummary, MTrophy, Objective, TeamTalk } from "./types";
+import type { CareerSave } from "../types";
+import type { ExPlayer, Formation, JobOffer, LiveMatch, ManagerSave, MarketPlayer, MMatch, MPlayer, MSeason, MSummary, MTrophy, Objective, TeamTalk } from "./types";
 
 export const MANAGER_START_YEAR = 2026;
 /** Rows of a league squad file: [name, position, number, rating, age, nationality]. */
@@ -49,6 +50,60 @@ export function createManager(input: { name: string; face: number }, world: Worl
     titles: [],
   };
   return { ...save, offers: jobOffers(save, world, "start") };
+}
+
+/**
+ * A retired player becomes a manager in the same world, the season after.
+ * Reputation comes from the playing career; offers from the club where you
+ * were a legend, a bigger club if your name is big enough, and a smaller one
+ * from a league you played in.
+ */
+export function createFromPlayer(player: CareerSave, world: World, seed = newSeed()): ManagerSave {
+  const h = player.history;
+  const first = h.filter((s) => s.level === "first");
+  const bySeasons = new Map<string, number>();
+  for (const s of first) bySeasons.set(s.clubId, (bySeasons.get(s.clubId) ?? 0) + 1 + (s.trophies?.length ?? 0));
+  const legend = [...bySeasons.entries()].sort((a, b) => b[1] - a[1])[0];
+  const ex: ExPlayer = {
+    seasons: h.length,
+    peak: Math.max(player.player.rating, ...h.map((s) => s.ratingEnd)),
+    trophies: h.reduce((a, s) => a + (s.trophies?.length ?? 0), 0),
+    caps: h.reduce((a, s) => a + (s.intl?.caps ?? 0), 0),
+    goals: h.reduce((a, s) => a + s.goals, 0),
+    ...(legend && legend[1] >= 4 && world.clubs.some((c) => c.id === legend[0] && managerClub(c)) ? { legendClubId: legend[0] } : {}),
+    clubs: [...new Set(first.map((s) => s.clubId))],
+  };
+  const reputation = Math.round(clamp(15 + (ex.peak - 55) * 0.9 + ex.trophies * 0.5 + ex.caps / 10 + ex.seasons * 0.4, 15, 62));
+  const base = createManager({ name: player.player.name, face: player.player.face }, world, seed);
+  const save: ManagerSave = {
+    ...base,
+    manager: { ...base.manager, age: player.player.age + 1, reputation, playerFace: true },
+    exPlayer: ex,
+    startYear: (h.at(-1)?.year ?? MANAGER_START_YEAR - 1) + 1,
+  };
+  return { ...save, offers: exPlayerOffers(save, world) };
+}
+
+function exPlayerOffers(save: ManagerSave, world: World): JobOffer[] {
+  const ex = save.exPlayer!;
+  const rng = new Rng(hash(`${save.id}:explayer`));
+  const rep = save.manager.reputation;
+  const leagues = new Set(ex.clubs.map((id) => world.clubs.find((c) => c.id === id)?.leagueKey));
+  const ok = (c: WorldClub) => managerClub(c) && !picks.some((p) => p.c.id === c.id);
+  const picks: { c: WorldClub; why: JobOffer["why"] }[] = [];
+  const legend = ex.legendClubId ? world.clubs.find((c) => c.id === ex.legendClubId) : undefined;
+  if (legend) picks.push({ c: legend, why: "legend" });
+  // Your name opens a door: a big club in a league you played in; abroad only if none fits.
+  const home = rng.shuffle(world.clubs.filter((c) => ok(c) && leagues.has(c.leagueKey) && c.reputation >= rep - 12 && c.reputation <= rep + 6)).sort((a, b) => b.reputation - a.reputation).slice(0, 3);
+  const away = rng.shuffle(world.clubs.filter((c) => ok(c) && c.reputation >= rep - 4 && c.reputation <= rep + 6));
+  const big = home.length ? rng.pick(home) : away[0];
+  if (big) picks.push({ c: big, why: "name" });
+  // A smaller club in a league you know.
+  const small = rng.shuffle(world.clubs.filter((c) => ok(c) && leagues.has(c.leagueKey) && c.reputation < rep - 4 && c.reputation >= rep - 25));
+  if (small[0] && picks.length < 3) picks.push({ c: small[0], why: "played" });
+  const offers = picks.slice(0, 3).map(({ c, why }) => ({ id: `${c.id}:ex`, clubId: c.id, ...objectiveFor(world, c), budget: divisionBudget(world, c), why }));
+  // Nobody knew you? The usual Israeli start.
+  return offers.length >= 2 ? offers : [...offers, ...jobOffers(save, world, "start").filter((o) => !offers.some((x) => x.clubId === o.clubId))].slice(0, 3);
 }
 
 /** What the board expects, from where the club ranks in its league. */
@@ -107,8 +162,11 @@ export function takeJob(save: ManagerSave, offerId: string, world: World, squadR
   if (!offer) return save;
   const club = clubOf(world, offer.clubId);
   // After a sacking (mid-season or at the end) the new job starts next summer.
-  const year = save.season ? save.season.year + 1 : MANAGER_START_YEAR;
-  const squad: MPlayer[] = squadRows.map(([name, pos, number, rating, age, nat], i) => ({ id: `${club.id}-${i}`, name, pos, number, rating, age: age ?? 26, nat, form: 0, injured: 0, apps: 0, goals: 0, assists: 0 }));
+  const year = save.season ? save.season.year + 1 : (save.startYear ?? MANAGER_START_YEAR);
+  // A former player's first job: the dressing room respects him (more at his old club), the board is patient.
+  const ex = save.exPlayer && save.history.length === 0;
+  const respect = ex ? (offer.why === "legend" ? 1.2 : 0.6) : 0;
+  const squad: MPlayer[] = squadRows.map(([name, pos, number, rating, age, nat], i) => ({ id: `${club.id}-${i}`, name, pos, number, rating, age: age ?? 26, nat, form: respect, injured: 0, apps: 0, goals: 0, assists: 0 }));
   const formation = pickFormation(squad);
   const next: ManagerSave = {
     ...save,
@@ -117,7 +175,7 @@ export function takeJob(save: ManagerSave, offerId: string, world: World, squadR
     clubId: club.id,
     squad,
     tactics: { formation, mentality: "balanced", xi: bestXi(squad, formation) },
-    confidence: clamp(55 + Math.round(save.manager.reputation / 10), 50, 70),
+    confidence: clamp(55 + Math.round(save.manager.reputation / 10), 50, 70) + (ex ? 10 : 0),
     budget: offer.budget,
     offers: [],
     market: [],

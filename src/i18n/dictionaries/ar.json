@@ -1961,7 +1961,10 @@
       "caps": "Caps",
       "peak": "Peak rating",
       "clubs": "Your clubs",
-      "newCareer": "New career"
+      "newCareer": "New career",
+      "asManager": "Continue as a manager",
+      "asManagerText": "Same world, next season. Clubs are already calling.",
+      "replaceManager": "You already have a manager career. Replace it with this one?"
     }
   },
   "notFound": {
@@ -2029,7 +2032,15 @@
       "accept": "Sign",
       "loading": "Loading the squad…",
       "failed": "Couldn't load the squad. Try again.",
-      "squad": "Squad rating"
+      "squad": "Squad rating",
+      "exTitle": "From the pitch to the dugout",
+      "exText": "{seasons} seasons, peak rating {peak}, {trophies} trophies. Your name opens doors:",
+      "why": {
+        "legend": "❤️ Your club — you're a legend here",
+        "name": "⭐ Your name opened the door",
+        "played": "🏟️ A league you know from the pitch"
+      },
+      "respect": "The players respect you and the board is more patient in your first season."
     },
     "objectives": {
       "title": "Win the league",

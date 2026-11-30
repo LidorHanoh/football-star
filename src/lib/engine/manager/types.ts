@@ -124,9 +124,22 @@ export interface MSummary {
   moved?: "up" | "down";
 }
 
+export interface ExPlayer {
+  seasons: number;
+  peak: number;
+  trophies: number;
+  caps: number;
+  goals: number;
+  /** Where you played most (a legend there). */
+  legendClubId?: string;
+  clubs: string[];
+}
+
 export interface JobOffer {
   id: string;
   clubId: string;
+  /** Why they called: your old club, or your name opened the door. */
+  why?: "legend" | "name" | "played";
   objective: Objective;
   target: number;
   budget: number;
@@ -147,7 +160,11 @@ export interface ManagerSave {
   createdAt: string;
   updatedAt: string;
   rng: number;
-  manager: { name: string; face: number; age: number; reputation: number };
+  manager: { name: string; face: number; age: number; reputation: number; /** Ex-player: the face is from the player pool. */ playerFace?: boolean };
+  /** Came from a player career: who you were on the pitch. */
+  exPlayer?: ExPlayer;
+  /** First season (an ex-player starts the year after retiring). */
+  startYear?: number;
   phase: MPhase;
   clubId: string | null;
   squad: MPlayer[];
