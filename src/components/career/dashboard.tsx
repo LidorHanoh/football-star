@@ -1,13 +1,15 @@
 "use client";
 
-import { BarChart3Icon, ChevronDownIcon, DumbbellIcon, HomeIcon, PlayIcon, ShoppingBagIcon, TrophyIcon, UsersIcon } from "lucide-react";
+import { BarChart3Icon, ChevronDownIcon, DumbbellIcon, FastForwardIcon, HomeIcon, PlayIcon, ShoppingBagIcon, TrophyIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { roleFor } from "@/lib/engine/attrs";
 import { netWage, teamStrength } from "@/lib/engine/career";
 import { runOf } from "@/lib/engine/competitions";
 import { clubKit } from "@/lib/engine/people";
-import { seasonFire, withStreakOffer } from "@/lib/engine/fire";
+import { seasonFire } from "@/lib/engine/fire";
+import { afterHalf, skipSeason } from "@/lib/engine/skip";
+import { RecordAlert } from "./records";
 import { playHalf, promotionRating, type HalfEvent, sortTable } from "@/lib/engine/season";
 import type { CareerSave } from "@/lib/engine/types";
 import { cn } from "@/lib/utils";
@@ -18,7 +20,7 @@ import { ShopTab, StaffTips } from "./shop";
 import { WinterWindow } from "./winter-window";
 import { Crest } from "./crest";
 import { Face } from "./face";
-import { clubName, fill, leagueRating, money, teamName } from "./helpers";
+import { clubName, fill, injuryTime, leagueRating, money, teamName } from "./helpers";
 import { CountryFlag } from "./region-picker";
 import { LeagueLeaders } from "./league-leaders";
 import { PlayerStats, TrainingSheet } from "./player-stats";
@@ -48,6 +50,8 @@ export function Dashboard({ save, world, t, locale, onChange }: ScreenProps) {
   const [tab, setTab] = useState<Tab>("overview");
   const [fullTable, setFullTable] = useState(false);
   const [training, setTraining] = useState(false);
+  // Skipping the season takes two taps: the first one arms the button.
+  const [skipArmed, setSkipArmed] = useState(false);
   // Training during the end-of-season summary changes the finished season (not the one before it).
   const train = (s: CareerSave) => (stage.kind === "summary" && stage.pending ? setStage({ ...stage, pending: s }) : onChange(s));
   // While the end-of-season summary is open, show the finished season's numbers.
@@ -67,6 +71,22 @@ export function Dashboard({ save, world, t, locale, onChange }: ScreenProps) {
     }, 500);
   }
 
+  function skip() {
+    if (!skipArmed) {
+      setSkipArmed(true);
+      setTimeout(() => setSkipArmed(false), 4000);
+      return;
+    }
+    setSkipArmed(false);
+    setStage({ kind: "simulating" });
+    setTimeout(() => {
+      const r = skipSeason(save, world);
+      setStage({ kind: "summary", events: r.events, pending: r.save });
+      setTab("overview");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }, 500);
+  }
+
   if (stage.kind === "playing") {
     return (
       <SeasonPlay
@@ -77,8 +97,8 @@ export function Dashboard({ save, world, t, locale, onChange }: ScreenProps) {
         t={t}
         locale={locale}
         onFinish={(done) => {
-          // A half on fire: a club may come for you now (winter) or in the summer.
-          const final = withStreakOffer(done, world);
+          // A half on fire: a club may come for you now (winter) or in the summer. Records may have fallen.
+          const final = afterHalf(done, world);
           // Save only after the half is watched, so a refresh mid-way replays it.
           // After the second half, keep the summary on screen until the player moves on.
           if (final.phase === "season-end") setStage({ kind: "summary", events: stage.events, pending: final });
@@ -113,15 +133,29 @@ export function Dashboard({ save, world, t, locale, onChange }: ScreenProps) {
       {d.toSeasonEnd}
     </Button>
   ) : canPlay ? (
-    <Button size="lg" className="shine h-14 w-full text-base font-bold" disabled={stage.kind === "simulating"} onClick={play}>
-      <PlayIcon aria-hidden />
-      {stage.kind === "simulating" ? d.simulating : season.halvesPlayed === 0 ? d.playFirst : d.playSecond}
-    </Button>
+    <div className="flex gap-2">
+      <Button size="lg" className="shine h-14 min-w-0 flex-1 text-base font-bold" disabled={stage.kind === "simulating"} onClick={play}>
+        <PlayIcon aria-hidden />
+        {stage.kind === "simulating" ? d.simulating : season.halvesPlayed === 0 ? d.playFirst : d.playSecond}
+      </Button>
+      <Button
+        size="lg"
+        variant={skipArmed ? "destructive" : "outline"}
+        className={cn("h-14 shrink-0 flex-col gap-0 px-3 text-[11px] leading-tight font-bold", skipArmed ? "w-32 animate-pulse" : "w-20")}
+        disabled={stage.kind === "simulating"}
+        onClick={skip}
+        aria-label={skipArmed ? d.skipConfirm : d.skipSeason}
+      >
+        <FastForwardIcon className="size-5 rtl:-scale-x-100" aria-hidden />
+        <span className="whitespace-normal">{skipArmed ? d.skipConfirm : d.skipSeason}</span>
+      </Button>
+    </div>
   ) : null;
 
   return (
     <section className="mx-auto grid max-w-5xl gap-3 px-3 pt-3 pb-40 sm:px-4 md:pb-10 lg:grid-cols-[1.3fr_1fr]">
       <WinterWindow save={save} world={world} t={t} locale={locale} onChange={onChange} />
+      {stage.kind !== "summary" && <RecordAlert save={save} t={t} onChange={onChange} />}
       {/* Player card */}
       <div className="relative overflow-hidden rounded-3xl border bg-card p-3 shadow-sm sm:p-5 lg:col-span-2">
         {/* Club colours behind the card, the crest as a watermark */}
@@ -302,7 +336,12 @@ export function Dashboard({ save, world, t, locale, onChange }: ScreenProps) {
 
             {view.player.injury && (
               <p className="flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm font-medium">
-                <span aria-hidden>🩹</span> {fill(t.injury.out, { kind: t.injury.kinds[view.player.injury.kind], n: view.player.injury.matches })}
+                <span aria-hidden>🩹</span> {fill(t.injury.out, { kind: t.injury.kinds[view.player.injury.kind], n: view.player.injury.matches, time: injuryTime(view.player.injury.days, view.player.injury.matches, t) })}
+              </p>
+            )}
+            {!!view.player.ban && (
+              <p className="flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm font-medium">
+                <span aria-hidden>🟥</span> {fill(t.cards.banned, { n: view.player.ban })}
               </p>
             )}
 

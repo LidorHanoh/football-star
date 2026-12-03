@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { Celebration } from "./celebration";
 import { Crest } from "./crest";
 import { Face } from "./face";
-import { type CareerDict, clubName, fill, teamName } from "./helpers";
+import { type CareerDict, clubName, fill, injuryTime, teamName } from "./helpers";
 import { SetPieceGame } from "./set-piece";
 import { DrawTakeover, FAN_MOMENTS, type FanMoment, FanTakeover, NewsTakeover, SituationTakeover, type Toast, Toasts } from "./situations";
 import { IntlTakeover, TournamentTakeover } from "./international";
@@ -32,7 +32,7 @@ type Moment =
   | { kind: "decision"; situation: Situation }
   | { kind: "draw"; comp: EuroComp; clubs: string[] }
   | { kind: "trivia"; q: TriviaQuestion; slot: number }
-  | { kind: "injury"; injury: InjuryKind; n: number }
+  | { kind: "injury"; injury: InjuryKind; n: number; days?: number }
   | { kind: "recovered" }
   | { kind: "fans"; moment: FanMoment }
   | { kind: "trophy"; trophy: Trophy; subtitle: string }
@@ -148,6 +148,13 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
     });
   }, [trivia, before, triviaAt, year, half]);
 
+  /** How many of the next matches you sat out suspended (for the red card news). */
+  const banLength = (k: number) => {
+    let n = 0;
+    for (let j = k + 1; j < matches.length && matches[j].banned; j++) n++;
+    return k + 1 + n >= matches.length ? n + (after.player.ban ?? 0) : n;
+  };
+
   /** All competition matches up to and including match k of this half. */
   const upTo = (k: number) => [...prior, ...matches.slice(0, k + 1)];
 
@@ -192,8 +199,11 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
         let n = 0;
         for (let j = k + 1; j < matches.length && matches[j].out; j++) n++;
         if (k + 1 + n >= matches.length) n += after.player.injury?.matches ?? 0;
-        q.push({ kind: "injury", injury: x.injured, n: Math.max(1, n) });
+        q.push({ kind: "injury", injury: x.injured, n: Math.max(1, n), days: x.injuryDays });
       }
+      // Cards: sent off, or one booking too many.
+      if (x.red) q.push({ kind: "news", icon: "🟥", good: false, title: x.red === "second" ? t.cards.secondTitle : t.cards.redTitle, text: fill(t.cards.banText, { n: x.red === "second" ? 1 : Math.max(1, banLength(k)) }) });
+      else if (x.yellowBan) q.push({ kind: "news", icon: "🟨", good: false, title: fill(t.cards.yellowTitle, { n: x.yellowBan }), text: fill(t.cards.banText, { n: x.yellowBan === 5 ? 1 : 2 }) });
       q.push(...compMoments(k));
       const fan = fanAfter.get(k);
       if (fan) q.push({ kind: "fans", moment: fan });
@@ -379,7 +389,7 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
       {current?.kind === "draw" && <DrawTakeover comp={current.comp} clubs={current.clubs.map((id) => world.clubs.find((c) => c.id === id)!).filter(Boolean)} names={current.clubs.map((id) => clubName(world, id, locale))} t={t} onClose={closeMoment} />}
       {current?.kind === "intl" && <IntlTakeover key={`intl${current.brk.at}`} brk={current.brk} country={nation} locale={locale} t={t} onClose={closeMoment} />}
       {current?.kind === "tournament" && tour && <TournamentTakeover tour={tour} save={save} country={nation} locale={locale} t={t} onMove={(idx, move) => setSave(chooseTourMoment(saveRef.current, idx, move))} onClose={closeMoment} />}
-      {current?.kind === "injury" && <NewsTakeover icon="🩹" tone="bad" title={fill(t.injury.title, { kind: t.injury.kinds[current.injury] })} text={fill(t.injury.text, { n: current.n })} t={t} onClose={closeMoment} />}
+      {current?.kind === "injury" && <NewsTakeover icon="🩹" tone="bad" title={fill(t.injury.title, { kind: t.injury.kinds[current.injury] })} text={fill(t.injury.text, { n: current.n, time: injuryTime(current.days, current.n, t) })} t={t} onClose={closeMoment} />}
       {current?.kind === "recovered" && <NewsTakeover icon="💪" tone="good" title={t.injury.backTitle} text={t.injury.backText} t={t} onClose={closeMoment} />}
       {current?.kind === "news" && <NewsTakeover icon={current.icon} tone={current.good ? "good" : "bad"} title={current.title} text={current.text} t={t} onClose={closeMoment} />}
       {current?.kind === "trophy" && <Celebration trophies={[current.trophy]} t={t} subtitle={current.subtitle} onClose={closeMoment} />}
@@ -611,11 +621,11 @@ function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed
       )}
       <div className="relative">
         {/* Where you are right now */}
-        {!finished && (minute < onMin || minute > offMin || m.out) && (
+        {!finished && (minute < onMin || minute > offMin || m.out || m.banned) && (
           <div className="animate-rise mb-3 flex items-center justify-center gap-2 rounded-xl bg-black/40 px-3 py-1.5 text-sm font-bold ring-1 ring-white/15">
-            <span aria-hidden>{m.out ? "🩹" : minute > offMin ? "🔁" : "🪑"}</span>
-            <span>{m.out ? t.injury.injured : minute > offMin ? t.play.subbedOff : !m.minutes ? t.play.benchAll : t.play.benchNow}</span>
-            {!m.out && (m.minutes ?? 0) > 0 && minute < onMin && <span className="rounded-full bg-amber-400 px-2 py-px text-xs text-black tabular-nums">{fill(t.play.warmingUp, { min: onMin })}</span>}
+            <span aria-hidden>{m.out ? "🩹" : m.banned ? "🟥" : minute > offMin ? (m.red ? "🟥" : "🔁") : "🪑"}</span>
+            <span>{m.out ? t.injury.injured : m.banned ? t.cards.suspended : minute > offMin ? (m.red ? t.cards.sentOff : t.play.subbedOff) : !m.minutes ? t.play.benchAll : t.play.benchNow}</span>
+            {!m.out && !m.banned && (m.minutes ?? 0) > 0 && minute < onMin && <span className="rounded-full bg-amber-400 px-2 py-px text-xs text-black tabular-nums">{fill(t.play.warmingUp, { min: onMin })}</span>}
             <span className="ms-1 rounded-full bg-white/15 px-1.5 py-px text-[10px] font-black">⏩</span>
           </div>
         )}
@@ -670,8 +680,11 @@ function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed
             <span className="animate-pop flex flex-wrap items-center justify-center gap-2 text-sm font-bold">
               {m.out ? (
                 <span className="rounded-full bg-rose-500/30 px-3 py-1">🩹 {t.injury.injured}</span>
+              ) : m.banned ? (
+                <span className="rounded-full bg-rose-500/30 px-3 py-1">🟥 {t.cards.suspended}</span>
               ) : m.minutes ? (
                 <>
+                  {m.red ? <span className="rounded-md bg-rose-600 px-1.5 py-0.5 text-xs">🟥 {t.cards.sentOff}</span> : m.yellow ? <span aria-label={t.cards.yellow}>🟨</span> : null}
                   <span className={cn("rounded-lg px-2 py-0.5 text-base text-white tabular-nums", m.rating! >= 7.5 ? "bg-emerald-500" : m.rating! >= 6.5 ? "bg-amber-500" : "bg-rose-600")}>{m.rating}</span>
                   <span className="text-white/80">{m.started ? t.play.started : fill(t.play.subOn, { min: m.minutes })}</span>
                   {m.goals > 0 && <span className="rounded-full bg-amber-400 px-2 py-0.5 text-black">⚽×{m.goals}</span>}
@@ -726,10 +739,13 @@ function MatchCard({ m, myName, oppName, myClub, opp, comp, t, big }: { m: Match
             {m.goals > 0 && <span className="rounded bg-amber-400 px-1.5 py-0.5 font-bold text-black">⚽×{m.goals}</span>}
             {m.assists > 0 && <span>🅰×{m.assists}</span>}
             {m.injured && <span className="font-semibold text-rose-600">🩹 {t.injury.kinds[m.injured]}</span>}
+            {m.red ? <span title={t.cards.sentOff}>🟥</span> : m.yellow ? <span title={t.cards.yellow}>🟨</span> : null}
             {sp && <span>{sp.outcome === "goal" ? (m.setPiece!.kind === "penaltySave" ? "🥅✗" : "🎯✓") : m.setPiece!.kind === "penaltySave" ? "🧤✓" : "🎯✗"}</span>}
           </>
         ) : m.out ? (
           <span className={cn("rounded-full bg-rose-500/15 px-2 py-0.5 font-semibold text-rose-700 dark:text-rose-300", big && "px-3 py-1 text-base")}>🩹 {t.injury.injured}</span>
+        ) : m.banned ? (
+          <span className={cn("rounded-full bg-rose-500/15 px-2 py-0.5 font-semibold text-rose-700 dark:text-rose-300", big && "px-3 py-1 text-base")}>🟥 {t.cards.suspended}</span>
         ) : (
           <span className="text-muted-foreground">{t.dashboard.didNotPlay}</span>
         )}

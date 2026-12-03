@@ -24,6 +24,8 @@ export interface WorldClub {
   tmId?: number;
   /** Manager career: the league it started in, when it has since been promoted or relegated. */
   homeLeague?: string;
+  /** Manager career: the rating before this career's transfers moved it. */
+  baseRating?: number;
 }
 
 export interface World {
@@ -103,13 +105,15 @@ export interface CareerPlayer {
   kit: number;
   /** Seed for the generated portrait (each career looks different). */
   face: number;
-  /** Out injured for this many more matches. */
-  injury?: { matches: number; kind: InjuryKind };
+  /** Out injured for this many more matches (`days` = how long the doctors said). */
+  injury?: { matches: number; kind: InjuryKind; days?: number };
+  /** Suspended for this many more matches (a red card, or too many yellows). */
+  ban?: number;
   /** The name on your shirt abroad (Europe / national team), in English. Chosen once. */
   intlName?: string;
 }
 
-export type InjuryKind = "knock" | "hamstring" | "ankle" | "knee";
+export type InjuryKind = "knock" | "hamstring" | "ankle" | "knee" | "calf" | "groin" | "thigh" | "concussion" | "back" | "shoulder" | "metatarsal" | "meniscus" | "acl" | "achilles";
 
 export interface Contract {
   clubId: string;
@@ -146,6 +150,16 @@ export interface MatchResult {
   injured?: InjuryKind;
   /** You missed this match through injury. */
   out?: boolean;
+  /** Days out with the injury picked up in this match. */
+  injuryDays?: number;
+  /** Booked in this match. */
+  yellow?: boolean;
+  /** Sent off: a straight red, or a second yellow. */
+  red?: "straight" | "second";
+  /** That booking was your fifth (or tenth) of the league season: a ban follows. */
+  yellowBan?: number;
+  /** Suspended: missed this match. */
+  banned?: boolean;
   /** Competition (absent = league). */
   comp?: Comp;
   /** Knockout round (absent = league / European league phase). */
@@ -175,7 +189,7 @@ export interface MatchStats {
 }
 export const STAT_KEYS: (keyof MatchStats)[] = ["shots", "onTarget", "keyPasses", "passes", "passesDone", "dribbles", "dribblesWon", "tackles", "interceptions", "saves", "cleanSheet"];
 
-export type Trophy = "league" | "cup" | "cl" | "el" | IntlComp | "youthCup" | "goldenBoot" | "playmaker" | "playerOfSeason" | "goldenGlove" | "wall";
+export type Trophy = "league" | "cup" | "cl" | "el" | IntlComp | "youthCup" | "goldenBoot" | "playmaker" | "playerOfSeason" | "goldenGlove" | "wall" | "ballonDor";
 
 export type SetPieceKind = "penalty" | "freekick" | "penaltySave";
 /** Goal target zones, seen from the shooter: 0 top-left, 1 top-centre, 2 top-right, 3 bottom-left, 4 bottom-centre, 5 bottom-right. */
@@ -248,6 +262,35 @@ export interface SeasonState {
   movedFrom?: string;
   /** Big moments in your matches: "half:round" -> the move you picked and whether it came off. */
   moments?: Record<string, { move: string; ok: boolean }>;
+  /** The league's awards night is over (and what you said if you won something). */
+  ceremony?: { done: boolean; speech?: string };
+  /** The Ballon d'Or night after this season (null = not nominated). */
+  ballon?: BallonResult | null;
+}
+
+/** Where you finished in the Ballon d'Or vote. */
+export interface BallonResult {
+  /** Your place (1 = you won it); 0 = not in the top 30. */
+  place: number;
+  winner: string;
+  /** The top 10 in order, you included ("you" as the name). */
+  top: { name: string; clubId: string; you?: boolean }[];
+  /** The legend who hands it over this year. */
+  presenter: string;
+  /** Your speech (won) or how you took it (missed out). */
+  answer?: string;
+  /** How the near miss changed you. */
+  drive?: "motivated" | "lost" | "calm";
+}
+
+/** A real-world record you beat. */
+export interface RecordBroken {
+  id: string;
+  year: number;
+  value: number;
+  age: number;
+  /** Shown to you already. */
+  seen?: boolean;
 }
 
 export interface SeasonSummary {
@@ -281,6 +324,12 @@ export interface SeasonSummary {
   position?: Position;
   /** Moved here in the winter window from this club. */
   movedFrom?: string;
+  /** Champions League goals this season. */
+  clGoals?: number;
+  /** Yellow / red cards this season. */
+  cards?: { yellow: number; red: number };
+  /** Ballon d'Or place (top 10 only). */
+  ballon?: number;
 }
 
 export type TriviaTopic = "general" | "cl" | "top5" | "israel";
@@ -336,6 +385,12 @@ export interface CareerSave {
   trial?: { to: Position; from: Position };
   /** The last position change, told once between matches. */
   positionNews?: { to: Position; from: Position; ok: boolean };
+  /** Real-world records you beat. */
+  records?: RecordBroken[];
+  /** After a Ballon d'Or near miss: fired up, or lost, for the next season. */
+  drive?: { year: number; kind: "motivated" | "lost" };
+  /** Your farewell after retiring: what you said and where you go next. */
+  farewell?: { thanks: string; path: "manager" | "leave" };
 }
 
 /** Asked the manager for a loan: a club where you start, a step up, or abroad. */

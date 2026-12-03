@@ -30,6 +30,7 @@ export function seasonSummary(save: CareerSave): SeasonSummary {
   if (euro?.won && s.europe) trophies.unshift(s.europe.comp);
   const tour = s.tournament;
   if (tour?.won && tour.picked) trophies.unshift(tour.comp);
+  if (s.ballon?.place === 1) trophies.unshift("ballonDor");
   return {
     year: s.year,
     clubId: save.contract!.clubId,
@@ -52,6 +53,9 @@ export function seasonSummary(save: CareerSave): SeasonSummary {
     earned: netWage(save.contract!.wage, save.agent) * 52,
     ...(s.movedFrom ? { movedFrom: s.movedFrom } : {}),
     position: save.player.position,
+    clGoals: s.matches.reduce((t, m) => t + (m.comp === "cl" ? m.goals : 0), 0),
+    cards: { yellow: s.matches.filter((m) => m.yellow).length, red: s.matches.filter((m) => m.red).length },
+    ...(s.ballon?.place && s.ballon.place <= 10 ? { ballon: s.ballon.place } : {}),
   };
 }
 

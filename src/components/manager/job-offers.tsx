@@ -16,6 +16,7 @@ import { fill, money, teamName } from "../career/helpers";
 import { ClubStars } from "../career/offers";
 import { CountryFlag } from "../career/region-picker";
 import { homeLeague } from "@/lib/engine/manager/leagues";
+import { squadRowsFor } from "@/lib/engine/manager/market";
 import { leagueFile, type ManagerDict } from "./common";
 import type { MScreenProps } from "./manager-app";
 
@@ -76,9 +77,12 @@ export function useSignJob(save: ManagerSave, world: World, onChange: (s: Manage
     try {
       const club = world.clubs.find((c) => c.id === offer.clubId)!;
       const file = await leagueFile(homeLeague(club));
-      const rows = file[club.id];
-      if (!rows?.length) throw new Error("no squad");
-      onChange(mode === "take" ? takeJob(save, offer.id, world, rows) : moveClub(save, offer.id, world, rows));
+      const fileRows = file[club.id];
+      if (!fileRows?.length) throw new Error("no squad");
+      // The squad as it is now: who left and who arrived since, everyone older.
+      const year = mode === "take" ? (save.season ? save.season.year + 1 : (save.startYear ?? 2026)) : save.season!.year;
+      const { rows, ids } = squadRowsFor(save, club.id, fileRows, year);
+      onChange(mode === "take" ? takeJob(save, offer.id, world, rows, ids) : moveClub(save, offer.id, world, rows, ids));
     } catch {
       setFailed(true);
     } finally {

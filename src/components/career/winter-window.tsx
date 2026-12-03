@@ -25,7 +25,12 @@ export function WinterWindow({ save, world, t, locale, onChange }: { save: Caree
     return (
       <Takeover label={w.title} tone={result.good ? "good" : "bad"}>
         <p className="animate-pop text-center font-heading text-2xl font-black">{result.text}</p>
-        <Button size="lg" className="mt-6 h-14 w-full bg-white text-base font-bold text-black hover:bg-white/90" onClick={() => onChange(result.next)} autoFocus>
+        <Button size="lg" className="mt-6 h-14 w-full bg-white text-base font-bold text-black hover:bg-white/90" onClick={() => {
+          // Close this screen first: the offer is gone once the save updates.
+          const next = result.next;
+          setResult(null);
+          onChange(next);
+        }} autoFocus>
           {t.next}
         </Button>
       </Takeover>

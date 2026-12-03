@@ -19,7 +19,9 @@ import type { MScreenProps } from "./manager-app";
 import { PlayHalf } from "./play";
 import { LeagueTable } from "./table";
 import { TeamTab } from "./team";
-import { TransfersTab } from "./transfers";
+import { TransfersTab } from "./market";
+import { BoardMeeting, ClubGrowth } from "./club";
+import { useWorldWindow } from "./common";
 
 type Tab = "home" | "team" | "transfers" | "club";
 const TABS: [Tab, typeof HomeIcon][] = [
@@ -34,6 +36,8 @@ export function ManagerDashboard(props: MScreenProps) {
   const { save, world, t, locale } = props;
   const [tab, setTab] = useState<Tab>("home");
   const [playing, setPlaying] = useState(false);
+  // The rest of the world does its deals when a window opens.
+  const files = useWorldWindow(save, world, props.onChange);
   const club = world.clubs.find((c) => c.id === save.clubId)!;
   const s = save.season!;
   const kit = clubKit(club);
@@ -75,7 +79,7 @@ export function ManagerDashboard(props: MScreenProps) {
       <div className="mt-3">
         {tab === "home" && <HomeTab {...props} lvl={level} />}
         {tab === "team" && <TeamTab {...props} />}
-        {tab === "transfers" && <TransfersTab {...props} />}
+        {tab === "transfers" && <TransfersTab {...props} files={files} />}
         {tab === "club" && <ClubTab {...props} />}
       </div>
 
@@ -92,6 +96,7 @@ export function ManagerDashboard(props: MScreenProps) {
               <Icon className="size-5" aria-hidden />
               {t.tabs[k]}
               {k === "transfers" && save.windowOpen && <span className="absolute top-2 end-[30%] size-2 rounded-full bg-emerald-500" />}
+              {k === "club" && (save.skills?.points ?? 0) > 0 && <span className="absolute top-2 end-[30%] size-2 rounded-full bg-amber-500" />}
             </button>
           ))}
         </nav>
@@ -107,6 +112,8 @@ function HomeTab({ save, world, t, c, locale, onChange, lvl }: MScreenProps & { 
   const last = (save.season?.matches ?? []).slice(-5);
   return (
     <div className="grid gap-3 lg:grid-cols-2">
+      <BoardMeeting save={save} world={world} t={t} c={c} locale={locale} onChange={onChange} />
+      {(save.bids?.length ?? 0) > 0 && save.windowOpen && <p className="rounded-2xl bg-amber-500/15 p-3 text-sm font-bold text-amber-800 lg:col-span-2 dark:text-amber-200">📨 {fill(t.market.bidsWaiting, { n: save.bids!.length })}</p>}
       {save.offers.length > 0 && (
         <div className="animate-pop grid gap-2 rounded-3xl border-2 border-dashed border-sky-500/60 p-3 lg:col-span-2">
           <p className="font-heading text-lg font-bold">📞 {t.home.interested}</p>
@@ -172,6 +179,7 @@ function ClubTab(props: MScreenProps) {
   return (
     <div className="grid gap-3">
       <FinanceCard save={save} t={t} locale={locale} />
+      <ClubGrowth {...props} />
       <div className="flex items-center gap-3 rounded-3xl border bg-card p-3">
         <Face seed={save.manager.face} kind={save.manager.playerFace ? "player" : "manager"} className="size-16 rounded-2xl" />
         <div className="flex-1">

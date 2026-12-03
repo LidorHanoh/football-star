@@ -9,6 +9,7 @@ import type { Mentality, MPlayer } from "@/lib/engine/manager/types";
 import { cn } from "@/lib/utils";
 import { fill } from "../career/helpers";
 import type { MScreenProps } from "./manager-app";
+import { PlayerSheet } from "./player-sheet";
 
 const MENTALITIES: Mentality[] = ["defensive", "balanced", "attacking"];
 const ratingTone = (r: number) => (r >= 80 ? "bg-fuchsia-600" : r >= 70 ? "bg-emerald-600" : r >= 60 ? "bg-lime-600" : r >= 50 ? "bg-amber-500" : "bg-rose-600");
@@ -17,9 +18,11 @@ const ratingTone = (r: number) => (r >= 80 ? "bg-fuchsia-600" : r >= 70 ? "bg-em
  * The team sheet: tap a shirt on the pitch, then a player from the bench to
  * bring him in. Formation and mentality chips on top.
  */
-export function TeamTab({ save, t, c, onChange }: MScreenProps) {
+export function TeamTab(props: MScreenProps) {
+  const { save, t, c, onChange } = props;
   const tt = t.team;
   const [slot, setSlot] = useState<number | null>(null);
+  const [sheet, setSheet] = useState<MPlayer | null>(null);
   const slots = FORMATIONS[save.tactics.formation];
   const byId = new Map(save.squad.map((p) => [p.id, p]));
   const xi = save.tactics.xi.map((id) => byId.get(id)!).filter(Boolean);
@@ -84,11 +87,12 @@ export function TeamTab({ save, t, c, onChange }: MScreenProps) {
               <PlayerRow p={p} c={c} t={t} slotPos={slot !== null ? slots[slot].pos : undefined} onClick={slot !== null ? () => {
                 onChange(putInSlot(save, slot, p.id));
                 setSlot(null);
-              } : undefined} />
+              } : () => setSheet(p)} />
             </li>
           ))}
         </ul>
       </div>
+      {sheet && <PlayerSheet {...props} p={sheet} onClose={() => setSheet(null)} />}
     </div>
   );
 }

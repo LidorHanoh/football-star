@@ -1,4 +1,4 @@
-import type { EuroComp, KnockoutStage, Position, TableRow } from "../types";
+import type { Attrs, EuroComp, KnockoutStage, Position, TableRow } from "../types";
 
 export type MComp = "league" | "cup" | EuroComp;
 export type MTrophy = "league" | "cup" | EuroComp;
@@ -30,6 +30,99 @@ export interface MPlayer {
   joined?: number;
   /** Came up from the academy. */
   academy?: boolean;
+  /** Hidden ceiling (only scouts and time at the club tell you roughly where it is). */
+  pot?: number;
+  /** Six attributes (made from the rating the first time they're needed). */
+  attrs?: Attrs;
+  /** 0–100: happy players keep their form, unhappy ones lose it. */
+  morale?: number;
+  /** Wage a season (€) agreed when he signed (else it follows his value). */
+  wage?: number;
+  /** What he works on in training this half. */
+  focus?: keyof Attrs;
+  /** On loan here from an AI club until the end of that season. */
+  loan?: { from: string; until: number };
+  /** You promised him games: he expects to start. */
+  promised?: boolean;
+  /** Last window you spoke to him (one talk a half). */
+  talked?: string;
+  /** On the transfer list. */
+  listed?: boolean;
+}
+
+/** Your manager skills (0–10 each) and points still to spend. */
+export interface Skills {
+  tactics: number;
+  youth: number;
+  chemistry: number;
+  points: number;
+}
+export type SkillKey = Exclude<keyof Skills, "points">;
+export type Facility = "scouts" | "training" | "academy";
+
+/** A player move somewhere in the world (not at your club, or out of it). */
+export interface WorldMove {
+  id: string;
+  /** name, position, number, rating, age, nationality — as at the base year. */
+  row: [string, Position, number | null, number, number | null, string | null];
+  from: string;
+  /** Club id, or "free" (a free agent). */
+  to: string;
+  fee: number;
+  year: number;
+  half: number;
+  /** A loan: goes back to `from` after this season. */
+  loanUntil?: number;
+}
+
+export interface WorldState {
+  /** The window this state was last simulated for ("year:half"). */
+  window: string;
+  /** Where every moved player is now, by player id. */
+  moves: Record<string, WorldMove>;
+  /** This window's deals, biggest first. */
+  news: WorldMove[];
+  /** Club strength shifts from what they bought and sold (rating points). */
+  delta: Record<string, number>;
+}
+
+/** A club wants one of your players. */
+export interface Bid {
+  id: string;
+  playerId: string;
+  clubId: string;
+  fee: number;
+  /** A loan request instead of a transfer. */
+  loan?: boolean;
+}
+
+/** A deal in progress with another club and the player. */
+export interface Deal {
+  window: string;
+  /** Fee agreed with the club (0 = a free agent or a loan). */
+  fee?: number;
+  /** The club's counter-offer. */
+  counter?: number;
+  /** The club said no (won't sell this window). */
+  refused?: boolean;
+  /** Contract talks with the player failed this many times (2 = he walks away). */
+  noes?: number;
+  loan?: boolean;
+}
+
+/** This season's board meeting and what you asked them for. */
+export interface Board {
+  year: number;
+  /** The summer meeting is done. */
+  met: boolean;
+  /** What they gave for transfers at the meeting. */
+  offered: number;
+  ask?: "small" | "big";
+  answer?: "yes" | "no" | "angry";
+  /** Emergency money asked this season. */
+  emergency?: "yes" | "no";
+  /** Facilities asked for this season (each once). */
+  asked?: Facility[];
 }
 
 export interface Tactics {
@@ -146,13 +239,18 @@ export interface ExPlayer {
   /** Where you played most (a legend there). */
   legendClubId?: string;
   clubs: string[];
+  /** The club you retired at, and whether it wants you on its bench. */
+  lastClubId?: string;
+  lastClubWants?: boolean;
+  /** Who you thanked in your farewell speech. */
+  thanks?: string;
 }
 
 export interface JobOffer {
   id: string;
   clubId: string;
-  /** Why they called: your old club, or your name opened the door. */
-  why?: "legend" | "name" | "played";
+  /** Why they called: the club you retired at, your old club, or your name opened the door. */
+  why?: "legend" | "name" | "played" | "current";
   objective: Objective;
   target: number;
   budget: number;
@@ -203,4 +301,22 @@ export interface ManagerSave {
   sackedBy: string[];
   /** Trophies: league titles, by season. */
   titles: { year: number; clubId: string; kind?: MTrophy }[];
+  skills?: Skills;
+  /** Facility levels 1–5. */
+  staff?: Record<Facility, number>;
+  /** Scout reports: player id → the scout level that watched him. */
+  scouted?: Record<string, number>;
+  /** Scout trips used this window. */
+  scoutTrips?: { window: string; n: number };
+  /** The rest of the world: transfers, free agents, loans. */
+  world?: WorldState;
+  /** Your players out on loan (back at the end of the season). */
+  loanedOut?: { player: MPlayer; clubId: string; until: number }[];
+  /** Bids from other clubs for your players (this window). */
+  bids?: Bid[];
+  /** Deals in progress, by player id. */
+  deals?: Record<string, Deal>;
+  board?: Board;
+  /** What training focus did last half (shown on the team sheet). */
+  lastTraining?: { id: string; attr: keyof Attrs; up: number }[];
 }

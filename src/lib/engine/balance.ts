@@ -61,13 +61,23 @@ export const BALANCE = {
     /** Chance per match played; grows when fitness is low and with risky choices. */
     base: 0.012,
     lowFitness: 0.0007, // per point of fitness below 100
-    /** kind -> [min, max] matches out, attribute damage (pace/physical points) */
+    /** kind -> [min, max] DAYS out (about one match a week), attribute damage (pace/physical points), how common */
     kinds: {
-      knock: { out: [1, 2], damage: 0.3, weight: 5 },
-      ankle: { out: [2, 5], damage: 0.8, weight: 3 },
-      hamstring: { out: [3, 6], damage: 1.2, weight: 3 },
-      knee: { out: [8, 16], damage: 2.5, weight: 1 },
-    } as Record<string, { out: [number, number]; damage: number; weight: number }>,
+      knock: { days: [3, 10], damage: 0.2, weight: 5 }, // dead leg / bruised thigh
+      ankle: { days: [10, 35], damage: 0.7, weight: 3 }, // ankle sprain
+      hamstring: { days: [14, 42], damage: 1, weight: 3 }, // hamstring strain
+      calf: { days: [10, 30], damage: 0.7, weight: 2 }, // calf strain
+      groin: { days: [10, 28], damage: 0.6, weight: 2 }, // groin strain
+      thigh: { days: [12, 32], damage: 0.8, weight: 2 }, // quad (thigh) strain
+      concussion: { days: [7, 14], damage: 0.1, weight: 1 },
+      back: { days: [7, 21], damage: 0.4, weight: 1 }, // back spasm
+      shoulder: { days: [21, 56], damage: 0.6, weight: 0.6 }, // dislocated shoulder
+      knee: { days: [28, 60], damage: 1.8, weight: 0.8 }, // knee ligament (MCL) sprain
+      metatarsal: { days: [42, 84], damage: 1.2, weight: 0.5 }, // broken metatarsal
+      meniscus: { days: [35, 90], damage: 2, weight: 0.5 }, // torn meniscus
+      acl: { days: [200, 300], damage: 4, weight: 0.25 }, // torn ACL
+      achilles: { days: [180, 270], damage: 4.5, weight: 0.12 }, // ruptured Achilles
+    } as Record<string, { days: [number, number]; damage: number; weight: number }>,
   },
 
   retirementAge: 43,

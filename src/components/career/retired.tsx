@@ -8,16 +8,23 @@ import { trophyCabinet } from "@/lib/engine/stats";
 import type { ScreenProps } from "./career-app";
 import { Crest } from "./crest";
 import { Face } from "./face";
+import { Farewell } from "./farewell";
 import { fill, money, teamName } from "./helpers";
 import { TrophyRoom } from "./trophy-room";
 
 /** The end: the whole career on one page — and what it was worth. */
-export function RetiredScreen({ save, world, t, locale, onNew }: ScreenProps & { onNew: () => void }) {
+export function RetiredScreen(props: ScreenProps & { onNew: () => void }) {
+  // First the goodbye: a speech, and where you go from here.
+  if (!props.save.farewell) return <Farewell {...props} />;
+  return <Retired {...props} />;
+}
+
+function Retired({ save, world, t, locale, onNew }: ScreenProps & { onNew: () => void }) {
   const r = t.retired;
   const router = useRouter();
   const toManager = () => {
     if (loadManager() && !confirm(r.replaceManager)) return;
-    storeManager(createFromPlayer(save, world));
+    storeManager(createFromPlayer(save, world, undefined, save.farewell?.thanks));
     router.push(`/${locale}/manager-career`);
   };
   const h = save.history;
@@ -83,7 +90,7 @@ export function RetiredScreen({ save, world, t, locale, onNew }: ScreenProps & {
       <TrophyRoom save={save} world={world} t={t} locale={locale} />
 
       <div className="grid gap-2 rounded-3xl bg-gradient-to-br from-sky-600 to-sky-900 p-4 text-center text-white shadow-lg">
-        <p className="text-sm text-white/85">📋 {r.asManagerText}</p>
+        <p className="text-sm text-white/85">📋 {save.farewell?.path === "leave" ? r.changedMind : r.asManagerText}</p>
         <Button size="lg" className="shine h-14 bg-white text-lg font-black text-sky-900 hover:bg-white/90" onClick={toManager}>
           {r.asManager}
         </Button>

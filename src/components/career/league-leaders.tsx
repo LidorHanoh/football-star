@@ -24,7 +24,7 @@ const SLOT_POSITIONS: Position[][] = [
 ];
 
 /** Real names for each club's key players: the best fits from its squad. */
-function slotNames(squad: SquadPlayer[] | undefined, clubId: string, israeli: boolean) {
+export function slotNames(squad: SquadPlayer[] | undefined, clubId: string, israeli: boolean) {
   const used = new Set<string>();
   return SLOTS.map((_, i) => {
     const pick = squad?.find((p) => !p.you && !used.has(p.id) && SLOT_POSITIONS[i].includes(p.position)) ?? squad?.find((p) => !p.you && !used.has(p.id) && p.position !== "GK");

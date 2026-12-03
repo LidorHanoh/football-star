@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { Crest } from "./crest";
 import { type CareerDict, fill, localized } from "./helpers";
 import { CountryFlag } from "./region-picker";
+import { CareerLocker } from "./records";
 import { TrophyArt } from "./trophy";
 
 const seasonLabel = (y: number) => `${y}/${String((y + 1) % 100).padStart(2, "0")}`;
@@ -29,6 +30,7 @@ const PLATE: Partial<Record<Trophy, string>> = {
   playerOfSeason: "from-fuchsia-600 to-pink-800",
   goldenGlove: "from-teal-500 to-teal-700",
   wall: "from-slate-600 to-slate-800",
+  ballonDor: "from-yellow-500 to-amber-800",
 };
 
 interface Won {
@@ -156,6 +158,7 @@ export function TrophyRoom({ save, world, t, locale }: { save: CareerSave; world
           </Button>
         )}
       </div>
+      <CareerLocker save={save} t={t} />
       {pitch && <TrophyPitch all={all} save={save} world={world} t={t} nameOf={nameOf} onClose={() => setPitch(false)} />}
       {detail && (
         <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4 backdrop-blur-sm" onClick={() => setDetail(null)}>

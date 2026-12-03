@@ -1,5 +1,5 @@
 import { growAttrs, overall, roleFor } from "./attrs";
-import { afterLeaguePhase, CUP_STAGES, EURO_KO, europeDraw, europeThisSeason, euroPoints, knockoutOpponent, qualification, wonTie } from "./competitions";
+import { afterLeaguePhase, CUP_STAGES, EURO_KO, europeDraw, europeThisSeason, euroPoints, isLeague, knockoutOpponent, qualification, wonTie } from "./competitions";
 import { BALANCE } from "./balance";
 import { hidePotential, netWage, readPotential } from "./career";
 import { injuryFactor, payHalf } from "./shop";
@@ -159,12 +159,15 @@ export function playHalf(save: CareerSave, world: World): HalfResult {
   const myStrength = level === "youth" ? myClub.teamRating - 12 : myClub.teamRating;
   const risk = season.risk ?? 0;
 
-  /** One of your matches: out injured, or played (and maybe injured in it). */
-  const myMatch = (strength: number, opp: WorldClub, home: boolean, roundNo: number): MatchResult => {
+  // A near miss at the Ballon d'Or last summer: fired up (or lost) all season.
+  const drive = save.drive && save.drive.year === season.year ? (save.drive.kind === "motivated" ? DRIVE_BOOST : -DRIVE_BOOST) : 0;
+  /** One of your matches: out injured or suspended, or played (and maybe injured or sent off in it). */
+  const myMatch = (strength: number, opp: WorldClub, home: boolean, roundNo: number, comp?: Comp): MatchResult => {
     const out = (player.injury?.matches ?? 0) > 0;
+    const banned = !out && (player.ban ?? 0) > 0;
     // On a hot streak you play above yourself (it builds and fades match by match).
     const fire = fireLevel([...season.matches, ...matches]);
-    const m = playMyMatch(rng, fire ? { ...player, rating: player.rating + FIRE_BOOST[fire] } : player, bars, strength, opp, home, half, roundNo, highlights, out);
+    const m = playMyMatch(rng, { ...player, rating: player.rating + (fire ? FIRE_BOOST[fire] : 0) + drive }, bars, strength, opp, home, half, roundNo, highlights, out || banned);
     if (fire && m.minutes) m.fire = fire;
     if (out) {
       const left = player.injury!.matches - 1;
@@ -172,18 +175,50 @@ export function playHalf(save: CareerSave, world: World): HalfResult {
       if (!left) events.push({ key: "recovered" });
       return { ...m, out: true };
     }
-    if (m.minutes && rng.chance(injuryChance(bars.fitness, risk) * injuryFactor(save) * (m.minutes / 90))) {
+    if (banned) {
+      player.ban = (player.ban ?? 1) - 1;
+      if (!player.ban) delete player.ban;
+      return { ...m, banned: true };
+    }
+    // Cards: defenders and holding midfielders see the most.
+    if (m.minutes) {
+      const share = m.minutes / 90;
+      const yellow = rng.chance(YELLOW_CHANCE[player.position] * share * (bars.morale < 30 ? 1.3 : 1));
+      const red = yellow && rng.chance(0.05) ? "second" : rng.chance(0.005 * share) ? "straight" : undefined;
+      if (yellow) m.yellow = true;
+      if (red) {
+        m.red = red;
+        m.rating = m.rating === null ? null : Math.max(3, Math.round((m.rating - 1.5) * 10) / 10);
+        // A second yellow: one match; a straight red: one to three.
+        const n = red === "second" ? 1 : rng.int(1, 3);
+        player.ban = (player.ban ?? 0) + n;
+        bars.trust = Math.max(0, bars.trust - (red === "straight" ? 5 : 3));
+        events.push({ key: "redCard", params: { n } });
+      } else if (yellow && (!comp || comp === "league")) {
+        // Five league yellows = a one-match ban (ten = two more).
+        const count = [...season.matches, ...matches].filter((x) => isLeague(x) && x.yellow && !x.red).length + 1;
+        if (count === 5 || count === 10) {
+          const n = count === 5 ? 1 : 2;
+          m.yellowBan = count;
+          player.ban = (player.ban ?? 0) + n;
+          events.push({ key: "yellowBan", params: { n, count } });
+        }
+      }
+    }
+    if (m.minutes && !m.red && rng.chance(injuryChance(bars.fitness, risk) * injuryFactor(save) * (m.minutes / 90))) {
       const kind = pickInjury(rng);
       const cfg = BALANCE.injuries.kinds[kind];
-      const n = rng.int(cfg.out[0], cfg.out[1]);
+      const days = rng.int(cfg.days[0], cfg.days[1]);
+      // About one match a week.
+      const n = Math.max(1, Math.round(days / 7));
       // An injury costs a little pace and strength for good (bigger ones cost more).
       player.attrs = { ...player.attrs, pace: clamp(player.attrs.pace - cfg.damage * rng.range(0.6, 1.4), 1, 99), physical: clamp(player.attrs.physical - cfg.damage * rng.range(0.6, 1.4), 1, 99) };
       player.attrs = { ...player.attrs, pace: Math.round(player.attrs.pace * 10) / 10, physical: Math.round(player.attrs.physical * 10) / 10 };
       player.rating = overall(player.attrs, player.position);
-      player.injury = { kind, matches: n };
+      player.injury = { kind, matches: n, days };
       bars.form = Math.max(0, bars.form - 8);
-      events.push({ key: "injured", params: { kind, n } });
-      return { ...m, injured: kind };
+      events.push({ key: "injured", params: { kind, n, days } });
+      return { ...m, injured: kind, injuryDays: days };
     }
     return m;
   };
@@ -199,7 +234,7 @@ export function playHalf(save: CareerSave, world: World): HalfResult {
   /** Plays one knockout tie: a draw goes to penalties. */
   const tie = (opp: WorldClub, comp: Comp, stage: KnockoutStage, roundNo: number) => {
     const home = stage === "final" ? false : rng.chance(0.5);
-    const m: MatchResult = { ...myMatch(myClub.teamRating, opp, home, roundNo), comp, stage };
+    const m: MatchResult = { ...myMatch(myClub.teamRating, opp, home, roundNo, comp), comp, stage };
     if (m.goalsFor === m.goalsAgainst) m.pens = rng.chance(clamp(0.5 + (myClub.teamRating - opp.teamRating) / 60, 0.2, 0.8)) ? "won" : "lost";
     return m;
   };
@@ -211,7 +246,7 @@ export function playHalf(save: CareerSave, world: World): HalfResult {
     const roundNo = 100 + done.length + 1;
     if (lp < 6) {
       const opp = world.clubs.find((c) => c.id === europe!.draw[lp]);
-      if (opp) matches.push({ ...myMatch(myClub.teamRating, opp, lp % 2 === 0, roundNo), comp: europe.comp });
+      if (opp) matches.push({ ...myMatch(myClub.teamRating, opp, lp % 2 === 0, roundNo, europe.comp), comp: europe.comp });
       return;
     }
     // Knockouts: where are we?
@@ -577,6 +612,12 @@ function pickInjury(rng: Rng): InjuryKind {
   }
   return "knock";
 }
+
+/** Rating boost (or drop) for a season after a Ballon d'Or near miss. */
+export const DRIVE_BOOST = 1.5;
+
+/** Chance of a yellow card in a full match, by position. */
+const YELLOW_CHANCE: Record<Position, number> = { GK: 0.04, CB: 0.2, LB: 0.16, RB: 0.16, DM: 0.24, CM: 0.16, AM: 0.1, LW: 0.08, RW: 0.08, ST: 0.11 };
 
 /** Chance per match (≥30 min played) that you step up for a penalty. */
 const PENALTY_CHANCE: Record<Position, number> = { GK: 0, CB: 0.012, LB: 0.015, RB: 0.015, DM: 0.03, CM: 0.06, AM: 0.1, LW: 0.09, RW: 0.09, ST: 0.13 };

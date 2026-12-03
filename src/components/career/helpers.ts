@@ -6,6 +6,15 @@ import type { CareerSave, Level, Localized, World } from "@/lib/engine/types";
 
 export type CareerDict = Dictionary["career"];
 
+/** How long an injury keeps you out, in words: days, weeks or months. */
+export function injuryTime(days: number | undefined, matches: number, t: CareerDict) {
+  // The doctors' estimate while it's fresh; after that, what's left of it.
+  const d = days && Math.abs(Math.max(1, Math.round(days / 7)) - matches) <= 1 ? days : matches * 7;
+  if (d < 14) return fill(t.injury.time.days, { n: d });
+  if (d < 60) return fill(t.injury.time.weeks, { n: Math.round(d / 7) });
+  return fill(t.injury.time.months, { n: Math.max(2, Math.round(d / 30)) });
+}
+
 /** "{name} scores" + {name: "Avi"} → "Avi scores" */
 export function fill(text: string, params: Record<string, string | number> = {}) {
   return text.replace(/\{(\w+)\}/g, (_, k) => String(params[k] ?? `{${k}}`));

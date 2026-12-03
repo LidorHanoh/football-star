@@ -12,6 +12,8 @@ import { agentReport, canRetire, mustRetire, openExtension, retire, seasonSummar
 import { clubKit, clubManager } from "@/lib/engine/people";
 import type { ScreenProps } from "./career-app";
 import { AgentCard } from "./agent-picker";
+import { AwardsNight } from "./awards-night";
+import { RecordAlert } from "./records";
 import { Celebration } from "./celebration";
 import { LeagueLeaders } from "./league-leaders";
 import { TrophyArt } from "./trophy";
@@ -23,12 +25,12 @@ import { SeasonReport } from "./recap";
 import { CountryFlag } from "./region-picker";
 import { StatusBars } from "./status-bars";
 
-type Step = "review" | "manager" | "newAgent" | "agent";
+type Step = "show" | "review" | "manager" | "newAgent" | "agent";
 
 export function SeasonEnd({ save, world, t, locale, onChange }: ScreenProps) {
   const s = t.seasonEnd;
   const newAgentPending = betterAgentAvailable(save) && !save.talks.newAgent;
-  const [step, setStep] = useState<Step>(save.talks.manager ? (newAgentPending ? "newAgent" : "agent") : "review");
+  const [step, setStep] = useState<Step>(save.talks.manager ? (newAgentPending ? "newAgent" : "agent") : save.season?.ceremony?.done ? "review" : "show");
   const [report, setReport] = useState<AgentReport | null>(null);
   const summary = seasonSummary(save);
   const trophies = summary.trophies ?? [];
@@ -63,7 +65,23 @@ export function SeasonEnd({ save, world, t, locale, onChange }: ScreenProps) {
 
   return (
     <section className="mx-auto max-w-5xl px-3 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-8">
-      {celebrating && <Celebration trophies={trophies} t={t} subtitle={`${teamName(world, contract.clubId, locale, contract.level, save.player.age)} · ${seasonLabel}`} onClose={() => setCelebrating(false)} />}
+      {step === "show" && (
+        <AwardsNight
+          save={save}
+          world={world}
+          t={t}
+          locale={locale}
+          trophies={trophies}
+          onDone={(next) => {
+            onChange(next);
+            setStep("review");
+            setCelebrating(seasonSummary(next).trophies?.length ? true : false);
+            window.scrollTo({ top: 0 });
+          }}
+        />
+      )}
+      {step !== "show" && <RecordAlert save={save} t={t} onChange={onChange} />}
+      {celebrating && step === "review" && <Celebration trophies={trophies} t={t} subtitle={`${teamName(world, contract.clubId, locale, contract.level, save.player.age)} · ${seasonLabel}`} onClose={() => setCelebrating(false)} />}
       <h1 className="mb-1 flex items-center gap-2 font-heading text-2xl font-extrabold sm:text-3xl">
         <TrophyIcon className="text-amber-500" aria-hidden /> {fill(s.title, { year: seasonLabel })}
       </h1>

@@ -361,7 +361,9 @@
       "history": "Career",
       "retire": "Retire",
       "contract": "Contract",
-      "callUp": "First-team call-up: rating {n}+"
+      "callUp": "First-team call-up: rating {n}+",
+      "skipSeason": "Skip season",
+      "skipConfirm": "Tap again to skip"
     },
     "bars": {
       "trust": "Coach trust",
@@ -428,7 +430,9 @@
       "positionKept": "Back in position: {pos}",
       "callUp": "Called up to the first team because of injuries.",
       "callUpStay": "The call-up worked: you're in the first team now!",
-      "callUpBack": "After the call-up you went back to the youth team."
+      "callUpBack": "After the call-up you went back to the youth team.",
+      "redCard": "🟥 Red card — banned for {n} matches",
+      "yellowBan": "🟨 Yellow number {count} — banned for {n} matches"
     },
     "seasonEnd": {
       "title": "End of season {year}",
@@ -659,7 +663,8 @@
       "el": "Europa League",
       "wc": "World Cup",
       "euro": "Euro",
-      "copa": "Copa América"
+      "copa": "Copa América",
+      "ballonDor": "Ballon d'Or"
     },
     "celebrate": {
       "title": "You won it!",
@@ -1152,12 +1157,27 @@
         "knock": "knock",
         "ankle": "ankle",
         "hamstring": "hamstring",
-        "knee": "knee"
+        "knee": "knee",
+        "calf": "calf strain",
+        "groin": "groin strain",
+        "thigh": "quad strain",
+        "concussion": "concussion",
+        "back": "back spasm",
+        "shoulder": "dislocated shoulder",
+        "metatarsal": "broken metatarsal",
+        "meniscus": "torn meniscus",
+        "acl": "torn ACL",
+        "achilles": "ruptured Achilles"
       },
       "title": "Injured — {kind}",
       "text": "You'll miss {n} matches. Come back stronger.",
       "backTitle": "You're fit again!",
-      "backText": "The doctors cleared you — you're back in the squad."
+      "backText": "The doctors cleared you — you're back in the squad.",
+      "time": {
+        "days": "{n} days",
+        "weeks": "{n} weeks",
+        "months": "{n} months"
+      }
     },
     "advice": {
       "best": "My pick",
@@ -2378,7 +2398,8 @@
       "newCareer": "New career",
       "asManager": "Continue as a manager",
       "asManagerText": "Same world, next season. Clubs are already calling.",
-      "replaceManager": "You already have a manager career. Replace it with this one?"
+      "replaceManager": "You already have a manager career. Replace it with this one?",
+      "changedMind": "Changed your mind? The touchline is still open."
     },
     "nego": {
       "title": "Negotiation",
@@ -2585,6 +2606,142 @@
       "passedTitle": "You overtook {name}!",
       "passedText": "You're {me}, he's {him}. Go tell the manager the place is yours.",
       "claim": "Claim the place"
+    },
+    "cards": {
+      "redTitle": "Red card!",
+      "secondTitle": "Second yellow — off you go!",
+      "yellowTitle": "Yellow card number {n} this season",
+      "banText": "You're suspended for {n} matches.",
+      "suspended": "Suspended",
+      "sentOff": "Sent off",
+      "yellow": "Yellow card",
+      "banned": "Suspended — {n} more matches"
+    },
+    "records": {
+      "title": "World record broken!",
+      "breaking": "Breaking",
+      "old": "The old record",
+      "now": "Your record",
+      "age": "age {n}",
+      "saved": "The record is in your career locker.",
+      "locker": "Career locker",
+      "ballon": "Ballon d'Or",
+      "empty": "No records yet. Messi, Ronaldo and friends are waiting.",
+      "beat": "Beat {holder} ({value})",
+      "toBeat": "{n} records still to beat",
+      "names": {
+        "seasonLeagueGoals": "Most league goals in a season",
+        "seasonGoals": "Most goals in a season (all competitions)",
+        "seasonLeagueAssists": "Most league assists in a season",
+        "seasonClGoals": "Most goals in a Champions League season",
+        "seasonCleanSheets": "Most clean sheets in a league season",
+        "careerClGoals": "Champions League all-time top scorer",
+        "careerGoals": "Most career goals",
+        "careerAssists": "Most career assists",
+        "careerIntlGoals": "Most international goals",
+        "clTitles": "Most Champions League titles",
+        "ballonDors": "Most Ballon d'Ors",
+        "youngestBallon": "Youngest Ballon d'Or winner"
+      }
+    },
+    "show": {
+      "kicker": "Awards night · {year}",
+      "title": "The {league} awards",
+      "intro": "Red carpet, flashes, the whole league in the room. Time to find out who was the best this season.",
+      "start": "Start the show",
+      "skipAll": "Skip",
+      "skipAward": "Skip this award",
+      "sections": {
+        "champion": "Champions",
+        "goldenBoot": "Golden Boot",
+        "playmaker": "Playmaker",
+        "playerOfSeason": "Player of the Season",
+        "goldenGlove": "Golden Glove",
+        "wall": "Defender of the Season"
+      },
+      "nominees": "The nominees",
+      "winnerIs": "And the winner is…",
+      "open": "Open the envelope",
+      "nextAward": "Next award",
+      "youWon": "You won!",
+      "points": "{n} pts",
+      "speechTitle": "Your moment",
+      "speechText": "You won: {awards}. The microphone is yours — what do you say?",
+      "speeches": {
+        "team": "This award belongs to everyone in that dressing room.",
+        "fans": "To the fans — you're why I run until the 90th minute.",
+        "family": "Mum, Dad — this is for you. I wouldn't be here without you.",
+        "coach": "Thank you to the coach who believed in me when nobody did.",
+        "cocky": "I told you at the start of the season. This is just the beginning."
+      },
+      "reactions": {
+        "team": "Your teammates are on their feet. The captain hugs you.",
+        "fans": "The fans go wild. Your name is everywhere online.",
+        "family": "The camera finds your mum in tears. The whole room is moved.",
+        "coach": "The coach nods quietly. You can see it got to him.",
+        "cocky": "Half the room cheers, half rolls their eyes. The journalists are already typing."
+      }
+    },
+    "ballon": {
+      "title": "Ballon d'Or",
+      "counting": "Counting the votes from all over the world…",
+      "invitation": "Official invitation · Paris",
+      "dear": "Dear {name},",
+      "inviteText": "You are invited to the Ballon d'Or ceremony for the {year} season. You're one of the ten best players in the world.",
+      "presentedBy": "Presented this year by {name}",
+      "go": "Onto the red carpet",
+      "reveal": "Reveal number {n}",
+      "revealWinner": "And the winner…",
+      "winnerIs": "{name} opens the envelope…",
+      "youWon": "You won the Ballon d'Or!",
+      "yourPlace": "You finished number {n} in the world.",
+      "speechTitle": "Ballon d'Or speech",
+      "speechText": "{name} hands you the golden ball. The whole world is watching.",
+      "missTitle": "Number {n} in the world",
+      "missText": "{name} took the ball this time. How do you take it?",
+      "answers": {
+        "fuel": "😤 \"Remember tonight. Next year it's mine.\"",
+        "blame": "🗯️ \"This vote is a joke.\"",
+        "congrats": "🤝 Hug the winner and say well done"
+      },
+      "drives": {
+        "motivated": {
+          "title": "Fire inside",
+          "text": "First in at training, last out. Next season is yours."
+        },
+        "lost": {
+          "title": "You lost your way",
+          "text": "It eats at you. Parties, headlines, head not right. Next season will be hard."
+        },
+        "calm": {
+          "title": "Calm head",
+          "text": "You kept it in proportion. Back to work."
+        }
+      }
+    },
+    "farewell": {
+      "kicker": "The last appearance",
+      "title": "{club}'s stadium is on its feet",
+      "text": "{n} seasons, {goals} goals, {trophies} trophies. They hand you the microphone.",
+      "thanksQ": "Who do you thank first?",
+      "thanks": {
+        "fans": "The fans. Every song, every flag — I carried you on my back.",
+        "family": "My family. The trips, the nights, the sacrifices — all thanks to you.",
+        "club": "This club. It's my home, and it always will be.",
+        "team": "My teammates. We won together, we lost together."
+      },
+      "thanksHint": {
+        "fans": "Your name carries further — more reputation as a manager",
+        "family": "You leave at peace, nothing left unsaid",
+        "club": "The board here won't forget — more trust if you manage them",
+        "team": "Players will respect you on the touchline"
+      },
+      "crowd": "The whole stadium sings your name.",
+      "nextQ": "So what's next?",
+      "manager": "I'll be back — on the touchline",
+      "managerHint": "A manager career starts next season",
+      "leave": "I'm leaving football",
+      "leaveHint": "Hang up the boots for good"
     }
   },
   "notFound": {
@@ -2658,7 +2815,8 @@
       "why": {
         "legend": "❤️ Your club — you're a legend here",
         "name": "⭐ Your name opened the door",
-        "played": "🏟️ A league you know from the pitch"
+        "played": "🏟️ A league you know from the pitch",
+        "current": "🏠 The club you retired at wants you on the bench"
       },
       "respect": "The players respect you and the board is more patient in your first season."
     },
@@ -2853,6 +3011,203 @@
       "profit": "Season profit: {n}",
       "loss": "Season loss: {n}",
       "explain": "Ticket money from every home game, TV and sponsors each half. Wages are paid at the end of each half."
+    },
+    "market": {
+      "open": "Window open",
+      "closedShort": "Window closed",
+      "trips": "Scouts: {n} viewings left this window (level {level})",
+      "subs": {
+        "search": "Search",
+        "squad": "Squad",
+        "offers": "Offers",
+        "news": "News",
+        "scouting": "Scouting"
+      },
+      "searchName": "Search a player by name…",
+      "position": "Position",
+      "anyPosition": "All positions",
+      "age": "Age",
+      "anyAge": "All ages",
+      "upToAge": "Up to {n}",
+      "rating": "Rating",
+      "anyRating": "Any rating",
+      "fromRating": "{n}+",
+      "league": "League",
+      "anyLeague": "All leagues",
+      "kinds": {
+        "all": "All",
+        "affordable": "Affordable",
+        "free": "Free agents",
+        "loan": "Loan available"
+      },
+      "results": "{n} players",
+      "more": "Show more",
+      "freeAgent": "Free agent",
+      "onLoan": "on loan",
+      "pot": "Potential",
+      "scout": "Scout",
+      "value": "Value",
+      "wants": "Wants",
+      "sendScout": "Send a scout ({n} left)",
+      "scoutSure": "Scout's estimate: a range of about {n} points",
+      "mood": {
+        "keen": "He's excited about the move!",
+        "unsure": "He's not sure. A good offer will convince him.",
+        "cold": "He's not keen — {why}"
+      },
+      "no": {
+        "smallClub": "your club is too small for him",
+        "weakLeague": "your league is too weak for him",
+        "wage": "the wage is too low",
+        "bench": "he's afraid he'd sit on the bench",
+        "manager": "he doesn't know you as a manager",
+        "money": "not enough budget",
+        "wages": "the board won't approve more wages — the wage bill is full",
+        "full": "the squad is full (30)",
+        "fee": "agree a fee with his club first"
+      },
+      "bidTitle": "Offer to {club}",
+      "theyWant": "They want around {fee}",
+      "notForSale": "⛔ Not for sale — only a huge offer will move them",
+      "atValue": "At value",
+      "lowball": "Lowball",
+      "feeAgreed": "✅ Fee agreed! {fee}. Now convince the player.",
+      "counter": "🤔 They want {fee}.",
+      "rejected": "❌ Offer rejected.",
+      "refusedForGood": "They stopped taking your calls this window.",
+      "acceptCounter": "Accept the counter: {fee}",
+      "askLoan": "Ask for a loan (fee {fee})",
+      "loanNoPlay": "His club won't lend him — he wouldn't play enough for you.",
+      "contractTitle": "The contract: what wage a season?",
+      "freeTerms": "Free agent — just the contract",
+      "loanTerms": "Loan until the end of the season — what wage will you pay?",
+      "wageHint": "He's asking about {wage} a season",
+      "perSeason": "a season",
+      "signed": "✍️ {name} signed! Welcome.",
+      "loanSigned": "🔁 {name} joins on loan!",
+      "lastChance": "One more no and he'll go elsewhere.",
+      "walked": "He ended the talks. Maybe next window.",
+      "newsFilter": {
+        "all": "Whole world",
+        "league": "My league",
+        "big": "Big money",
+        "loans": "Loans"
+      },
+      "noNews": "No transfers yet. The news arrives when the window opens.",
+      "released": "Released",
+      "loan": "Loan",
+      "free": "Free",
+      "noBids": "No offers for your players right now. Transfer-list a player to draw offers.",
+      "listedNow": "Transfer listed: {names}",
+      "bidFor": "{club} want {name}",
+      "accept": "Sell",
+      "reject": "Reject",
+      "upset": "😠 {name} is angry you blocked the move.",
+      "rejectedBid": "{name} stays.",
+      "report": "Scouts' report",
+      "reportText": "The young talents your scouts like most. Level {level}: estimates within about {n} points — better scouts get it wrong less.",
+      "noReport": "The scouts report when the transfer window opens.",
+      "moraleLabel": "Morale",
+      "listedTag": "Listed",
+      "loanedOut": "Out on loan",
+      "bidsWaiting": "{n} offers are waiting for your players — on the transfers tab."
+    },
+    "sheet": {
+      "morale": "Morale",
+      "academy": "Academy graduate",
+      "onLoanHere": "On loan with you",
+      "pot": "Potential (estimate)",
+      "value": "Value",
+      "wage": "Wage",
+      "potHint": "The estimate gets sharper the longer he trains with you and the better your facilities.",
+      "training": "Training focus",
+      "trainingHint": "Pick an attribute to work on. You see the gain at the end of each half. Young players improve faster.",
+      "weak": "Weakness",
+      "lacks": "He lacks: {what}",
+      "improved": "Last half: {what} +{n}",
+      "talk": "One-to-one talk",
+      "talkedAlready": "You've already talked to him this half.",
+      "odds": "{n}% it works",
+      "talks": {
+        "praise": "Praise him",
+        "push": "Demand more",
+        "promise": "Promise minutes",
+        "calm": "Calm him down"
+      },
+      "talkGood": {
+        "praise": "He's smiling. His confidence is sky high.",
+        "push": "He took it well. There's fire in his eyes.",
+        "promise": "He believes you. Now keep your word.",
+        "calm": "He settles down and refocuses."
+      },
+      "talkBad": {
+        "praise": "He didn't buy it. It sounded empty.",
+        "push": "He's offended. That did damage.",
+        "promise": "He's heard promises like that before…",
+        "calm": "It didn't help. He's still tense."
+      },
+      "future": "His future",
+      "list": "Transfer list him",
+      "unlist": "Take him off the list",
+      "listed": "He's listed. Clubs will start bidding.",
+      "unlisted": "Off the list. He's happy to stay.",
+      "listedHint": "A listed player draws offers in the next window — but a starter won't like it.",
+      "loanOut": "Send on loan",
+      "loanRefused": "{name} refuses to go on loan. He's hurt."
+    },
+    "board": {
+      "kicker": "Board meeting",
+      "chairman": "Club chairman",
+      "chairmanMade": "Club chairman",
+      "offer": "This is your transfer budget for the season: {amount}. Is it enough?",
+      "accept": "That's enough",
+      "askSmall": "Ask for {amount} more",
+      "askBig": "Demand {amount}",
+      "odds": "{n}% they agree",
+      "oddsRisky": "{n}% — and they may get angry",
+      "yes": "{name}: \"Fine. You've got {amount} more. Don't let us down.\"",
+      "no": "{name}: \"Not this season. Make do with what you have.\"",
+      "angry": "{name}: \"Are you serious? Don't come to me with demands like that.\" Their trust in you dropped.",
+      "ok": "Understood"
+    },
+    "growth": {
+      "skills": "Your manager skills",
+      "points": "{n} points",
+      "add": "Add a point to {what}",
+      "skill": {
+        "tactics": "Tactics",
+        "youth": "Youth development",
+        "chemistry": "Player chemistry"
+      },
+      "skillHint": {
+        "tactics": "The team plays above its level, and half-time talks hit harder.",
+        "youth": "A better academy, young players grow faster, sharper potential estimates.",
+        "chemistry": "Talks work more often, new signings settle faster, players want to join."
+      },
+      "facilities": "Facilities & staff",
+      "facilitiesHint": "Upgrade from the budget, or ask {name} to pay (once a season per facility).",
+      "facility": {
+        "scouts": "Scouts",
+        "training": "Training ground",
+        "academy": "Academy"
+      },
+      "facilityHint": {
+        "scouts": "More viewings each window, and more trustworthy potential estimates.",
+        "training": "Faster improvement in training and development.",
+        "academy": "More young players every summer, and better ones."
+      },
+      "upgraded": "{what} upgraded!",
+      "askBoard": "Ask the board",
+      "asked": "Already asked",
+      "boardPays": "{name} pays for the {what}!",
+      "boardNo": "{name} won't pay for the {what} right now.",
+      "emergency": "Ask the board for emergency money ({n}%)",
+      "emergencyYes": "The board transferred {amount} in emergency funds.",
+      "emergencyNo": "The board said no. And they weren't happy you asked.",
+      "academy": "The academy",
+      "academyHint": "Young players arrive every summer. You only see their rating — the potential is your staff's estimate.",
+      "noKids": "No academy graduates in the squad yet. They arrive in the summer.",
+      "pot": "Potential"
     }
   }
 }

@@ -94,3 +94,30 @@ export function tierShift(world: World, club: WorldClub) {
   const tier = (k: string) => world.leagues.find((l) => l.key === k)?.tier ?? 1;
   return tier(homeLeague(club)) - tier(club.leagueKey);
 }
+
+const deltaMemo = new WeakMap<World, Map<string, World>>();
+/**
+ * The world as this career sees it: league moves, plus how much stronger or
+ * weaker each club got from its transfers. Safe to call more than once.
+ */
+export function careerWorld(world: World, save: { moves?: Moves; world?: { delta?: Record<string, number> } } | null | undefined): World {
+  const moved = leagueWorld(world, save?.moves);
+  const delta = save?.world?.delta;
+  if (!delta || !Object.keys(delta).length) return moved;
+  const key = JSON.stringify(delta);
+  let byKey = deltaMemo.get(moved);
+  const hit = byKey?.get(key);
+  if (hit) return hit;
+  const out = {
+    ...moved,
+    clubs: moved.clubs.map((c) => {
+      const d = delta[c.id];
+      if (!d) return c;
+      const base = c.baseRating ?? c.teamRating;
+      return { ...c, baseRating: base, teamRating: Math.round((base + d) * 10) / 10 };
+    }),
+  };
+  if (!byKey) deltaMemo.set(moved, (byKey = new Map()));
+  byKey.set(key, out);
+  return out;
+}

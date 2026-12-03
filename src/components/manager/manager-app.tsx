@@ -1,6 +1,6 @@
 "use client";
 
-import { leagueWorld } from "@/lib/engine/manager/leagues";
+import { careerWorld } from "@/lib/engine/manager/leagues";
 import { ArrowLeftIcon, ArrowRightIcon, MenuIcon, RotateCcwIcon, XIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -55,7 +55,7 @@ export function ManagerApp({ world: baseWorld, t, c, locale }: { world: World; t
     setCreating(true);
   };
   // This career's leagues (clubs promoted and relegated along the way).
-  const world = leagueWorld(baseWorld, save?.moves);
+  const world = careerWorld(baseWorld, save);
   const BackIcon = getDir(locale) === "rtl" ? ArrowRightIcon : ArrowLeftIcon;
   const club = save?.clubId ? world.clubs.find((x) => x.id === save.clubId) : undefined;
   const props = save ? { save, world, t, c, locale, onChange: update } : null;

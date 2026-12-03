@@ -86,6 +86,7 @@ export function TrophyArt({ kind, className, title }: { kind: Trophy; className?
       {kind === "playerOfSeason" && <StarAward {...P} />}
       {kind === "goldenGlove" && <Glove {...P} />}
       {kind === "wall" && <Shield {...P} />}
+      {kind === "ballonDor" && <BallonDor {...P} />}
     </svg>
   );
 }
@@ -210,75 +211,149 @@ function LidCup({ m, hi }: Paint) {
   );
 }
 
+/** The Golden Boot: a gold football boot standing on its studs on a dark wooden block. */
 function Boot({ m, hi, dark }: Paint) {
   return (
     <>
-      <path d="M44 78 H56 L58 100 H42 Z" fill={m} />
-      <path d="M22 74 L27 30 C28 25 31 22 36 22 H50 C54 22 56 25 56 29 L57 46 C68 47 79 52 85 60 C89 66 87 74 80 76 L28 78 C24 78 22 77 22 74 Z" fill={m} />
-      {/* laces and stitching */}
-      <path d="M50 30 L56 31 M50 35 L57 36 M51 40 L57 41" stroke={dark} strokeWidth="1.2" strokeLinecap="round" opacity="0.7" />
-      <path d="M60 52 C68 54 76 58 82 66" fill="none" stroke={dark} strokeWidth="0.8" strokeDasharray="1.5 1.5" opacity="0.6" />
-      <path d="M28 32 C28 50 27 62 26 72 L24 72 C25 60 26 48 27 32 Z" fill={hi} opacity="0.6" />
-      {[30, 44, 60, 74].map((x) => (
-        <path key={x} d={`M${x} 77 h5 l-1 4 h-3 Z`} fill={m} />
+      {/* walnut block under the boot */}
+      <path d="M22 86 H78 L80 100 H20 Z" fill="#3b2412" />
+      <path d="M22 86 H78 L78.5 88 H21.5 Z" fill="#7a4a26" />
+      <rect x="40" y="91" width="20" height="4" rx="0.6" fill={m} opacity="0.9" />
+      {/* studs */}
+      {[27, 35, 58, 66, 74].map((x) => (
+        <path key={x} d={`M${x} 80 h4 l-0.6 6 h-2.8 Z`} fill={m} />
       ))}
+      {/* sole */}
+      <path d="M20 79 C20 76 22 75 25 75 L80 74 C84 74 86 76 85 79 L84 81 H22 Z" fill={m} />
+      <path d="M22 81 H84" stroke={dark} strokeWidth="0.8" opacity="0.5" />
+      {/* the upper: heel, collar, instep, toe */}
+      <path d="M24 75 C21 64 22 50 26 40 C27 36 30 33 34 33 L46 34 C48 34 49 36 49 38 L50 47 C58 49 66 53 74 58 C80 62 85 67 85 72 C85 74 83 75 80 75 Z" fill={m} />
+      {/* collar opening */}
+      <path d="M33 33 C36 30 44 30 47 33 C46 36 37 37 33 33 Z" fill={dark} opacity="0.55" />
+      {/* tongue and crossed laces */}
+      <path d="M46 34 L56 31 L58 34 L50 47 Z" fill={m} />
+      <path d="M48 38 L55 41 M47.5 42 L56 45 M49 46 L58 48 M54 38 L48 41.5 M55.5 42 L48.5 45 M57 46 L50 48" stroke={dark} strokeWidth="1" strokeLinecap="round" opacity="0.65" />
+      {/* side stripe and toe stitching */}
+      <path d="M30 62 C42 58 56 58 70 64" fill="none" stroke={dark} strokeWidth="2.2" strokeLinecap="round" opacity="0.35" />
+      <path d="M66 60 C74 63 80 67 82 72" fill="none" stroke={dark} strokeWidth="0.7" strokeDasharray="1.4 1.4" opacity="0.6" />
+      <path d="M26 42 C24 52 24 62 26 72 L24 72 C22 62 22 52 24 42 Z" fill={hi} opacity="0.7" />
+      <path d="M52 50 C60 52 68 56 74 60" fill="none" stroke="#fff" strokeOpacity="0.55" strokeWidth="1.4" strokeLinecap="round" />
     </>
   );
 }
 
-function GoldBall({ m, hi, dark }: Paint) {
+/** A real match ball pattern (hexagons and pentagons) in metal. */
+function BallPattern({ cx, cy, r, dark }: { cx: number; cy: number; r: number; dark: string }) {
+  const k = r / 26;
+  const at = (x: number, y: number) => `${(cx + x * k).toFixed(1)} ${(cy + y * k).toFixed(1)}`;
+  return (
+    <g fill="none" stroke={dark} strokeWidth={1.1 * k} strokeLinejoin="round" opacity="0.6">
+      <path d={`M${at(0, -9)} L${at(8.5, -3)} L${at(5.3, 7)} L${at(-5.3, 7)} L${at(-8.5, -3)} Z`} fill={dark} fillOpacity="0.35" />
+      <path d={`M${at(0, -9)} L${at(0, -19)} M${at(8.5, -3)} L${at(18, -7)} M${at(5.3, 7)} L${at(11, 16)} M${at(-5.3, 7)} L${at(-11, 16)} M${at(-8.5, -3)} L${at(-18, -7)}`} />
+      <path d={`M${at(0, -19)} L${at(10, -23)} M${at(0, -19)} L${at(-10, -23)} M${at(18, -7)} L${at(24, 1)} M${at(18, -7)} L${at(19, -17)} M${at(11, 16)} L${at(20, 12)} M${at(11, 16)} L${at(6, 24)} M${at(-11, 16)} L${at(-20, 12)} M${at(-11, 16)} L${at(-6, 24)} M${at(-18, -7)} L${at(-24, 1)} M${at(-18, -7)} L${at(-19, -17)}`} />
+    </g>
+  );
+}
+
+/** The playmaker award: a gold ball held up by three curved arms on a column. */
+function GoldBall({ m, g, hi, dark }: Paint) {
   return (
     <>
-      <path d="M40 100 L43 68 H57 L60 100 Z" fill={m} />
-      <ellipse cx="50" cy="68" rx="9" ry="2" fill={m} />
-      <circle cx="50" cy="40" r="26" fill={m} />
-      <g fill="none" stroke={dark} strokeWidth="1" opacity="0.55">
-        <path d="M50 28 L61 36 L57 49 L43 49 L39 36 Z" />
-        <path d="M50 28 V14 M61 36 L75 32 M57 49 L65 62 M43 49 L35 62 M39 36 L25 32" />
-      </g>
-      <path d="M50 28 L61 36 L57 49 L43 49 L39 36 Z" fill={dark} opacity="0.25" />
-      <ellipse cx="40" cy="27" rx="10" ry="7" fill={hi} opacity="0.7" />
+      <path d="M42 100 L44 74 H56 L58 100 Z" fill={m} />
+      <ellipse cx="50" cy="74" rx="8" ry="1.8" fill={g} />
+      <path d="M44 74 C36 70 30 64 28 56 L32 55 C34 62 39 67 46 70 Z M56 74 C64 70 70 64 72 56 L68 55 C66 62 61 67 54 70 Z M48 74 L48 64 H52 L52 74 Z" fill={m} />
+      <circle cx="50" cy="38" r="24" fill={m} />
+      <BallPattern cx={50} cy={38} r={24} dark={dark} />
+      <ellipse cx="41" cy="27" rx="9" ry="6" fill={hi} opacity="0.75" />
     </>
   );
 }
 
-function StarAward({ m, g, hi }: Paint) {
-  const pts = Array.from({ length: 10 }, (_, i) => {
-    const r = i % 2 ? 12 : 29;
-    const a = (Math.PI / 5) * i - Math.PI / 2;
-    return `${(50 + r * Math.cos(a)).toFixed(1)},${(38 + r * Math.sin(a)).toFixed(1)}`;
-  }).join(" ");
+/** Player of the Season: a gold statuette of a player striking the ball, on a tall column. */
+function StarAward({ m, g, hi, dark }: Paint) {
   return (
     <>
-      <path d="M45 62 H55 L58 100 H42 Z" fill={m} />
-      <ellipse cx="50" cy="62" rx="9" ry="2" fill={g} />
-      <polygon points={pts} fill={m} />
-      <polygon points={pts} fill={hi} opacity="0.25" transform="translate(50 38) scale(0.55) translate(-50 -38)" />
+      {/* column */}
+      <path d="M40 100 L42 70 H58 L60 100 Z" fill={m} />
+      <rect x="39" y="66" width="22" height="4" rx="1" fill={g} />
+      <path d="M43 72 L42 98 H44 L45 72 Z" fill={hi} opacity="0.5" />
+      {/* the player: head, body, arms out, kicking leg through the ball */}
+      <circle cx="47" cy="12" r="5" fill={m} />
+      <path d="M44 18 C42 24 42 30 44 36 L47 44 L44 54 L41 64 L46 65 L50 54 L52 46 C54 44 55 40 54 36 L52 24 C51 20 48 17 44 18 Z" fill={m} />
+      <path d="M45 22 L33 30 L35 33 L46 27 Z M52 23 L62 18 L63 21 L53 27 Z" fill={m} />
+      <path d="M51 44 L60 50 L68 46 L70 49 L61 55 L50 50 Z" fill={m} />
+      <circle cx="73" cy="44" r="5.5" fill={m} />
+      <path d="M70.5 41.5 L75 42.5 L74 46.5 L70.5 46 Z" fill={dark} opacity="0.35" />
+      <path d="M45 20 C43 26 43 32 45 38 L44 38 C42 32 42 26 44 20 Z" fill={hi} opacity="0.7" />
     </>
   );
 }
 
-function Glove({ m, hi, dark }: Paint) {
+/** The Golden Glove: a gold keeper's glove, fingers up, with the wrist strap, on a stand. */
+function Glove({ m, g, hi, dark }: Paint) {
   return (
     <>
-      <path d="M40 82 H60 L62 100 H38 Z" fill={m} />
-      <path d="M32 82 L32 46 C32 41 34 39 37 39 L37 29 C37 25 39 23 42 23 C45 23 46 25 46 28 L46 21 C46 17 48 15 51 15 C54 15 55 17 55 21 L55 25 C55 21 57 19 60 19 C63 19 64 21 64 25 L64 31 C64 28 66 26 68 26 C71 26 72 28 72 32 L72 64 C72 75 66 80 60 82 Z" fill={m} />
-      <path d="M32 58 C24 54 20 48 20 43 C20 38 24 37 28 40 L32 46" fill={m} />
-      <path d="M46 30 V50 M55 26 V50 M64 32 V52" stroke={dark} strokeOpacity="0.45" fill="none" />
-      <rect x="32" y="70" width="40" height="7" rx="1" fill={m} />
-      <path d="M35 44 V68 L33 68 V44 Z" fill={hi} opacity="0.6" />
+      <path d="M40 88 H60 L62 100 H38 Z" fill={m} />
+      <rect x="36" y="84" width="28" height="4" rx="1" fill={g} />
+      {/* wrist and strap */}
+      <path d="M36 84 L35 64 H67 L66 84 Z" fill={m} />
+      <path d="M34 66 H68 L68 74 H34 Z" fill={m} />
+      <path d="M34 70 H68" stroke={dark} strokeWidth="0.8" opacity="0.5" />
+      <rect x="58" y="65" width="9" height="8" rx="1.5" fill={dark} opacity="0.35" />
+      {/* palm and four fingers */}
+      <path d="M35 64 L35 40 C35 37 37 35 40 35 L40 20 C40 16 42 14 45 14 C48 14 49 16 49 20 L49 12 C49 8 51 6 54 6 C57 6 58 8 58 12 L58 16 C58 13 60 11 63 11 C66 11 67 13 67 17 L67 24 C67 21 69 19 71 19 C74 19 75 21 75 25 L75 52 C75 58 72 62 67 64 Z" fill={m} />
+      {/* thumb */}
+      <path d="M35 50 C28 47 22 42 21 36 C20 31 24 29 28 32 L35 40" fill={m} />
+      <path d="M49 21 V44 M58 17 V44 M67 25 V46" stroke={dark} strokeOpacity="0.45" fill="none" strokeWidth="1.1" />
+      {/* latex palm grip */}
+      <path d="M40 38 C46 42 60 42 72 38" fill="none" stroke={dark} strokeOpacity="0.3" strokeWidth="1" />
+      <path d="M38 42 V62 L36.5 62 V42 Z" fill={hi} opacity="0.7" />
+      <path d="M42 18 V34 L41 34 V18 Z" fill={hi} opacity="0.5" />
     </>
   );
 }
 
+/** Best defender: a silver shield plaque on an easel, gold laurels around it. */
 function Shield({ m, g, dark, hi }: Paint) {
   return (
     <>
-      <path d="M44 78 H56 L58 100 H42 Z" fill={m} />
-      <path d="M50 10 L80 20 V46 C80 68 66 80 50 88 C34 80 20 68 20 46 V20 Z" fill={m} />
-      <path d="M50 20 L70 27 V46 C70 62 60 71 50 76 C40 71 30 62 30 46 V27 Z" fill="none" stroke={g} strokeWidth="1.6" />
-      <path d="M41 46 L48 53 L61 38" fill="none" stroke={dark} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M24 22 V46 C24 58 28 66 34 72 L31 72 C25 66 22 58 22 46 V22 Z" fill={hi} opacity="0.55" />
+      <path d="M44 84 H56 L58 100 H42 Z" fill={m} />
+      {/* laurel wreath */}
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <g key={i}>
+          <ellipse cx={22 + i * 1.2} cy={70 - i * 10} rx="3.2" ry="6" transform={`rotate(${-30 + i * 6} ${22 + i * 1.2} ${70 - i * 10})`} fill={g} />
+          <ellipse cx={78 - i * 1.2} cy={70 - i * 10} rx="3.2" ry="6" transform={`rotate(${30 - i * 6} ${78 - i * 1.2} ${70 - i * 10})`} fill={g} />
+        </g>
+      ))}
+      <path d="M50 10 L78 19 V44 C78 64 66 76 50 84 C34 76 22 64 22 44 V19 Z" fill={m} />
+      <path d="M50 17 L71 24 V44 C71 60 61 70 50 76 C39 70 29 60 29 44 V24 Z" fill="none" stroke={g} strokeWidth="1.6" />
+      {/* engraved crossed boots-and-ball? a simple bold ball and wall */}
+      <circle cx="50" cy="40" r="8" fill={dark} opacity="0.25" />
+      <path d="M38 56 H62 M38 51 H62 M44 51 V56 M56 51 V56 M50 56 V61 M38 61 H62" stroke={dark} strokeWidth="1.6" opacity="0.5" />
+      <path d="M25 21 V44 C25 56 29 64 35 70 L32 70 C26 64 23 56 23 44 V21 Z" fill={hi} opacity="0.6" />
+    </>
+  );
+}
+
+/** The Ballon d'Or: a big gold ball on a short gold collar and a round base. */
+function BallonDor({ m, g, hi, dark }: Paint) {
+  return (
+    <>
+      <path d="M34 100 C34 92 40 88 50 88 C60 88 66 92 66 100 Z" fill={m} />
+      <ellipse cx="50" cy="88" rx="12" ry="2.6" fill={g} />
+      <path d="M43 88 C43 80 46 76 50 76 C54 76 57 80 57 88 Z" fill={m} />
+      <circle cx="50" cy="44" r="33" fill={m} />
+      {/* curved panel seams of the ball */}
+      <g fill="none" stroke={dark} strokeWidth="1.2" opacity="0.55">
+        <path d="M17 44 C30 34 70 34 83 44" />
+        <path d="M17 44 C30 54 70 54 83 44" opacity="0.6" />
+        <path d="M50 11 C40 24 40 64 50 77" />
+        <path d="M50 11 C60 24 60 64 50 77" opacity="0.6" />
+        <path d="M27 21 C38 30 38 58 27 67" opacity="0.5" />
+        <path d="M73 21 C62 30 62 58 73 67" opacity="0.5" />
+      </g>
+      <ellipse cx="38" cy="27" rx="13" ry="8" fill={hi} opacity="0.8" />
+      <circle cx="50" cy="44" r="33" fill="none" stroke="#fff7d6" strokeOpacity="0.35" strokeWidth="1" />
     </>
   );
 }

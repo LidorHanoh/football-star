@@ -11,7 +11,8 @@ export const WAGE_SHARE = 0.7;
 
 /** A player's wage for a season (€): follows his market value. */
 export const wageOf = (p: Pick<MPlayer, "rating" | "age">) => Math.max(10_000, Math.round((playerValue(p.rating, p.age) * 0.15) / 1000) * 1000);
-export const wageBill = (squad: Pick<MPlayer, "rating" | "age">[]) => squad.reduce((a, p) => a + wageOf(p), 0);
+/** What the squad costs a season: agreed wages, or what each player's value says. */
+export const wageBill = (squad: (Pick<MPlayer, "rating" | "age"> & { wage?: number })[]) => squad.reduce((a, p) => a + (p.wage ?? wageOf(p)), 0);
 
 /** The club's yearly income (gate + TV + sponsors) at its normal level. */
 export const incomeFor = (squad: Pick<MPlayer, "rating" | "age">[]) => Math.round(wageBill(squad) / WAGE_SHARE / 10_000) * 10_000;
