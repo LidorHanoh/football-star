@@ -3574,7 +3574,82 @@
       "fullTime": "Derby full time",
       "yourRating": "Your rating: {r}",
       "toCelebrate": "Celebrate ▸",
-      "continue": "Continue skipping ▸"
+      "continue": "Continue skipping ▸",
+      "pyro": "Flares and smoke in the stands",
+      "insults": [
+        "{club} = nothing",
+        "Losers since forever",
+        "Your trophy cabinet is full of dust",
+        "Professional crybabies",
+        "{club} — a club of once a decade",
+        "{name}, back to the youth team!",
+        "{name} — even your mum doesn't clap",
+        "Go play in the fourth division",
+        "Empty stand, empty heart",
+        "Forever second in this city",
+        "{club}: 100% noise, 0% trophies",
+        "{name} = an Instagram footballer"
+      ],
+      "replies": [
+        "This city is ours",
+        "{them} — you're invisible here",
+        "Quiet! The champions are talking",
+        "Count your trophies… to zero",
+        "You'll never be us",
+        "{name} — shut them up!",
+        "90 minutes of hell for you",
+        "Our house, our rules"
+      ],
+      "play": {
+        "title": "Derby moment",
+        "kicker": "Minute {min} · the derby is on fire",
+        "scenes": [
+          "The ball's at your feet, their end is booing and flares are flying behind the goal. What do you do?",
+          "It's wide open, everyone's tired and the crowd won't stop singing. Your moment — what now?"
+        ],
+        "actions": {
+          "foul": "A hard foul — stop their attack",
+          "longShot": "Shoot from distance",
+          "solo": "Take it on alone",
+          "crowd": "Fire up our end",
+          "header": "Go up for a header",
+          "keyPass": "Key pass to the striker",
+          "dive": "Go down in the box for a penalty",
+          "provoke": "Wind up their hothead",
+          "slowDown": "Slow the game down"
+        },
+        "hints": {
+          "foul": "Stops a sure goal — but probably a yellow",
+          "longShot": "Hard, but a goal like that lasts forever",
+          "solo": "Beat them all — or lose the ball",
+          "crowd": "Arms up, the crowd drives the team on",
+          "header": "Height and strength decide — a goal from a high ball",
+          "keyPass": "Vision and passing — an assist",
+          "dive": "A penalty if the ref buys it — a yellow if not",
+          "provoke": "If he snaps — red for him, the edge to you",
+          "slowDown": "Fewer chances for them — or a time-wasting yellow"
+        },
+        "results": {
+          "foulOk": "{name} goes in hard and stops the break. Whistle — their end goes mad.",
+          "foulNo": "{name} is a split second late — they carry on and score.",
+          "longShotOk": "{name} from 30 yards — top corner!!! The stadium explodes!",
+          "longShotNo": "{name} shoots from distance — way over. Their end laughs.",
+          "soloOk": "{name} beats one, two, three — and buries it!",
+          "soloNo": "{name} tries it alone and loses the ball. The coach holds his head.",
+          "crowdOk": "{name} raises his arms, our end erupts — and the team scores on the wave!",
+          "crowdNo": "{name} whips up the crowd but it doesn't help. The ref warns him.",
+          "headerOk": "{name} rises above everyone — header into the net!",
+          "headerNo": "{name} goes up for it and misses by inches.",
+          "keyPassOk": "A perfect ball from {name} — and the striker finishes! Assist!",
+          "keyPassNo": "{name} tries the killer pass — intercepted.",
+          "diveOk": "{name} goes down in the box — penalty! And he scores it himself!",
+          "diveNo": "The ref doesn't buy it. {name} is booked for diving and their end celebrates.",
+          "provokeOk": "{name} whispers something — he snaps and sees red! Against ten men, you score!",
+          "provokeNo": "{name} winds him up, but he stays calm. The ref books {name}.",
+          "slowDownOk": "{name} keeps it in the corner and takes the air out of them. They get nothing.",
+          "slowDownNo": "{name} wastes time in front of the ref — and their end throws lighters at him."
+        }
+      }
     },
     "teams": {
       "title": "Teams of the year",

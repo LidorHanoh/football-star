@@ -151,3 +151,56 @@ describe("the place quiz", () => {
     expect(JSON.stringify(QUIZ)).toBe(before);
   });
 });
+
+describe("derby calls inside the match", () => {
+  it("a call changes the score, the table and is played only once", async () => {
+    const { derbyAction, derbyChance, canPlayRound } = await import("./derby-play");
+    const ta = RIVALRIES.find((r) => r.id === "telAviv")!;
+    let tried = 0;
+    let scored = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const s = pro(seed);
+      const at = { ...s, contract: { ...s.contract!, clubId: ta.a } };
+      const after = playHalf({ ...at, season: { ...at.season!, leagueKey: world.clubs.find((c) => c.id === ta.a)!.leagueKey } }, world).save;
+      const idx = after.season!.matches.findIndex((m) => m.derby && canPlayRound(m, 0) && !m.comp);
+      if (idx < 0) continue;
+      tried++;
+      const m = after.season!.matches[idx];
+      const chance = derbyChance(after, m, "longShot", 70);
+      expect(chance).toBeGreaterThan(0.05);
+      expect(chance).toBeLessThan(0.9);
+      const r = derbyAction(after, idx, 0, "longShot", 70);
+      const n = r.save.season!.matches[idx];
+      expect(n.derbyPlays?.[0]?.a).toBe("longShot");
+      const pts = (x: CareerSave) => x.season!.table.find((row) => row.clubId === ta.a)!;
+      if (r.play.ok) {
+        scored++;
+        expect(n.goalsFor).toBe(m.goalsFor + 1);
+        expect(n.goals).toBe(m.goals + 1);
+        expect(pts(r.save).gf).toBe(pts(after).gf + 1);
+      } else expect(n.goalsFor).toBe(m.goalsFor);
+      // A second try at the same call changes nothing.
+      expect(derbyAction(r.save, idx, 0, "solo", 70).save).toBe(r.save);
+    }
+    expect(tried).toBeGreaterThan(0);
+    expect(scored).toBeLessThan(tried);
+  });
+});
+
+describe("derby moments vary", () => {
+  it("six of nine calls, at a different minute each derby", async () => {
+    const { derbyMinute, derbyOptions, DERBY_OPTIONS } = await import("./derby-play");
+    const s = pro(2);
+    const ms = Array.from({ length: 12 }, (_, i) => ({ half: 1 as const, round: i + 1, opponentId: `o${i}` }));
+    const first = new Set(ms.map((m) => derbyMinute(m, 0)));
+    expect(first.size).toBeGreaterThan(4);
+    for (const m of ms) {
+      expect(derbyMinute(m, 0)).toBeLessThan(45);
+      expect(derbyMinute(m, 1)).toBeGreaterThan(45);
+      const o = derbyOptions(s, m, 0);
+      expect(o).toHaveLength(DERBY_OPTIONS);
+      expect(new Set(o).size).toBe(DERBY_OPTIONS);
+    }
+    expect(new Set(ms.map((m) => derbyOptions(s, m, 0).join())).size).toBeGreaterThan(3);
+  });
+});

@@ -6,6 +6,7 @@ import type { Locale } from "@/i18n/config";
 import { overall } from "@/lib/engine/attrs";
 import { aerial, bodyAttrs, bodyOf, HEIGHT, STYLE_FX, STYLES, styleOf, WEIGHT, type GoalHow, type PlayStyle } from "@/lib/engine/body";
 import { CELEBRATE_FX, type Celebration, rivalryOf } from "@/lib/engine/derby";
+import { canPlayRound, DERBY_ROUNDS, derbyChance, derbyMinute, derbyOptions, type DerbyAction, type DerbyPlay } from "@/lib/engine/derby-play";
 import { clubKit, hash, type Kit } from "@/lib/engine/people";
 import { complain, complainChance, deployedAt, learnedOf, playingRating, switchChance, switchTargets, askToSwitch } from "@/lib/engine/position";
 import { positionStats } from "@/lib/engine/pstats";
@@ -294,58 +295,109 @@ export function BetrayalTakeover({ save, world, t, locale, onClose }: { save: Ca
 const surnameOf = (save: CareerSave) => save.player.name.split(" ").at(-1) ?? save.player.name;
 
 // ---------------------------------------------------------------------------
-// Derbies: the tifo, the atmosphere, celebrating in front of their fans
+// Derbies: the tifo, the pyro, the insults, your calls in the match,
+// celebrating in front of their fans
 // ---------------------------------------------------------------------------
 
 const rnd = (i: number, k: number) => (((Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1) + 1) % 1;
+const FILL_BOX = { transformBox: "fill-box", transformOrigin: "center" } as const;
 
-/** A stand of fans in their colours holding up a giant banner (flares when it's hot). */
-export function Tifo({ kit, text, fire, className }: { kit: Kit; text: string; fire?: boolean; className?: string }) {
+/** A stand of fans in their colours holding up a giant banner — flares, smoke and sparks when it's hot. */
+export function Tifo({ kit, text, fire, label, className }: { kit: Kit; text: string; fire?: boolean; label?: string; className?: string }) {
   return (
-    <div className={cn("relative overflow-hidden rounded-2xl border border-white/10 bg-[#0b1220] shadow-2xl", className)}>
-      <svg viewBox="0 0 160 70" preserveAspectRatio="xMidYMid slice" className="block aspect-[16/7] w-full" aria-hidden>
-        <rect width="160" height="70" fill="#0b1220" />
-        {Array.from({ length: 7 }, (_, row) =>
+    <figure className={cn("relative overflow-hidden rounded-2xl border border-white/10 bg-[#0b1220] shadow-2xl", className)}>
+      <svg viewBox="0 0 160 76" preserveAspectRatio="xMidYMid slice" className="block aspect-[16/7.6] w-full" aria-hidden>
+        <rect width="160" height="76" fill="#0b1220" />
+        {Array.from({ length: 8 }, (_, row) =>
           Array.from({ length: 34 }, (_, i) => {
             const x = i * 4.8 + (row % 2) * 2.4;
-            const y = 8 + row * 9;
+            const y = 6 + row * 8.6;
             const c = (i + row) % 3 === 0 ? kit.secondary : kit.primary;
-            return <rect key={`${row}-${i}`} x={x - 2} y={y} width={4.2} height={8} fill={c} opacity={0.92} className="motion-safe:animate-[crowd_0.5s_ease-in-out_infinite]" style={{ animationDelay: `${((i * 7 + row) % 10) / 20}s` }} />;
+            return <rect key={`${row}-${i}`} x={x - 2} y={y} width={4.2} height={7.6} fill={c} opacity={0.92} className="motion-safe:animate-[crowd_0.5s_ease-in-out_infinite]" style={{ animationDelay: `${((i * 7 + row) % 10) / 20}s` }} />;
           }),
         )}
+        {/* scarves held up along the front */}
+        {Array.from({ length: 16 }, (_, i) => (
+          <rect key={`s${i}`} x={4 + i * 9.8} y={66} width={7} height={2.2} fill={i % 2 ? kit.primary : kit.secondary} className="motion-safe:animate-[crowd_0.4s_ease-in-out_infinite]" style={{ animationDelay: `${(i % 4) / 10}s` }} />
+        ))}
         {/* the banner */}
-        <g className="motion-safe:animate-[sway_2.4s_ease-in-out_infinite]" style={{ transformOrigin: "80px 35px" }}>
-          <rect x={10} y={22} width={140} height={26} rx={1} fill={kit.primary} stroke={kit.secondary} strokeWidth={1.5} />
-          <text x={80} y={39.5} textAnchor="middle" fontSize={text.length > 22 ? 6.5 : 8.5} fontWeight={900} fill={kit.text}>
+        <g className="motion-safe:animate-[sway_2.4s_ease-in-out_infinite]" style={{ transformOrigin: "80px 34px" }}>
+          <rect x={8} y={20} width={144} height={27} rx={1} fill={kit.primary} stroke={kit.secondary} strokeWidth={1.6} />
+          <text x={80} y={37.5} textAnchor="middle" fontSize={text.length > 26 ? 5.8 : text.length > 18 ? 7 : 8.8} fontWeight={900} fill={kit.text}>
             {text}
           </text>
         </g>
         {fire &&
-          [12, 40, 118, 148].map((x, i) => (
+          [9, 28, 52, 108, 131, 151].map((x, i) => (
             <g key={i}>
-              <circle cx={x} cy={60} r={6 + rnd(i, 1) * 3} fill="#f97316" opacity={0.55} className="motion-safe:animate-pulse" />
-              <circle cx={x} cy={60} r={2.2} fill="#fff7ed" />
-              <ellipse cx={x + 4} cy={44} rx={10} ry={6} fill="#94a3b8" opacity={0.18} />
+              {/* smoke drifting up */}
+              {[0, 1, 2].map((k) => (
+                <circle key={k} cx={x + (k - 1) * 3} cy={58} r={4 + k} fill={i % 2 ? "#fca5a5" : "#cbd5e1"} opacity={0.35} className="motion-safe:animate-[smoke_2.6s_ease-out_infinite]" style={{ ...FILL_BOX, animationDelay: `${k * 0.8 + rnd(i, k)}s` }} />
+              ))}
+              {/* the flare */}
+              <circle cx={x} cy={62} r={5.5 + rnd(i, 1) * 2.5} fill="#ef4444" opacity={0.55} className="motion-safe:animate-[flare_0.35s_ease-in-out_infinite]" style={{ ...FILL_BOX, animationDelay: `${rnd(i, 2) * 0.3}s` }} />
+              <circle cx={x} cy={62} r={2.6} fill="#fde68a" className="motion-safe:animate-[flare_0.25s_ease-in-out_infinite]" style={FILL_BOX} />
+              <circle cx={x} cy={62} r={1.1} fill="#ffffff" />
+              {/* sparks */}
+              {[0, 1, 2, 3].map((k) => (
+                <circle key={`p${k}`} cx={x + (rnd(i, k + 5) - 0.5) * 10} cy={56 - rnd(i, k + 9) * 8} r={0.5} fill="#fbbf24" className="motion-safe:animate-pulse" style={{ animationDelay: `${k * 0.15}s` }} />
+              ))}
             </g>
           ))}
+        {fire && <rect width="160" height="76" fill="url(#fs-red-glow)" opacity={0.35} />}
+        <defs>
+          <radialGradient id="fs-red-glow" cx="50%" cy="100%" r="80%">
+            <stop offset="0%" stopColor="#ef4444" />
+            <stop offset="100%" stopColor="#ef4444" stopOpacity={0} />
+          </radialGradient>
+        </defs>
       </svg>
+      {label && <figcaption className="absolute start-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-bold text-white">{label}</figcaption>}
+    </figure>
+  );
+}
+
+/** Flares burning along the bottom of the match card. */
+export function PyroStrip() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-16 overflow-hidden">
+      <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-rose-600/45 to-transparent" />
+      {[6, 22, 41, 60, 79, 94].map((x, i) => (
+        <span key={i} className="absolute bottom-1" style={{ left: `${x}%` }}>
+          <span className="absolute -top-8 -left-4 size-8 rounded-full bg-slate-300/30 blur-md motion-safe:animate-[smoke_2.4s_ease-out_infinite]" style={{ animationDelay: `${i * 0.35}s` }} />
+          <span className="block size-3 rounded-full bg-amber-200 shadow-[0_0_14px_6px_rgba(239,68,68,0.85)] motion-safe:animate-[flare_0.3s_ease-in-out_infinite]" style={{ animationDelay: `${i * 0.07}s` }} />
+        </span>
+      ))}
     </div>
   );
 }
 
-/** Before a derby: what it means, the stands, the hate. */
+/** The two banners of a derby: their end insults you; yours answers (a traitor gets his own). */
+export function derbyBanners(save: CareerSave, m: MatchResult, world: World, t: CareerDict, locale: Locale) {
+  const d = t.derby;
+  const myId = save.contract!.clubId;
+  const opp = world.clubs.find((c) => c.id === m.opponentId);
+  const me = world.clubs.find((c) => c.id === myId);
+  const traitor = m.derby === "traitor" || (save.betrayal?.from === m.opponentId && save.betrayal.to === myId);
+  const seed = hash(`${save.id}:${save.season?.year}:${m.half}:${m.round}:${m.opponentId}`);
+  const pick = (list: string[], k: number) => list[(seed + k * 7) % list.length];
+  const params = { name: surnameOf(save), club: clubName(world, myId, locale), them: clubName(world, m.opponentId, locale) };
+  const red = { primary: "#dc2626", secondary: "#fff", text: "#fff" };
+  return {
+    theirs: { kit: opp ? clubKit(opp) : red, text: fill(pick(traitor ? d.traitorBanners : d.insults, 0), params) },
+    ours: { kit: me ? clubKit(me) : red, text: fill(pick(d.replies, 1), params) },
+    traitor,
+  };
+}
+
+/** Before a derby: what it means, both ends, the hate, the pyro. */
 export function DerbyTakeover({ save, m, world, t, locale, onClose }: { save: CareerSave; m: MatchResult; world: World; t: CareerDict; locale: Locale; onClose: () => void }) {
   const d = t.derby;
   const myId = save.contract!.clubId;
   const opp = world.clubs.find((c) => c.id === m.opponentId);
   const me = world.clubs.find((c) => c.id === myId);
   const rv = rivalryOf(myId, m.opponentId);
-  const traitor = m.derby === "traitor" || (save.betrayal?.from === m.opponentId && save.betrayal.to === myId);
-  // The banner in their end (at their place) or ours (at home): aimed at the other side.
-  const theirs = !m.home || traitor;
-  const kit = theirs && opp ? clubKit(opp) : me ? clubKit(me) : { primary: "#dc2626", secondary: "#fff", text: "#fff" };
-  const banners = traitor ? d.traitorBanners : theirs ? d.awayBanners : d.homeBanners;
-  const text = fill(banners[hash(`${save.id}:${m.round}:${m.half}`) % banners.length], { name: surnameOf(save), club: clubName(world, theirs ? myId : m.opponentId, locale) });
+  const { theirs, ours, traitor } = derbyBanners(save, m, world, t, locale);
   return (
     <Takeover tone="bad" label={d.day}>
       <div className="text-center">
@@ -356,16 +408,77 @@ export function DerbyTakeover({ save, m, world, t, locale, onClose }: { save: Ca
           <span className="font-heading text-xl font-black text-white/70">VS</span>
           {opp && <span className="grid size-14 place-items-center rounded-2xl bg-white"><Crest club={opp} className="size-11" /></span>}
         </div>
-        <Tifo kit={kit} text={text} fire className="mt-4" />
-        <p className="mt-2 text-xs text-white/60">{theirs ? d.theirEnd : d.ourEnd}</p>
+        <Tifo kit={theirs.kit} text={theirs.text} fire label={`😡 ${d.theirEnd}`} className="mt-4" />
+        <Tifo kit={ours.kit} text={ours.text} fire label={`💪 ${d.ourEnd}`} className="mt-2" />
         <div className="mt-3 flex flex-wrap justify-center gap-1.5">
           <span className="rounded-full bg-amber-400/20 px-2.5 py-1 text-xs font-bold text-amber-100">🟨 {d.fouls}</span>
+          <span className="rounded-full bg-rose-400/20 px-2.5 py-1 text-xs font-bold text-rose-100">🧨 {d.pyro}</span>
           {(rv?.goals ?? 1) >= 1.1 && <span className="rounded-full bg-emerald-400/20 px-2.5 py-1 text-xs font-bold text-emerald-100">⚽ {d.goals}</span>}
           {traitor && <span className="rounded-full bg-rose-400/25 px-2.5 py-1 text-xs font-bold text-rose-100">😡 {d.booed}</span>}
         </div>
         <Button size="lg" className="mt-6 h-14 w-full bg-white text-base font-black text-black hover:bg-white/90" onClick={onClose} autoFocus>
           {d.kickOff}
         </Button>
+      </div>
+    </Takeover>
+  );
+}
+
+const ACTION_ICON: Record<DerbyAction, string> = { foul: "🦵", longShot: "🚀", solo: "🌪️", crowd: "📣", header: "🗼", keyPass: "🎯", dive: "🎭", provoke: "😈", slowDown: "🐢" };
+
+/** A moment inside the derby: what do you do? (odds shown; the dice decide) */
+export function DerbyPlayTakeover({ save, m, round, oppLevel, t, onPick, onClose }: { save: CareerSave; m: MatchResult; round: number; oppLevel: number; t: CareerDict; onPick: (a: DerbyAction) => { play: DerbyPlay }; onClose: () => void }) {
+  const d = t.derby.play;
+  const [res, setRes] = useState<DerbyPlay | null>(null);
+  // The score as it stood at that minute (roughly), frozen when the moment opens.
+  const minute = derbyMinute(m, round);
+  const [score] = useState(() => [Math.round((m.goalsFor * minute) / 90), Math.round((m.goalsAgainst * minute) / 90)]);
+  const [options] = useState(() => derbyOptions(save, m, round));
+  const odds = (a: DerbyAction) => Math.round(derbyChance(save, m, a, oppLevel) * 100);
+  return (
+    <Takeover tone={res ? (res.ok ? "good" : "bad") : "bad"} label={d.title}>
+      <div className="text-center">
+        <p className="text-xs font-black tracking-[0.3em] text-rose-200 uppercase">
+          🔥 {fill(d.kicker, { min: minute })}
+        </p>
+        <p className="mt-1 font-heading text-4xl font-black tabular-nums" dir="ltr">
+          {score[0]}–{score[1]}
+        </p>
+        <h2 className="mt-2 font-heading text-xl leading-tight font-black">{d.scenes[hash(`${m.round}:${m.opponentId}:${round}`) % d.scenes.length]}</h2>
+        {!res ? (
+          <ul className="mt-5 grid gap-2 text-start">
+            {options.map((a) => (
+              <li key={a}>
+                <button type="button" onClick={() => setRes(onPick(a).play)} className="flex w-full items-center gap-3 rounded-2xl bg-white/10 p-3 ring-1 ring-white/15 transition hover:bg-white/15 active:scale-[0.98]">
+                  <span className="text-3xl" aria-hidden>
+                    {ACTION_ICON[a]}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-bold">{d.actions[a]}</span>
+                    <span className="block text-xs text-white/70">{d.hints[a]}</span>
+                  </span>
+                  <span className="shrink-0 text-end">
+                    <span className="block font-heading text-xl font-black tabular-nums">{odds(a)}%</span>
+                    <span className="block h-1.5 w-12 overflow-hidden rounded-full bg-white/15">
+                      <span className="block h-full rounded-full bg-amber-400" style={{ width: `${odds(a)}%` }} />
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <>
+            <p className="animate-pop mt-5 text-6xl" aria-hidden>
+              {res.ok ? ({ foul: "🛑", crowd: "🔊", provoke: "🟥", slowDown: "⏳", keyPass: "🅰️" } as Partial<Record<DerbyAction, string>>)[res.a] ?? "⚽" : res.a === "foul" ? "😱" : "😤"}
+            </p>
+            <p className="mt-3 text-lg font-bold">{fill(d.results[`${res.a}${res.ok ? "Ok" : "No"}` as keyof typeof d.results], { name: surnameOf(save) })}</p>
+            {res.card && <p className="mt-2 inline-block rounded-lg bg-amber-400 px-3 py-1 text-sm font-black text-black">🟨 {t.cards.yellow}</p>}
+            <Button size="lg" className="mt-6 h-14 w-full bg-white text-base font-black text-black hover:bg-white/90" onClick={onClose} autoFocus>
+              {t.next}
+            </Button>
+          </>
+        )}
       </div>
     </Takeover>
   );
@@ -418,12 +531,20 @@ export function CelebrateTakeover({ m, t, onPick, onClose }: { save?: CareerSave
 /** One line for a goal of yours: how it went in. */
 export const goalLine = (t: CareerDict, how: GoalHow | undefined, name: string) => fill(how ? t.play.how[how] : t.play.ticker.goalMe, { name });
 
-/** While skipping: the derby gets its own stop — the stands, the score, your goals. */
-export function DerbyFocus({ save, m, world, t, locale, onPick, onClose }: { save: CareerSave; m: MatchResult; world: World; t: CareerDict; locale: Locale; onPick: (c: Celebration) => { booked: boolean }; onClose: () => void }) {
-  const [step, setStep] = useState<"stands" | "result" | "celebrate">("stands");
+/**
+ * While skipping: the derby gets its own stop — both ends of the stadium, your
+ * calls in the match (one each half), the final score, then the celebration.
+ */
+export function DerbyFocus({ save, m, world, t, locale, oppLevel, onPlay, onPick, onClose }: { save: CareerSave; m: MatchResult; world: World; t: CareerDict; locale: Locale; oppLevel: number; onPlay: (round: number, a: DerbyAction) => { play: DerbyPlay }; onPick: (c: Celebration) => { booked: boolean }; onClose: () => void }) {
+  const rounds = Array.from({ length: DERBY_ROUNDS }, (_, r) => r);
+  // The calls you get are fixed when the derby opens (an early booking doesn't take the second away).
+  const [mine] = useState(() => rounds.filter((r) => canPlayRound(m, r)));
+  const [step, setStep] = useState<"stands" | number | "result" | "celebrate">("stands");
   const d = t.derby;
-  if (step === "stands") return <DerbyTakeover save={save} m={m} world={world} t={t} locale={locale} onClose={() => setStep("result")} />;
-  if (step === "celebrate") return <CelebrateTakeover save={save} m={m} t={t} onPick={onPick} onClose={onClose} />;
+  const after = (k: number) => (k + 1 < mine.length ? mine[k + 1] : "result");
+  if (step === "stands") return <DerbyTakeover save={save} m={m} world={world} t={t} locale={locale} onClose={() => setStep(mine.length ? mine[0] : "result")} />;
+  if (typeof step === "number") return <DerbyPlayTakeover key={`r${step}`} save={save} m={m} round={step} oppLevel={oppLevel} t={t} onPick={(a) => onPlay(step, a)} onClose={() => setStep(after(mine.indexOf(step)))} />;
+  if (step === "celebrate") return <CelebrateTakeover m={m} t={t} onPick={onPick} onClose={onClose} />;
   const res = m.goalsFor > m.goalsAgainst ? "w" : m.goalsFor === m.goalsAgainst ? "d" : "l";
   const surname = surnameOf(save);
   return (
@@ -441,6 +562,11 @@ export function DerbyFocus({ save, m, world, t, locale, onPick, onClose }: { sav
             </li>
           ))}
           {m.assists > 0 && <li className="rounded-xl bg-sky-400 px-3 py-2 font-bold text-black">🅰 {fill(t.play.ticker.assist, { name: surname })}{m.assists > 1 ? ` ×${m.assists}` : ""}</li>}
+          {(m.derbyPlays ?? []).filter(Boolean).map((p, i) => (
+            <li key={`p${i}`} className="rounded-xl bg-white/10 px-3 py-2 font-semibold">
+              {ACTION_ICON[p.a]} {fill(d.play.results[`${p.a}${p.ok ? "Ok" : "No"}` as keyof typeof d.play.results], { name: surname })}
+            </li>
+          ))}
           {m.yellow && <li className="rounded-xl bg-white/10 px-3 py-2 font-bold">🟨 {t.cards.yellow}</li>}
           {m.red && <li className="rounded-xl bg-rose-600 px-3 py-2 font-bold">🟥 {t.cards.sentOff}</li>}
           {!m.minutes && <li className="rounded-xl bg-white/10 px-3 py-2">{t.dashboard.didNotPlay}</li>}
@@ -453,6 +579,7 @@ export function DerbyFocus({ save, m, world, t, locale, onPick, onClose }: { sav
     </Takeover>
   );
 }
+
 
 // ---------------------------------------------------------------------------
 // Teams of the year

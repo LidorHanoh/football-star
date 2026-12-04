@@ -27,6 +27,7 @@ import { TriviaTakeover, useTriviaData } from "./trivia";
 import { type SquadPlayer, useSquad } from "./use-squad";
 import { WinterWindow } from "./winter-window";
 import { celebrate } from "@/lib/engine/derby";
+import { derbyAction } from "@/lib/engine/derby-play";
 import { hash } from "@/lib/engine/people";
 import { DerbyFocus, PositionStats } from "./v16";
 
@@ -163,6 +164,12 @@ export function SkipSeason({ save: start, world: baseWorld, t, locale, onDone }:
         world={careerWorld(baseWorld, { world: reel.next.world })}
         t={t}
         locale={locale}
+        oppLevel={careerWorld(baseWorld, { world: reel.next.world }).clubs.find((c) => c.id === reel.matches[k].opponentId)?.teamRating ?? 70}
+        onPlay={(round, a) => {
+          const r = derbyAction(reel.next, reel.from + k, round, a, careerWorld(baseWorld, { world: reel.next.world }).clubs.find((c) => c.id === reel.matches[k].opponentId)?.teamRating ?? 70);
+          setReel((x) => (x ? { ...x, next: r.save, matches: (r.save.season?.matches ?? []).slice(x.from) } : x));
+          return { play: r.play };
+        }}
         onPick={(c) => {
           const r = celebrate(reel.next, reel.from + k, c, hash);
           setReel((x) => (x ? { ...x, next: r.save, matches: (r.save.season?.matches ?? []).slice(x.from) } : x));

@@ -3559,10 +3559,11 @@
         "{name} — be afraid"
       ],
       "traitorBanners": [
-        "{name} traitor",
+        "{name} traitor son of a bitch",
+        "{name} — dead to us, you piece of shit",
         "Judas {name}",
-        "{name} — dead to us",
-        "You sold the badge, {name}"
+        "You sold the badge, you trash",
+        "{name} — booed every touch, bastard"
       ],
       "celebrateTitle": "A derby goal! How do you celebrate?",
       "provoke": "🤫 Run to their end and shush them",
@@ -3574,7 +3575,86 @@
       "fullTime": "Derby full time",
       "yourRating": "Your rating: {r}",
       "toCelebrate": "Celebrate ▸",
-      "continue": "Continue skipping ▸"
+      "continue": "Continue skipping ▸",
+      "pyro": "Flares and smoke in the stands",
+      "insults": [
+        "{club} — sons of bitches",
+        "F*** {club}",
+        "You pieces of trash",
+        "{club} = a shit club",
+        "Go f*** yourselves, losers",
+        "{name} son of a bitch",
+        "{name} — piece of shit, back to the youth team",
+        "Bastards, now and forever",
+        "Shut up, you donkeys",
+        "{club} — fourth division next year, you pissers",
+        "Your mums are crying in the stands",
+        "{name}, even your mum curses you"
+      ],
+      "replies": [
+        "{them} — go f*** yourselves",
+        "Quiet, donkeys, the champions are talking",
+        "This city is ours, damn it",
+        "{them} = trash without trophies",
+        "90 minutes of hell, you bastards",
+        "{name} — rip their net apart!",
+        "{them}, count your trophies… to zero, losers",
+        "Our house — shut your mouths"
+      ],
+      "play": {
+        "title": "Derby moment",
+        "kicker": "Minute {min} · the derby is on fire",
+        "scenes": [
+          "The ball's at your feet, their end is booing and flares are flying behind the goal. What do you do?",
+          "It's wide open, everyone's tired and the crowd won't stop singing. Your moment — what now?",
+          "Red smoke covers half the pitch, the ref nearly stops the game. The ball rolls to you.",
+          "Their midfielder just shoved you and swore in your face. You've got a second to decide.",
+          "Corner to you. The whole team goes up, your fans are jumping on the seats.",
+          "They're pressing hard, your defence is wobbling — and their whole end is cursing you by name."
+        ],
+        "actions": {
+          "foul": "A hard foul — stop their attack",
+          "longShot": "Shoot from distance",
+          "solo": "Take it on alone",
+          "crowd": "Fire up our end",
+          "header": "Go up for a header",
+          "keyPass": "Key pass to the striker",
+          "dive": "Go down in the box for a penalty",
+          "provoke": "Wind up their hothead",
+          "slowDown": "Slow the game down"
+        },
+        "hints": {
+          "foul": "Stops a sure goal — but probably a yellow",
+          "longShot": "Hard, but a goal like that lasts forever",
+          "solo": "Beat them all — or lose the ball",
+          "crowd": "Arms up, the crowd drives the team on",
+          "header": "Height and strength decide — a goal from a high ball",
+          "keyPass": "Vision and passing — an assist",
+          "dive": "A penalty if the ref buys it — a yellow if not",
+          "provoke": "If he snaps — red for him, the edge to you",
+          "slowDown": "Fewer chances for them — or a time-wasting yellow"
+        },
+        "results": {
+          "foulOk": "{name} goes in hard and stops the break. Whistle — their end goes mad.",
+          "foulNo": "{name} is a split second late — they carry on and score.",
+          "longShotOk": "{name} from 30 yards — top corner!!! The stadium explodes!",
+          "longShotNo": "{name} shoots from distance — way over. Their end laughs.",
+          "soloOk": "{name} beats one, two, three — and buries it!",
+          "soloNo": "{name} tries it alone and loses the ball. The coach holds his head.",
+          "crowdOk": "{name} raises his arms, our end erupts — and the team scores on the wave!",
+          "crowdNo": "{name} whips up the crowd but it doesn't help. The ref warns him.",
+          "headerOk": "{name} rises above everyone — header into the net!",
+          "headerNo": "{name} goes up for it and misses by inches.",
+          "keyPassOk": "A perfect ball from {name} — and the striker finishes! Assist!",
+          "keyPassNo": "{name} tries the killer pass — intercepted.",
+          "diveOk": "{name} goes down in the box — penalty! And he scores it himself!",
+          "diveNo": "The ref doesn't buy it. {name} is booked for diving and their end celebrates.",
+          "provokeOk": "{name} whispers something — he snaps and sees red! Against ten men, you score!",
+          "provokeNo": "{name} winds him up, but he stays calm. The ref books {name}.",
+          "slowDownOk": "{name} keeps it in the corner and takes the air out of them. They get nothing.",
+          "slowDownNo": "{name} wastes time in front of the ref — and their end throws lighters at him."
+        }
+      }
     },
     "teams": {
       "title": "Teams of the year",

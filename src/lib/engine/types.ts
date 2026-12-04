@@ -179,6 +179,8 @@ export interface MatchResult {
   derby?: string;
   /** Your celebration after scoring in it. */
   celebrated?: "provoke" | "calm";
+  /** Your calls inside a derby (one each half). */
+  derbyPlays?: import("./derby-play").DerbyPlay[];
   /** Played out of your position (here). */
   playedAt?: Position;
   /** Knockout round (absent = league / European league phase). */

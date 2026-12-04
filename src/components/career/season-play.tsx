@@ -27,7 +27,8 @@ import { useSquad } from "./use-squad";
 import { celebrate } from "@/lib/engine/derby";
 import type { GoalHow } from "@/lib/engine/body";
 import type { Kit } from "@/lib/engine/people";
-import { CelebrateTakeover, DerbyTakeover, goalLine, Tifo } from "./v16";
+import { CelebrateTakeover, derbyBanners, DerbyPlayTakeover, DerbyTakeover, goalLine, PyroStrip, Tifo } from "./v16";
+import { canPlayRound, DERBY_ROUNDS, derbyAction } from "@/lib/engine/derby-play";
 
 type Step = "pre" | "moment" | "score" | "post" | "setpiece" | "end";
 
@@ -46,6 +47,7 @@ type Moment =
   | { kind: "tournament"; tour: Tournament }
   | { kind: "name"; reason: "europe" | "national" }
   | { kind: "derby"; index: number }
+  | { kind: "derbyPlay"; index: number; round: number }
   | { kind: "celebrate"; index: number };
 
 const STAGE_ICON: Record<KnockoutStage, string> = { po: "🎟️", r16: "🎯", qf: "🔥", sf: "⚡", final: "🏆" };
@@ -198,7 +200,12 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
       for (const b of intlAt) if (b.index === k) q.push({ kind: "intl", brk: b.brk });
       if (k > 0 && matches[k - 1].out && !x.out) q.push({ kind: "recovered" });
       // Derby day: the stands, the banners, the hate.
-      if (x.derby) q.push({ kind: "derby", index: k });
+      if (x.derby) {
+        q.push({ kind: "derby", index: k });
+        // Your calls in the derby (one each half, when you're on the pitch then) — from the match as planned, so a booking doesn't reshuffle the queue.
+        const planned = after.season!.matches[offset + k];
+        for (let r = 0; r < DERBY_ROUNDS; r++) if (planned && canPlayRound(planned, r)) q.push({ kind: "derbyPlay", index: k, round: r });
+      }
       // Called up to the first team (injury crisis)
       if (x.callUp && !matches[k - 1]?.callUp) q.push({ kind: "news", icon: "🚨", good: true, title: t.callUp.title, text: fill(t.callUp.text, { club: clubName(world, myClub.id, locale) }) });
       if (!x.callUp && matches[k - 1]?.callUp) q.push({ kind: "news", icon: "↩️", good: false, title: t.callUp.backTitle, text: t.callUp.backText });
@@ -234,13 +241,7 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
     ...tourMoments,
   ];
   /** The banner their (or our) end holds up mid-match in a derby. */
-  const tifoFor = (x: MatchResult): { kit: Kit; text: string } => {
-    const traitor = x.derby === "traitor";
-    const theirs = !x.home || traitor;
-    const o = world.clubs.find((c) => c.id === x.opponentId);
-    const banners = traitor ? t.derby.traitorBanners : theirs ? t.derby.awayBanners : t.derby.homeBanners;
-    return { kit: theirs && o ? clubKit(o) : myKit, text: fill(banners[hash(`${after.id}:${x.round}:${half}:tifo`) % banners.length], { name: surname, club: clubName(world, theirs ? myClub.id : x.opponentId, locale) }) };
-  };
+  const tifoFor = (x: MatchResult): { kit: Kit; text: string } => derbyBanners(save, x, world, t, locale).theirs;
   const clipsOf = (k: number) => {
     const x = matches[k];
     return x ? save.season!.highlights.filter((h) => h.half === half && h.round === x.round && h.opponentId === x.opponentId) : [];
@@ -406,6 +407,22 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
         />
       )}
       {current?.kind === "derby" && matches[current.index] && <DerbyTakeover key={`d${current.index}`} save={save} m={matches[current.index]} world={world} t={t} locale={locale} onClose={closeMoment} />}
+      {current?.kind === "derbyPlay" && matches[current.index] && (
+        <DerbyPlayTakeover
+          key={`dp${current.index}:${current.round}`}
+          save={save}
+          m={matches[current.index]}
+          round={current.round}
+          oppLevel={world.clubs.find((c) => c.id === matches[current.index].opponentId)?.teamRating ?? 70}
+          t={t}
+          onPick={(a) => {
+            const r = derbyAction(saveRef.current, offset + current.index, current.round, a, world.clubs.find((c) => c.id === matches[current.index].opponentId)?.teamRating ?? 70);
+            setSave(r.save);
+            return { play: r.play };
+          }}
+          onClose={closeMoment}
+        />
+      )}
       {current?.kind === "celebrate" && matches[current.index] && (
         <CelebrateTakeover
           key={`c${current.index}`}
@@ -638,6 +655,8 @@ function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed
         myGoalNow && "shadow-[0_0_0_4px_rgba(251,191,36,0.9),0_0_60px_rgba(251,191,36,0.6)]",
       )}
     >
+      {/* A derby: flares burn all match long */}
+      {tifo && !finished && <PyroStrip />}
       {/* pitch stripes */}
       <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ background: "repeating-linear-gradient(90deg, #fff 0 24px, transparent 24px 48px)" }} />
       {/* Your goal: the card goes gold */}
@@ -709,7 +728,7 @@ function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed
         {/* Derby: their end holds up the banner around the half hour */}
         {tifo && !finished && minute >= 30 && minute <= 42 && (
           <div className="animate-rise mt-3">
-            <Tifo kit={tifo.kit} text={tifo.text} fire />
+            <Tifo kit={tifo.kit} text={tifo.text} fire label={`😡 ${t.derby.theirEnd}`} />
           </div>
         )}
         {/* Ticker, then the final whistle and your rating */}
