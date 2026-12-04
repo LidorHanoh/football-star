@@ -186,10 +186,13 @@ export function RivalCard({ save, world, t, locale, onChange }: { save: CareerSa
 /** The manager tests how you read the game. Pass and the place is yours. */
 export function PlaceQuiz({ save, rival, t, onDone }: { save: CareerSave; rival: Mate; t: CareerDict; onDone: (s: CareerSave) => void }) {
   const r = t.rival;
-  const qs = challengeQuestions(save);
+  // The questions are fixed when the test opens (nothing can swap them mid-answer).
+  const [qs] = useState(() => challengeQuestions(save));
   const [i, setI] = useState(0);
-  const [pick, setPick] = useState<number | null>(null);
-  const [right, setRight] = useState(0);
+  // Your answer to each question, by index: the score is counted from these.
+  const [answers, setAnswers] = useState<number[]>([]);
+  const pick = answers[i] ?? null;
+  const right = answers.filter((a, k) => a === qs[k]?.answer).length;
   const [result, setResult] = useState<{ save: CareerSave; won: boolean } | null>(null);
   const need = needRight(save, rival);
   const q = qs[i];
@@ -219,10 +222,7 @@ export function PlaceQuiz({ save, rival, t, onDone }: { save: CareerSave; rival:
           const ok = k === q.answer;
           return (
             <li key={k}>
-              <button type="button" disabled={shown} onClick={() => {
-                setPick(k);
-                if (k === q.answer) setRight((n) => n + 1);
-              }} className={cn("w-full rounded-2xl p-3 text-start font-semibold ring-1 transition", !shown ? "bg-white/10 ring-white/15 hover:bg-white/15 active:scale-[0.98]" : ok ? "bg-emerald-500 ring-emerald-300" : k === pick ? "bg-rose-600 ring-rose-300" : "bg-white/5 opacity-60 ring-white/10")}>
+              <button type="button" disabled={shown} onClick={() => setAnswers((a) => (a[i] !== undefined ? a : Object.assign([...a], { [i]: k })))} className={cn("w-full rounded-2xl p-3 text-start font-semibold ring-1 transition", !shown ? "bg-white/10 ring-white/15 hover:bg-white/15 active:scale-[0.98]" : ok ? "bg-emerald-500 ring-emerald-300" : k === pick ? "bg-rose-600 ring-rose-300" : "bg-white/5 opacity-60 ring-white/10")}>
                 {o}
               </button>
             </li>
@@ -231,10 +231,8 @@ export function PlaceQuiz({ save, rival, t, onDone }: { save: CareerSave; rival:
       </ul>
       {pick !== null && (
         <Button size="lg" className="animate-pop mt-5 h-14 w-full bg-white text-base font-black text-black hover:bg-white/90" onClick={() => {
-          if (i + 1 < qs.length) {
-            setI(i + 1);
-            setPick(null);
-          } else setResult(finishChallenge(save, rival, right));
+          if (i + 1 < qs.length) setI(i + 1);
+          else setResult(finishChallenge(save, rival, right));
         }}>
           {pick === q.answer ? "✅ " : "❌ "}{i + 1 < qs.length ? r.nextQ : r.verdict}
         </Button>

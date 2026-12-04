@@ -96,7 +96,8 @@ export function canChallenge(save: CareerSave, rival: Mate): "ok" | "far" | "don
 /** Three of his questions for your line (the same three after a reload). */
 export function challengeQuestions(save: CareerSave) {
   const pool = QUIZ[lineOf(save.player.position)];
-  return new Rng(hash(`${save.id}:${halfKey(save)}:quiz`)).shuffle(pool).slice(0, 3);
+  // A copy: shuffling the shared pool itself changed the questions on every call.
+  return new Rng(hash(`${save.id}:${halfKey(save)}:quiz`)).shuffle([...pool]).slice(0, 3);
 }
 
 /** How many you need right: the further behind, the more convincing you must be. */

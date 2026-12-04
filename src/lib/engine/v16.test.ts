@@ -140,3 +140,14 @@ describe("body, value, teams, captaincy", () => {
     }
   });
 });
+
+describe("the place quiz", () => {
+  it("asks the same three questions every time (the shared pool is never shuffled in place)", async () => {
+    const { challengeQuestions, QUIZ } = await import("./rival");
+    const s = pro(9);
+    const before = JSON.stringify(QUIZ);
+    const a = challengeQuestions(s).map((q) => q.id);
+    for (let k = 0; k < 5; k++) expect(challengeQuestions(s).map((q) => q.id)).toEqual(a);
+    expect(JSON.stringify(QUIZ)).toBe(before);
+  });
+});
