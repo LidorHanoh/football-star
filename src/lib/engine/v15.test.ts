@@ -192,3 +192,29 @@ describe("v15: skipping misses nothing", () => {
     }
   });
 });
+
+describe("v15: squads never die out", () => {
+  it("a manager career starting 20+ years later still gets full squads, every position covered, and the job works", async () => {
+    const { takeJob } = await import("./manager/career");
+    const { squadRowsFor, worldPlayers } = await import("./manager/market");
+    const s = start(6);
+    const lastYear = 2046;
+    const retired: CareerSave = { ...s, phase: "retired", player: { ...s.player, age: 36 }, history: Array.from({ length: 20 }, (_, k) => ({ year: lastYear - 19 + k, clubId: s.contract!.clubId, level: "first" as const, apps: 30, goals: 5, assists: 3, avgRating: 7, ratingEnd: 70, leaguePosition: 4 })) };
+    const m = createFromPlayer(retired, world, 3);
+    expect(m.startYear).toBe(lastYear + 1);
+    expect(m.offers.length).toBeGreaterThan(0);
+    for (const offer of m.offers) {
+      const { rows, ids } = squadRowsFor(m, offer.clubId, files[offer.clubId], m.startYear!);
+      expect(rows.length).toBeGreaterThanOrEqual(23);
+      expect(new Set(ids).size).toBe(ids.length);
+      for (const p of ["GK", "CB", "ST"] as const) expect(rows.filter((r) => r[1] === p).length).toBeGreaterThanOrEqual(2);
+      expect(rows.every((r) => (r[4] ?? 0) <= 37)).toBe(true);
+      const job = takeJob(m, offer.id, world, rows, ids);
+      expect(job.phase).toBe("season");
+      expect(job.squad.length).toBe(rows.length);
+    }
+    // The world is still full of players decades on.
+    const later = { ...m, season: { year: 2070 } } as unknown as Parameters<typeof worldPlayers>[0];
+    expect(worldPlayers(later, files).length).toBeGreaterThan(Object.values(files).reduce((a, r) => a + r.length, 0) * 0.8);
+  });
+});

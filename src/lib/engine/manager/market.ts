@@ -1,5 +1,5 @@
 import { isLowerClub } from "../lower-leagues";
-import { hash } from "../people";
+import { hash, personName } from "../people";
 import { clamp, Rng } from "../rng";
 import type { Position, World, WorldClub } from "../types";
 import type { SquadFiles, SquadRow } from "./career";
@@ -44,6 +44,64 @@ export function aged(id: string, rating: number, age: number, years: number) {
   return { rating: Math.round(r), age: a, pot: Math.max(Math.round(r), pot) };
 }
 
+/** When a player hangs up his boots (34–37). */
+const retireAge = (id: string) => 34 + (hash(`${id}:retire`) % 4);
+
+/**
+ * A squad-file place `years` after the base year. The real player while he
+ * still plays; once he retires, a youngster takes his place (and after him
+ * another), so the world never runs out of players however long a career lasts.
+ */
+export function slotAt(id: string, row: SquadRow, years: number): { id: string; row: SquadRow; pot: number } | null {
+  const a0 = row[4] ?? 26;
+  if (a0 + years <= retireAge(id)) {
+    const a = aged(id, row[3], a0, years);
+    return { id, row: [row[0], row[1], row[2], a.rating, a.age, row[5]], pot: a.pot };
+  }
+  let start = Math.max(1, retireAge(id) - a0 + 1);
+  for (let g = 1; g < 20; g++) {
+    const sid = `${id}~${g}`;
+    const span = retireAge(sid) - 18;
+    if (years <= start + span) {
+      const seed = hash(`${sid}:regen`);
+      const r18 = clamp(row[3] - 14 + (seed % 9), 32, 88);
+      const a = aged(sid, r18, 18, years - start);
+      return { id: sid, row: [personName(seed, row[5] === "Israel"), row[1], row[2], a.rating, a.age, row[5]], pot: a.pot };
+    }
+    start += span + 1;
+  }
+  return null;
+}
+
+/** Fewest players a squad needs in each line (a real squad always has them). */
+const NEED: [Position[], number][] = [
+  [["GK"], 3],
+  [["CB"], 4],
+  [["LB"], 1],
+  [["RB"], 1],
+  [["DM", "CM"], 4],
+  [["AM", "LW", "RW"], 4],
+  [["ST"], 2],
+];
+export const MIN_SQUAD_ROWS = 23;
+
+/** Fill a thin squad with academy youngsters so every position is covered (seeded per club and year). */
+export function topUpSquad(clubId: string, rows: SquadRow[], ids: string[], year: number, level: number, israeli: boolean) {
+  const out = { rows: [...rows], ids: [...ids] };
+  let k = 0;
+  const add = (pos: Position) => {
+    const id = `${clubId}-y${year}-${k++}`;
+    const seed = hash(`${id}:youth`);
+    const age = 18 + (seed % 5);
+    out.rows.push([personName(seed, israeli), pos, null, clamp(Math.round(level - 7 + (seed % 7) - (22 - age)), 32, 85), age, israeli ? "Israel" : null]);
+    out.ids.push(id);
+  };
+  for (const [poss, n] of NEED) for (let have = out.rows.filter((r) => poss.includes(r[1])).length; have < n; have++) add(poss[have % poss.length]);
+  const fill: Position[] = ["CM", "CB", "ST", "LW", "RB", "LB", "DM", "RW", "AM", "GK"];
+  for (let f = 0; out.rows.length < MIN_SQUAD_ROWS; f++) add(fill[f % fill.length]);
+  return out;
+}
+
 /** A player somewhere in the world (not in your squad). */
 export interface WPlayer {
   id: string;
@@ -80,10 +138,10 @@ export function worldPlayers(save: ManagerSave, files: SquadFiles): WPlayer[] {
   for (const [clubId, rows] of Object.entries(files)) {
     if (clubId === save.clubId) continue;
     rows.forEach((row, i) => {
-      const id = `${clubId}-${i}`;
-      if (moves[id] || mine.has(id)) return;
-      const p = wp(id, row, clubId, year - BASE_YEAR);
-      if (p) out.push(p);
+      const slot = slotAt(`${clubId}-${i}`, row, year - BASE_YEAR);
+      if (!slot || moves[slot.id] || mine.has(slot.id)) return;
+      const p = wp(slot.id, slot.row, clubId, 0);
+      if (p) out.push({ ...p, pot: Math.max(p.pot, slot.pot) });
     });
   }
   for (const m of Object.values(moves)) {
@@ -106,11 +164,17 @@ export function squadRowsFor(save: ManagerSave, clubId: string, fileRows: SquadR
     ids.push(id);
   };
   fileRows.forEach((row, i) => {
-    const id = `${clubId}-${i}`;
-    if (!moves[id] || moves[id].to === clubId) add(id, row, moves[id]?.to === clubId ? moves[id].year : BASE_YEAR);
+    const slot = slotAt(`${clubId}-${i}`, row, year - BASE_YEAR);
+    if (!slot) return;
+    const m = moves[slot.id];
+    if (!m) add(slot.id, slot.row, year);
+    else if (m.to === clubId) add(slot.id, m.row, m.year);
   });
-  for (const m of Object.values(moves)) if (m.to === clubId && originOf(m.id) !== clubId && m.loanUntil === undefined) add(m.id, m.row, m.year);
-  return { rows, ids };
+  for (const m of Object.values(moves)) if (m.to === clubId && originOf(m.id) !== clubId && m.loanUntil === undefined && !ids.includes(m.id)) add(m.id, m.row, m.year);
+  // However the years went, the club still has a full squad.
+  const level = fileRows.length ? fileRows.slice().sort((a, b) => b[3] - a[3]).slice(0, 11).reduce((s, r) => s + r[3], 0) / Math.min(11, fileRows.length) : 55;
+  const israeli = fileRows.filter((r) => r[5] === "Israel").length > fileRows.length / 2;
+  return rows.length >= MIN_SQUAD_ROWS && NEED.every(([poss, n]) => rows.filter((r) => poss.includes(r[1])).length >= n) ? { rows, ids } : topUpSquad(clubId, rows, ids, year, level, israeli);
 }
 
 /** The row to store for a player leaving your club (as he is now). */
