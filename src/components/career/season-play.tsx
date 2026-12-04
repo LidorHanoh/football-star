@@ -98,7 +98,7 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
   const compName = (x: MatchResult) => (x.comp === "cup" ? cupName : x.comp === "cl" || x.comp === "el" ? t.comps[x.comp] : null);
   const israeli = country === "Israel";
   // Real names for the people around you (the youth side's are made up).
-  const { players: squad } = useSquad(level === "youth" ? { ...myClub, id: `${myClub.id}-youth`, teamRating: myClub.teamRating - 12 } : myClub, locale, israeli, level === "youth");
+  const { players: squad } = useSquad(level === "youth" ? { ...myClub, id: `${myClub.id}-youth`, teamRating: myClub.teamRating - 12 } : myClub, locale, israeli, level === "youth", { moves: before.world?.moves, year: before.season?.year });
   const cast = { squad, coach: coach.name, agent: before.agent?.name, israeli, clubId: myClub.id };
   const nation = before.player.nationality;
   const triviaOn = true;

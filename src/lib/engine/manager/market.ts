@@ -217,7 +217,7 @@ export function simulateWindow(save: ManagerSave, world: World, files: SquadFile
   w.news = deals.sort((a, b) => Number(a.loanUntil !== undefined) - Number(b.loanUntil !== undefined) || b.fee - a.fee || b.row[3] - a.row[3]).slice(0, 150);
   w.window = key;
 
-  return { ...save, world: w, bids: bidsForYou({ ...save, world: w }, world, rng), deals: {}, scoutTrips: { window: key, n: 0 }, scouted: talentReport({ ...save, world: w }, pool, rng) };
+  return { ...save, world: w, bids: save.squad.length ? bidsForYou({ ...save, world: w }, world, rng) : [], deals: {}, scoutTrips: { window: key, n: 0 }, scouted: talentReport({ ...save, world: w }, pool, rng) };
 }
 
 /** Clubs that want your players: your stars draw big clubs, listed players draw anyone. */
@@ -531,4 +531,30 @@ export function returnLoans(save: ManagerSave, world: World, rng: Rng): ManagerS
   }
   const squad = [...save.squad.filter((p) => !p.loan || p.loan.until > year), ...back];
   return { ...save, squad, loanedOut: still };
+}
+
+/**
+ * The same transfer world, seen by a player: before each half the clubs do
+ * their business (yours too — a teammate can be sold, a star can arrive).
+ * The result is kept on the player's save and carried into a manager career.
+ */
+export function playerWorldWindow(base: { id: string; year: number; half: number; world?: WorldState }, world: World, files: SquadFiles): WorldState {
+  const shim = { id: base.id, clubId: "-", squad: [], loanedOut: [], season: { year: base.year, halvesPlayed: base.half }, world: base.world } as unknown as ManagerSave;
+  return simulateWindow(shim, world, files).world ?? emptyWorld();
+}
+
+/** A club's squad rows with the world's moves applied: who left is gone, who arrived is in (rating as he was when he moved). */
+export function movedSquad<T extends { id: string }>(clubId: string, players: T[], moves: Record<string, WorldMove> | undefined, make: (m: WorldMove) => T): T[] {
+  if (!moves) return players;
+  const out = players.filter((p) => !moves[p.id] || moves[p.id].to === clubId);
+  for (const m of Object.values(moves)) if (m.to === clubId && !out.some((p) => p.id === m.id)) out.push(make(m));
+  return out;
+}
+
+/** The window's headline deals: the biggest fees in the world, plus every deal touching these clubs. */
+export function notableDeals(w: WorldState | undefined, clubIds: string[] = [], n = 6): WorldMove[] {
+  if (!w) return [];
+  const mine = w.news.filter((m) => clubIds.includes(m.to) || clubIds.includes(m.from));
+  const big = w.news.filter((m) => m.loanUntil === undefined && m.to !== "free" && m.fee > 0 && !mine.includes(m));
+  return [...mine.slice(0, 3), ...big].slice(0, n);
 }

@@ -51,7 +51,7 @@ export function AwardsNight({ save, world, t, locale, trophies, onDone }: { save
   const israeli = league?.country === "Israel";
   const youth = save.contract?.level === "youth";
   const clubs = useMemo(() => [...new Set(sections.flatMap((x) => x.nominees.map((n) => n.clubId)))].map((id) => world.clubs.find((c) => c.id === id)).filter((c) => !!c), [sections, world]);
-  const squads = useSquads(clubs, locale, israeli, youth);
+  const squads = useSquads(clubs, locale, israeli, youth, { moves: save.world?.moves, year: save.season?.year });
   const nameOf = (n: Nominee) => (n.you && n.line ? save.player.name : n.line ? (slotNames(squads[n.clubId], n.clubId, israeli)[n.line.slot] ?? "") : teamName(world, n.clubId, locale, save.contract?.level ?? "first", save.player.age));
   const ballon = cur.season?.ballon;
   const firstTeam = save.contract?.level === "first";

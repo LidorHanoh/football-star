@@ -119,7 +119,7 @@ describe("v7: offers, manager talk, call-ups", () => {
     const worst = [...topic.reactions].sort((a, b) => a.trust - b.trust)[0];
     const after = reactInOffice(ended, worst.id);
     expect(after.bars.trust).toBeLessThanOrEqual(ended.bars.trust);
-    expect(after.talks.manager).toBe(`${topic.id}:${worst.id}`);
+    expect(after.talks.manager).toMatch(`${topic.id}:${worst.id}:`);
     expect(askedToLeave(after)).toBe(!!worst.leave);
     // Only one reaction per season.
     expect(reactInOffice(after, topic.reactions[0].id)).toBe(after);

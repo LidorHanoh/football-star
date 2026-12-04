@@ -123,7 +123,7 @@ export function RivalCard({ save, world, t, locale, onChange }: { save: CareerSa
   const [quiz, setQuiz] = useState(false);
   const club = world.clubs.find((c) => c.id === save.contract?.clubId);
   const israeli = !!club && world.leagues.find((l) => l.key === club.leagueKey)?.country === "Israel";
-  const { players } = useSquad(club ?? world.clubs[0], locale, israeli);
+  const { players } = useSquad(club ?? world.clubs[0], locale, israeli, false, { moves: save.world?.moves, year: save.season?.year });
   if (!club || !players || save.contract?.level !== "first") return null;
   const me = save.player.rating;
   const beaten = new Set(save.rivalsBeaten ?? []);

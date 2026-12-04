@@ -91,6 +91,8 @@ export function createFromPlayer(player: CareerSave, world: World, seed = newSee
     manager: { ...base.manager, age: player.player.age + 1, reputation, playerFace: true },
     exPlayer: ex,
     startYear: (h.at(-1)?.year ?? MANAGER_START_YEAR - 1) + 1,
+    // The transfer world you played in carries on: the same players are where you left them.
+    ...(player.world ? { world: { ...player.world, window: "" } } : {}),
   };
   return { ...save, offers: exPlayerOffers(save, world) };
 }

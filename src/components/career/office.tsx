@@ -15,7 +15,7 @@ import { Face } from "./face";
 import { type CareerDict, fill } from "./helpers";
 
 /** Your words go in quotes; an action like "(slams the door)" doesn't. */
-const quote = (s: string) => (s.startsWith("(") ? s : `“${s}”`);
+const quote = (s?: string) => (!s ? "" : s.startsWith("(") ? s : `“${s}”`);
 
 type TopicText = { says: string | string[]; reactions: Record<string, string>; replies: Record<string, string> };
 

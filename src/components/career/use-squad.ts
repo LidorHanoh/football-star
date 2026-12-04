@@ -6,6 +6,23 @@ import { isLowerClub } from "@/lib/engine/lower-leagues";
 import { hash, personName } from "@/lib/engine/people";
 import { Rng } from "@/lib/engine/rng";
 import type { Position, WorldClub } from "@/lib/engine/types";
+import { aged, movedSquad } from "@/lib/engine/manager/market";
+import type { WorldMove } from "@/lib/engine/manager/types";
+
+/** The transfer world's moves, and the season year (to age the players who arrived). */
+export interface SquadMoves {
+  moves?: Record<string, WorldMove>;
+  year?: number;
+}
+
+/** A squad after this career's transfers: sold players gone, signings in. */
+export function applyMoves(clubId: string, players: SquadPlayer[], m?: SquadMoves): SquadPlayer[] {
+  if (!m?.moves) return players;
+  return movedSquad(clubId, players, m.moves, (mv) => {
+    const a = aged(mv.id, mv.row[3], mv.row[4] ?? 26, Math.max(0, (m.year ?? mv.year) - mv.year));
+    return { id: mv.id, name: mv.row[0], position: mv.row[1], number: mv.row[2], rating: a.rating, age: a.age, nationality: mv.row[5], arrived: true };
+  }).sort((a, b) => b.rating - a.rating);
+}
 
 export interface SquadPlayer {
   id: string;
@@ -16,6 +33,8 @@ export interface SquadPlayer {
   age: number | null;
   nationality: string | null;
   you?: boolean;
+  /** Signed this career (from another club). */
+  arrived?: boolean;
 }
 
 const SHAPE: Position[] = ["GK", "GK", "CB", "CB", "CB", "LB", "RB", "DM", "CM", "CM", "CM", "AM", "LW", "RW", "ST", "ST", "CB", "RB", "CM", "LW", "ST", "GK"];
@@ -57,7 +76,7 @@ function loadLeague(leagueKey: string) {
 }
 
 /** The club's real squad, or a generated one (amateur clubs; `made` = a youth side). */
-export function useSquad(club: WorldClub, locale: Locale, israeli: boolean, made = false) {
+export function useSquad(club: WorldClub, locale: Locale, israeli: boolean, made = false, moves?: SquadMoves) {
   const clubId = club.id;
   const lower = made || isLowerClub(clubId);
   const [, setTick] = useState(0);
@@ -76,14 +95,15 @@ export function useSquad(club: WorldClub, locale: Locale, israeli: boolean, made
   }, [clubId, club.leagueKey, lower]);
 
   void locale;
-  return { players: lower ? generatedSquad(club, israeli) : (cache.get(clubId) ?? null), failed: failed && !cache.has(clubId) };
+  const file = cache.get(clubId);
+  return { players: lower ? generatedSquad(club, israeli) : file ? applyMoves(clubId, file, moves) : null, failed: failed && !cache.has(clubId) };
 }
 
 /**
  * Many clubs' squads at once (each league file is fetched once).
  * `made` = youth sides, always generated.
  */
-export function useSquads(clubs: WorldClub[], locale: Locale, israeli: boolean, made = false) {
+export function useSquads(clubs: WorldClub[], locale: Locale, israeli: boolean, made = false, moves?: SquadMoves) {
   const key = clubs.map((c) => c.id).join(",");
   const [, setTick] = useState(0);
   useEffect(() => {
@@ -101,7 +121,7 @@ export function useSquads(clubs: WorldClub[], locale: Locale, israeli: boolean, 
   for (const c of clubs) {
     if (made) out[c.id] = generatedSquad({ ...c, id: `${c.id}-youth`, teamRating: c.teamRating - 12 }, israeli);
     else if (isLowerClub(c.id)) out[c.id] = generatedSquad(c, israeli);
-    else if (cache.has(c.id)) out[c.id] = cache.get(c.id)!;
+    else if (cache.has(c.id)) out[c.id] = applyMoves(c.id, cache.get(c.id)!, moves);
   }
   return out;
 }

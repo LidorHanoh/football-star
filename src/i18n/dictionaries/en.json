@@ -365,7 +365,23 @@
       "skipSeason": "Skip season",
       "skipConfirm": "Tap again to skip",
       "skipHalf": "Skipping half {n}",
-      "skipAsk": "One moment — a few decisions that will shape the season"
+      "skipAsk": "One moment — a few decisions that will shape the season",
+      "reel": {
+        "apps": "Apps",
+        "avg": "Avg rating",
+        "record": "{w}W · {d}D · {l}L",
+        "faster": "Skip to the end of the half"
+      },
+      "match": {
+        "title": "Match details",
+        "minutes": "Minutes",
+        "rating": "Rating",
+        "injured": "Injured",
+        "banned": "Suspended",
+        "bench": "Didn't play",
+        "home": "Home",
+        "away": "Away"
+      }
     },
     "bars": {
       "trust": "Coach trust",
@@ -1123,6 +1139,100 @@
           "reactions": {
             "try": "That's what I like! We'll try it for a few games.",
             "stick": "Fine... but I expected more flexibility."
+          }
+        },
+        "capBonus": {
+          "text": "The players are angry: last season's bonuses were never paid. They expect the captain to go to the board.",
+          "options": {
+            "board": "Go to the board for everyone",
+            "calm": "Ask them for patience"
+          },
+          "reactions": {
+            "board": "We got the money! You're a real captain.",
+            "calm": "OK... but we expected more from you.",
+            "boardWin": "We got the money! You're a real captain.",
+            "boardLose": "The board was furious with you, and the money didn't come either."
+          }
+        },
+        "capYoungster": {
+          "text": "A young player made a mistake, it cost the game, and he's crying in the dressing room.",
+          "options": {
+            "arm": "Put an arm round him",
+            "tough": "Tell him that's football"
+          },
+          "reactions": {
+            "arm": "Thanks... I won't forget this.",
+            "tough": "Got it. But that was hard to hear."
+          }
+        },
+        "capLosingRun": {
+          "text": "Three defeats in a row. Everyone's looking at you before training.",
+          "options": {
+            "speech": "A speech that lights up the room",
+            "leaveCoach": "Leave it to the manager"
+          },
+          "reactions": {
+            "speech": "The room was on its feet. That's how you start winning again.",
+            "leaveCoach": "Right, I'll handle it. Thanks.",
+            "speechWin": "The room was on its feet. That's how you start winning again.",
+            "speechLose": "The speech fell flat. Some players rolled their eyes."
+          }
+        },
+        "capReferee": {
+          "text": "A heated game, the referee keeps whistling against you. As captain you talk to him.",
+          "options": {
+            "calm": "Talk calmly and respectfully",
+            "fire": "Show him you won't back down"
+          },
+          "reactions": {
+            "calm": "That's how a captain behaves. The referee listened.",
+            "fire": "The crowd loved it! You got booked, but they're behind you."
+          }
+        },
+        "capNewSigning": {
+          "text": "The new signing is alone, talks to nobody and can't find his feet.",
+          "options": {
+            "dinner": "Invite him to dinner with the lads",
+            "own": "He'll sort himself out"
+          },
+          "reactions": {
+            "dinner": "Finally I feel at home. Thanks, skipper.",
+            "own": "Nobody here talks to me..."
+          }
+        },
+        "capFanProtest": {
+          "text": "Fans are protesting outside the training ground. They want to hear from the captain.",
+          "options": {
+            "talk": "Go out and talk to them",
+            "inside": "Stay inside with the team"
+          },
+          "reactions": {
+            "talk": "You spoke from the heart and they applauded. What a captain!",
+            "inside": "They left, but they remember you didn't come out.",
+            "talkWin": "You spoke from the heart and they applauded. What a captain!",
+            "talkLose": "They shouted at you and it made the news."
+          }
+        },
+        "capCoachRow": {
+          "text": "The players complain to you about the manager's training. They want you to tell him.",
+          "options": {
+            "coach": "Back the manager",
+            "players": "Pass on the complaint for them"
+          },
+          "reactions": {
+            "coach": "I appreciate that. You're with me.",
+            "players": "Finally someone speaks for us!"
+          }
+        },
+        "capPenalty": {
+          "text": "Penalty in the 80th minute. Another player wants to take it, and you're the regular taker.",
+          "options": {
+            "me": "I take it — I'm the captain",
+            "him": "Give him the ball"
+          },
+          "reactions": {
+            "me": "Fine... but he's hurt.",
+            "him": "Wow, what a captain. He won't forget it."
           }
         }
       },
@@ -2554,7 +2664,7 @@
       },
       "nextPay": "Coming in next half",
       "staffCost": "Staff wages",
-      "upkeep": "Wage: {cost} every half season",
+      "upkeep": "Costs {cost} every half",
       "perks": {
         "skillsCoach": "Tells you what to train next (marked in training)",
         "analyst": "Tells you which relationship needs work: manager, team, fans or form",
@@ -2577,6 +2687,25 @@
         },
         "fitOk": "Your fitness is {n} — you're in good shape. Keep it up.",
         "fitLow": "Your fitness is only {n}. Rest, or you'll get injured."
+      },
+      "forYou": "For you now",
+      "luxury": "Luxury",
+      "weeks": "≈ {n} weeks of pay",
+      "earns": "Earns {cost} every half",
+      "gone": "Left",
+      "staffFull": "You already have {n} staff",
+      "sure": "Sure? Tap again",
+      "lifeCost": "Running costs",
+      "think": "Buying is a decision: some things cost you every half, some have a downside too. Staff: {n}/{max}.",
+      "sections": "Shop sections",
+      "mine": "Mine",
+      "nothingYet": "You haven't bought anything yet. Start with what's marked “For you now”.",
+      "dismiss": "Let go",
+      "catHints": {
+        "boots": "Kit for the pitch. Cheap, improves something small — the best boots come after the pair before them.",
+        "training": "Kit and professionals that improve your abilities. Staff are paid every half — and there's only room for three.",
+        "health": "Fewer injuries, more fitness. Pays for itself if you get injured a lot.",
+        "life": "Home, cars, investments. They lift your mood — but most cost money every half, and the manager likes some less. A restaurant actually earns money."
       }
     },
     "retired": {
@@ -3173,6 +3302,122 @@
       "injuredThen": "You were injured when they picked",
       "close": "You were close to a call-up",
       "noBreaks": "No national team games for you this season"
+    },
+    "crash": {
+      "title": "Oops, something got stuck",
+      "text": "This screen broke — but your career is saved. Try again, or open the menu.",
+      "again": "Try again"
+    },
+    "captain": {
+      "title": "You're the new captain!",
+      "kicker": "From the manager",
+      "text": "“The dressing room listens to you, and I trust you. I want you to wear the armband this season.” — {coach}",
+      "acceptedTitle": "The armband is yours ©",
+      "acceptedText": "“I knew you'd say yes. From today you're my voice in the dressing room.”",
+      "declinedTitle": "You turned it down",
+      "declinedText": "“I respect that. Focus on your game.” Your teammates like the modesty.",
+      "raise": "Pay rise {pct}%",
+      "calls": "Captain's calls",
+      "accept": "Take the armband",
+      "decline": "Give it to someone else",
+      "banner": "Club captain",
+      "years": "Season {n} with the armband",
+      "firstYear": "First season with the armband · the room listens to you",
+      "lost": "The manager took the armband away. Win back his trust and it'll come back."
+    },
+    "worldNews": {
+      "summer": "Big transfers — summer",
+      "winter": "Big transfers — winter",
+      "more": "More",
+      "less": "Less",
+      "free": "Free agent",
+      "freeFee": "Free",
+      "loan": "Loan",
+      "teammateLeft": "Some of your teammates left — check the squad, a place may have opened up."
+    },
+    "agentPlan": {
+      "styles": {
+        "shark": "Shark",
+        "fixer": "Fixer",
+        "guardian": "Guardian"
+      },
+      "ifWorks": "If it works:",
+      "ifFails": "If it fails:",
+      "odds": "{pct}% it works",
+      "go": "Do it",
+      "no": "Not now",
+      "worked": "✅ It worked!",
+      "failed": "❌ It blew up",
+      "ok": "Got it",
+      "fx": {
+        "raise": "Wage +{pct}%",
+        "years": "Contract +{n} years",
+        "move": "A big club comes in the summer",
+        "cash": "Money in",
+        "cost": "Costs money"
+      },
+      "schemes": {
+        "leak": {
+          "title": "Leak a big club's interest",
+          "pitch": "I tell a journalist friend a big club is asking about you. The board will panic and improve your deal.",
+          "won": "Seen the headlines? The board called within the hour. You've got a raise.",
+          "lost": "The board worked out where it came from. The manager hates games like this."
+        },
+        "hardball": {
+          "title": "Play hardball on the contract",
+          "pitch": "Your deal runs out soon. We don't sign their offer — we say you're open to anything. They'll come back with more.",
+          "won": "They cracked. A new deal, longer and fatter.",
+          "lost": "They didn't like the ultimatum. Things are frosty at the club now."
+        },
+        "pushMove": {
+          "title": "Push for a summer move",
+          "pitch": "You're too big for this club. I start talking to teams — in the summer there'll be a serious offer on the table.",
+          "won": "A club is waiting for you in the summer. Finish the season strong.",
+          "lost": "It leaked too early. The fans heard you want out."
+        },
+        "minutes": {
+          "title": "Demand minutes",
+          "pitch": "You on the bench isn't acceptable. I go to the manager: either you play, or we look for a club.",
+          "won": "The manager got the message. You're in the picture now.",
+          "lost": "The manager doesn't like threats. Now you'll have to prove yourself twice over."
+        },
+        "renewEarly": {
+          "title": "Renew early",
+          "pitch": "You've got momentum. Let's renew now, before the deal runs out — with a raise.",
+          "won": "Signed. More money, more years, everyone's happy.",
+          "lost": "They want to wait till the end of the season. No harm done."
+        },
+        "boots": {
+          "title": "Boot sponsorship",
+          "pitch": "A boot brand wants you for a campaign. That's {cash} in your account — but shoots in a match week.",
+          "won": "Signed. The money's in and your poster is in every shop.",
+          "lost": "They picked another player, and you wasted training days on meetings."
+        },
+        "image": {
+          "title": "Image campaign",
+          "pitch": "I hire a PR firm — {cost} out of your pocket. Interviews, content, kids in your shirt.",
+          "won": "Everyone's talking about you. The fans fell in love.",
+          "lost": "It looked fake and social media laughed. Money gone."
+        },
+        "releaseClause": {
+          "title": "Low release clause",
+          "pitch": "We put a low release clause in your deal. Then a big club can take you in the summer without the club stopping it.",
+          "won": "The clause is in. A club is already looking at it.",
+          "lost": "The board refused and was offended by the request."
+        },
+        "pressFriend": {
+          "title": "A friendly newspaper piece",
+          "pitch": "I've got a journalist worth gold. A piece on how underrated you are — and the manager will read it.",
+          "won": "The piece made noise. Even the manager sees you differently now.",
+          "lost": "Your teammates thought you were complaining about them in the paper."
+        },
+        "bonusClause": {
+          "title": "Goal and appearance bonuses",
+          "pitch": "I add appearance and goal bonuses to your deal. Keep this up and it's good money.",
+          "won": "The bonuses are in. Every game is worth more now.",
+          "lost": "They said no, and didn't like being asked mid-season."
+        }
+      }
     }
   },
   "notFound": {

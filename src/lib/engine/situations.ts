@@ -3,6 +3,7 @@ import { POSITIONS, type Position } from "./types";
 import { hash } from "./people";
 import { clamp, Rng } from "./rng";
 import { dinnerHijack } from "./hijack";
+import { isCaptain } from "./captain";
 import type { Attrs, Bars, CareerSave, World } from "./types";
 
 /**
@@ -88,7 +89,18 @@ export const SITUATIONS: Situation[] = [
   { id: "agentDinner", when: (s) => !!s.agent, options: [o("go", "agent", true, { trust: -3, fans: 1 }), o("decline", "agent", false, { trust: 2 })] },
   { id: "language", when: (s, ctx) => !!ctx.clubCountry && ctx.clubCountry !== s.player.nationality, options: [o("learn", "teammate", true, { chemistry: 4, training: -2 }), o("skip", "teammate", false, { chemistry: -2 })] },
   { id: "penaltyPractice", when: (s) => !isGk(s), options: [o("practice", "coach", true, { fitness: -1 }, { shooting: 0.4 }), o("skip", "coach", false, { fitness: 1 })] },
+  // The captain's calls (only with the armband)
+  { id: "capBonus", when: isCaptain, options: [g("board", "teammate", { chemistry: 7, fans: 2 }, { trust: -5, chemistry: -2 }), o("calm", "coach", true, { trust: 3, chemistry: -3 })] },
+  { id: "capYoungster", when: isCaptain, options: [o("arm", "youngster", true, { chemistry: 5, form: -1 }), o("tough", "youngster", false, { chemistry: -2, trust: 2 })] },
+  { id: "capLosingRun", when: isCaptain, options: [g("speech", "teammate", { chemistry: 6, form: 4 }, { chemistry: -3, morale: -3 }), o("leaveCoach", "coach", true, { trust: 3 })] },
+  { id: "capReferee", when: isCaptain, options: [o("calm", "coach", true, { trust: 2, fans: 1 }), o("fire", "fan", true, { fans: 4, trust: -2 })] },
+  { id: "capNewSigning", when: isCaptain, options: [o("dinner", "teammate", true, { chemistry: 5, fitness: -1 }), o("own", "teammate", false, { chemistry: -2, form: 1 })] },
+  { id: "capFanProtest", when: isCaptain, options: [g("talk", "fan", { fans: 7, chemistry: 2 }, { fans: -4, morale: -3 }), o("inside", "coach", true, { trust: 2, fans: -2 })] },
+  { id: "capCoachRow", when: isCaptain, options: [o("coach", "coach", true, { trust: 4, chemistry: -2 }), o("players", "teammate", true, { chemistry: 4, trust: -3 })] },
+  { id: "capPenalty", when: (s) => isCaptain(s) && !isGk(s), options: [o("me", "teammate", false, { form: 2, chemistry: -3 }), o("him", "teammate", true, { chemistry: 4, fans: -1 })] },
 ];
+/** Situations only the captain faces. */
+export const CAPTAIN_SITUATIONS = new Set(SITUATIONS.filter((s) => s.id.startsWith("cap")).map((s) => s.id));
 
 /** Positions next to yours that a coach might try you in. */
 const NEAR: Record<Position, Position[]> = {
@@ -131,8 +143,8 @@ export function halfSituations(save: CareerSave, half: 1 | 2, ctx: SituationCont
   const rng = new Rng(hash(`${save.id}:${save.season.year}:${half}`));
   const recent = new Set(save.seenSituations ?? []);
   const fits = SITUATIONS.filter((s) => !s.when || s.when(save, ctx));
-  const fresh = fits.filter((s) => !recent.has(s.id));
-  const pool = fresh.length >= 3 ? fresh : fits;
+  const fresh = fits.filter((s) => !recent.has(s.id) && !CAPTAIN_SITUATIONS.has(s.id));
+  const pool = fresh.length >= 3 ? fresh : fits.filter((s) => !CAPTAIN_SITUATIONS.has(s.id));
   const forced = half === 1 ? pool.filter((s) => s.id === "welcomeNight") : [];
   const rest = rng.shuffle(pool.filter((s) => s.id !== "welcomeNight"));
   const count = half === 1 ? (forced.length || rng.chance(0.5) ? 2 : 1) : 1;
@@ -144,8 +156,14 @@ export function halfSituations(save: CareerSave, half: 1 | 2, ctx: SituationCont
   // Now and then the coach wants to try you somewhere new (about one season in four).
   const trial = fits.find((x) => x.id === "positionTrial");
   if (trial && half === 1 && !picked.includes(trial) && rng.chance(0.28)) picked[picked.length - 1] = trial;
+  // With the armband, every half brings one captain's call.
+  const caps = fits.filter((x) => CAPTAIN_SITUATIONS.has(x.id));
+  if (caps.length) {
+    const freshCaps = caps.filter((x) => !recent.has(x.id));
+    picked.push(rng.pick(freshCaps.length ? freshCaps : caps));
+  }
   // Spread them out: the welcome night comes right away, the rest during the half.
-  return picked.map((situation, i) => ({ situation, at: situation.id === "welcomeNight" ? 0 : count === 1 ? rng.range(0.3, 0.7) : i === 0 ? rng.range(0.15, 0.4) : rng.range(0.55, 0.85) }));
+  return picked.map((situation, i) => ({ situation, at: situation.id === "welcomeNight" ? 0 : CAPTAIN_SITUATIONS.has(situation.id) ? rng.range(0.45, 0.95) : count === 1 ? rng.range(0.3, 0.7) : i === 0 ? rng.range(0.15, 0.4) : rng.range(0.55, 0.85) }));
 }
 
 const key = (half: number, id: string) => `${half}:${id}`;

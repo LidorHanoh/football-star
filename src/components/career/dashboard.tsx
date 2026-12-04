@@ -28,6 +28,9 @@ import { PlayerStats, TrainingSheet } from "./player-stats";
 import { SeasonPlay } from "./season-play";
 import { Squad } from "./squad";
 import { BestSkill, FireBanner, RivalCard, SeasonNumbers } from "./dashboard-cards";
+import { AgentPlanCard, CaptainBanner, CaptainOffer, MatchSheet, TransferNews, usePlayerWorld } from "./dashboard-extras";
+import { isCaptain } from "@/lib/engine/captain";
+import type { MatchResult } from "@/lib/engine/types";
 import { StatusBars } from "./status-bars";
 
 type Stage = { kind: "idle" } | { kind: "simulating" } | { kind: "skipping" } | { kind: "playing"; events: HalfEvent[]; next: CareerSave } | { kind: "summary"; events: HalfEvent[]; pending?: CareerSave };
@@ -53,6 +56,9 @@ export function Dashboard({ save, world, t, locale, onChange }: ScreenProps) {
   const [training, setTraining] = useState(false);
   // Skipping the season takes two taps: the first one arms the button.
   const [skipArmed, setSkipArmed] = useState(false);
+  const [openMatch, setOpenMatch] = useState<MatchResult | null>(null);
+  // The transfer world moves on before every half.
+  usePlayerWorld(save, world, onChange);
   // Training during the end-of-season summary changes the finished season (not the one before it).
   const train = (s: CareerSave) => (stage.kind === "summary" && stage.pending ? setStage({ ...stage, pending: s }) : onChange(s));
   // While the end-of-season summary is open, show the finished season's numbers.
@@ -166,6 +172,7 @@ export function Dashboard({ save, world, t, locale, onChange }: ScreenProps) {
   return (
     <section className="mx-auto grid max-w-5xl gap-3 px-3 pt-3 pb-40 sm:px-4 md:pb-10 lg:grid-cols-[1.3fr_1fr]">
       <WinterWindow save={save} world={world} t={t} locale={locale} onChange={onChange} />
+      {stage.kind === "idle" && <CaptainOffer save={save} world={world} t={t} onChange={onChange} />}
       {stage.kind !== "summary" && <RecordAlert save={save} t={t} onChange={onChange} />}
       {/* Player card */}
       <div className="relative overflow-hidden rounded-3xl border bg-card p-3 shadow-sm sm:p-5 lg:col-span-2">
@@ -179,6 +186,11 @@ export function Dashboard({ save, world, t, locale, onChange }: ScreenProps) {
             <span key={view.player.rating} className="animate-pop absolute -end-2.5 -bottom-2.5 grid size-10 place-items-center rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 font-heading text-lg font-black text-black tabular-nums shadow-lg ring-2 ring-background sm:size-12 sm:text-xl" title={d.world}>
               {view.player.rating}
             </span>
+            {isCaptain(view) && (
+              <span className="absolute -start-2 -bottom-2 grid size-7 place-items-center rounded-full bg-amber-400 font-heading text-sm font-black text-black shadow-lg ring-2 ring-background" title={t.captain.banner} aria-label={t.captain.banner}>
+                C
+              </span>
+            )}
             {seasonFire(view) > 0 && (
               <span className="animate-heart absolute -start-2 -top-2 grid size-7 place-items-center rounded-full bg-orange-500 text-sm shadow-lg ring-2 ring-background" aria-label={t.fire.hot}>
                 🔥
@@ -225,6 +237,7 @@ export function Dashboard({ save, world, t, locale, onChange }: ScreenProps) {
           </button>
         ) : null}
         <FireBanner save={view} t={t} />
+        <CaptainBanner save={view} t={t} />
         <div className="relative mt-3">
           <StatusBars bars={view.bars} t={t} />
         </div>
@@ -343,6 +356,7 @@ export function Dashboard({ save, world, t, locale, onChange }: ScreenProps) {
 
             <SeasonNumbers matches={matches} t={t} />
             <BestSkill save={view} t={t} />
+            {canPlay && stage.kind !== "summary" && <AgentPlanCard save={save} world={world} t={t} locale={locale} onChange={onChange} />}
             <RivalCard save={view} world={world} t={t} locale={locale} onChange={train} />
 
             {view.player.injury && (
@@ -366,14 +380,16 @@ export function Dashboard({ save, world, t, locale, onChange }: ScreenProps) {
                   {matches.slice(-5).map((m, i) => {
                     const res = m.goalsFor > m.goalsAgainst || m.pens === "won" ? "w" : m.goalsFor === m.goalsAgainst ? "d" : "l";
                     const opp = world.clubs.find((c) => c.id === m.opponentId);
-                    const mine = m.minutes ? `${m.goals ? `⚽${m.goals > 1 ? m.goals : ""}` : ""}${m.assists ? "🅰" : ""}` || String(m.rating) : m.out ? "🩹" : "–";
+                    const mine = m.minutes ? `${m.goals ? `⚽${m.goals > 1 ? m.goals : ""}` : ""}${m.assists ? "🎯" : ""}` || String(m.rating) : m.out ? "🩹" : "–";
                     return (
-                      <li key={i} className={cn("grid justify-items-center gap-0.5 rounded-xl border-b-4 bg-muted/40 px-1 py-1.5 text-center", res === "w" ? "border-b-emerald-500" : res === "d" ? "border-b-slate-400" : "border-b-rose-500")} title={teamName(world, m.opponentId, locale, contract.level, view.player.age)}>
+                      <li key={i}>
+                        <button type="button" onClick={() => setOpenMatch(m)} aria-label={`${teamName(world, m.opponentId, locale, contract.level, view.player.age)} ${m.goalsFor}-${m.goalsAgainst}`} className={cn("grid w-full justify-items-center gap-0.5 rounded-xl border-b-4 bg-muted/40 px-1 py-1.5 text-center transition hover:bg-muted active:scale-95", res === "w" ? "border-b-emerald-500" : res === "d" ? "border-b-slate-400" : "border-b-rose-500")}>
                         {opp ? <Crest club={opp} className="size-5" /> : <span className="size-5" />}
                         <span className="font-heading text-sm font-black tabular-nums" dir="ltr">
                           {m.goalsFor}-{m.goalsAgainst}
                         </span>
                         <span className="text-[10px] leading-none text-muted-foreground tabular-nums">{mine}</span>
+                        </button>
                       </li>
                     );
                   })}
@@ -428,10 +444,14 @@ export function Dashboard({ save, world, t, locale, onChange }: ScreenProps) {
               </>
             )}
           </div>
+          <div className="lg:col-span-2">
+            <TransferNews save={view} world={world} t={t} locale={locale} />
+          </div>
         </>
       )}
 
       {training && <TrainingSheet save={view} t={t} onChange={train} onClose={() => setTraining(false)} />}
+      {openMatch && <MatchSheet m={openMatch} world={world} t={t} locale={locale} level={contract.level} age={view.player.age} onClose={() => setOpenMatch(null)} />}
 
       {/* Phone: the action + bottom tabs, pinned */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 backdrop-blur md:hidden">

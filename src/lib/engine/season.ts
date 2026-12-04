@@ -339,10 +339,15 @@ export function playHalf(save: CareerSave, world: World): HalfResult {
   growth += rng.normal() * 0.6;
   // Breakthrough: sometimes it all clicks at once. Most often young, but late
   // bloomers exist too (for them the ceiling moves as well). Once a season at most.
-  const btChance = player.age <= 18 ? 0.08 : player.age <= 21 ? 0.06 : player.age <= 25 ? 0.03 : player.age <= 31 ? 0.015 : 0;
+  // A great half (or a long wait since the last one) makes it likelier.
+  const formAvg = ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : 6;
+  const sinceLast = (save.player.lastBreakthrough === undefined ? 99 : season.year - save.player.lastBreakthrough);
+  const btBase = player.age <= 18 ? 0.11 : player.age <= 21 ? 0.09 : player.age <= 25 ? 0.05 : player.age <= 29 ? 0.03 : player.age <= 31 ? 0.015 : 0;
+  const btChance = btBase * (formAvg >= 7.4 ? 2 : formAvg >= 7 ? 1.4 : 1) * (sinceLast >= 3 && gap >= 4 ? 1.5 : 1);
   let breakthrough = false;
   if (!season.breakthrough && rng.chance(btChance)) {
     breakthrough = true;
+    player.lastBreakthrough = season.year;
     if (gap < 5) {
       pot = Math.min(96, pot + rng.int(4, 8));
       player.p = hidePotential(pot);

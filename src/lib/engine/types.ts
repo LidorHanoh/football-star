@@ -91,6 +91,8 @@ export interface Bars {
 }
 
 export interface CareerPlayer {
+  /** The season of your last breakthrough. */
+  lastBreakthrough?: number;
   name: string;
   nationality: string;
   position: Position;
@@ -395,6 +397,20 @@ export interface CareerSave {
   drive?: { year: number; kind: "motivated" | "lost" };
   /** Your farewell after retiring: what you said and where you go next. */
   farewell?: { thanks: string; path: "manager" | "leave" };
+  /** The transfer world around you (the same one a manager career carries on with). */
+  world?: import("./manager/types").WorldState;
+  /** You wear the armband at this club. */
+  captain?: { clubId: string; since: number };
+  /** You lost the armband ("club:year"): told on the home screen that season. */
+  captainLost?: string;
+  /** The armband question was asked ("club:year"). */
+  captaincyAsked?: string;
+  /** Your agent's scheme for this half ("year:half") and how it went. */
+  agentPlan?: { key: string; id: string; accepted: boolean; won?: boolean };
+  /** An agent scheme that pays off at the end of the season (an extra offer, a release clause). */
+  agentPerk?: { year: number; kind: "extraOffer" | "releaseClause" | "renewal" };
+  /** Staff you let go (no more upkeep, no more help). */
+  dismissed?: string[];
 }
 
 /** Asked the manager for a loan: a club where you start, a step up, or abroad. */

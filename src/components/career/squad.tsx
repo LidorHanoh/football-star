@@ -33,7 +33,7 @@ export function Squad({ save, world, t, locale }: { save: CareerSave; world: Wor
   const league = world.leagues.find((l) => l.key === club.leagueKey);
   const kit = clubKit(club);
   const manager = clubManager(club, league?.country === "Israel");
-  const { players, failed } = useSquad(club, locale, league?.country === "Israel");
+  const { players, failed } = useSquad(club, locale, league?.country === "Israel", false, { moves: save.world?.moves, year: save.season?.year });
 
   const youth = save.contract!.level === "youth";
   const me: SquadPlayer = { id: "you", name: save.player.name, position: save.player.position, number: save.player.kit, rating: save.player.rating, age: save.player.age, nationality: save.player.nationality, you: true };

@@ -1,3 +1,4 @@
+import { captainAfterHalf } from "./captain";
 import { withStreakOffer } from "./fire";
 import { hash } from "./people";
 import { checkRecords } from "./records";
@@ -8,7 +9,7 @@ import type { CareerSave, World, Zone } from "./types";
 
 /** What happens after every half, watched or skipped: a hot streak may bring a club, records may fall. */
 export function afterHalf(save: CareerSave, world: World): CareerSave {
-  return checkRecords(withStreakOffer(save, world));
+  return checkRecords(withStreakOffer(captainAfterHalf(save, world), world));
 }
 
 /**

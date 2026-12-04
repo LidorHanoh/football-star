@@ -50,7 +50,7 @@ export function LeagueLeaders({ save, world, t, locale, final = false, initial, 
   const israeli = league?.country === "Israel";
   const youth = save.contract?.level === "youth";
   const clubs = useMemo(() => [...new Set(lines.map((x) => x.clubId))].map((id) => world.clubs.find((c) => c.id === id)).filter((c) => !!c), [lines, world]);
-  const squads = useSquads(clubs, locale, israeli, youth);
+  const squads = useSquads(clubs, locale, israeli, youth, { moves: save.world?.moves, year: save.season?.year });
   const names = useMemo(() => Object.fromEntries(clubs.map((c) => [c.id, slotNames(squads[c.id], c.id, israeli)])), [clubs, squads, israeli]);
 
   const table = awardTable(lines, tab);

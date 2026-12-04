@@ -19,6 +19,8 @@ import { Face } from "./face";
 import { type CareerDict, loadCareer, storeCareer } from "./helpers";
 import { OffersScreen } from "./offers";
 import { RetiredScreen } from "./retired";
+import { CareerErrorBoundary } from "./error-boundary";
+import { careerWorld } from "@/lib/engine/manager/leagues";
 import { SeasonEnd } from "./season-end";
 
 type Screen = "intro" | "create" | "career";
@@ -84,7 +86,8 @@ export function CareerApp({ world, t, locale }: { world: World; t: CareerDict; l
       />
     );
   } else if (active) {
-    const props = { save: active, world, t, locale, onChange: update };
+    // Clubs get stronger or weaker with what they bought and sold.
+    const props = { save: active, world: careerWorld(world, { world: active.world }), t, locale, onChange: update };
     body = active.signed ? (
       <ContractScreen save={active} world={world} t={t} locale={locale} onDone={() => update({ ...active, signed: undefined })} />
     ) : active.phase === "offers" ? (
@@ -132,7 +135,9 @@ export function CareerApp({ world, t, locale }: { world: World; t: CareerDict; l
         </div>
       </header>
       <main key={`${screen}-${save?.id}-${save?.phase}-${!!save?.signed}`} className="animate-fade flex-1">
-        {body}
+        <CareerErrorBoundary title={t.crash.title} text={t.crash.text} again={t.crash.again} resetKey={view}>
+          {body}
+        </CareerErrorBoundary>
       </main>
 
       {menu && active && (

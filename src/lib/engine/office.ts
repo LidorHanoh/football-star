@@ -82,6 +82,9 @@ const byId = new Map(OFFICE_TOPICS.map((t) => [t.id, t]));
 
 /** What the manager thinks of your season. */
 export function officeMood(save: CareerSave): OfficeMood {
+  // Once you've answered, the talk (and his mood in it) is what it was: your answer moving trust doesn't change it.
+  const done = byId.get((save.talks.manager ?? "").split(":")[0]);
+  if (done) return done.mood;
   const ms = save.season?.matches ?? [];
   const played = ms.filter((m) => m.minutes && m.rating);
   const avg = played.length ? played.reduce((s, m) => s + m.rating!, 0) / played.length : null;
@@ -93,6 +96,8 @@ export function officeMood(save: CareerSave): OfficeMood {
 
 /** This season's talk (the same one after a reload). */
 export function officeTopic(save: CareerSave): OfficeTopic {
+  const done = byId.get((save.talks.manager ?? "").split(":")[0]);
+  if (done) return done;
   const mood = officeMood(save);
   const pool = OFFICE_TOPICS.filter((t) => t.mood === mood && (!t.when || t.when(save)));
   const year = save.season?.year ?? 0;
@@ -180,11 +185,19 @@ export function agentShouldCome(save: CareerSave): { come: boolean; right: boole
 
 /** The answer you gave this season (if any). */
 export function officeAnswer(save: CareerSave) {
-  const [topicId, reactionId] = (save.talks.manager ?? "").split(":");
+  const [topicId, reactionId, outcome] = (save.talks.manager ?? "").split(":");
   const topic = byId.get(topicId);
   if (!topic) return null;
   const withAgent = !!save.talks.agentIn;
-  const reaction = (topic.id === officeTopic(save).id ? officeReactions(save, withAgent) : topic.reactions).find((x) => x.id === reactionId);
+  let reaction: OfficeReaction | undefined;
+  if (reactionId === AGENT_DEAL) reaction = outcome === "w" ? r(AGENT_DEAL, -1, true, { raise: true, bars: { morale: 4 } }) : r(AGENT_DEAL, -7, false, { bars: { morale: -3 } });
+  else {
+    const base = topic.reactions.find((x) => x.id === reactionId);
+    // The outcome is kept from the moment you answered (your trust moved since).
+    if (base?.gamble) reaction = outcome === "w" ? { ...base, ...base.gamble.won, bars: base.gamble.won.bars ?? {}, good: true, won: true } : { ...base, won: false };
+    else reaction = base;
+    if (base?.gamble && !outcome) reaction = officeReactions(save, withAgent).find((x) => x.id === reactionId);
+  }
   return reaction ? { topic, reaction, withAgent } : null;
 }
 
@@ -208,5 +221,5 @@ export function reactInOffice(save: CareerSave, reactionId: string, withAgent = 
   const bars = { ...save.bars, trust: Math.round(clamp(save.bars.trust + fx.trust, 0, 100)) };
   for (const [k, v] of Object.entries(fx.bars) as [keyof Bars, number][]) bars[k] = Math.round(clamp((bars[k] ?? 50) + v, 0, 100));
   const contract = fx.raise && save.contract ? { ...save.contract, wage: Math.round(save.contract.wage * 1.2), until: Math.max(save.contract.until, (save.season?.year ?? 2026) + 3) } : save.contract;
-  return { ...save, bars, contract, talks: { ...save.talks, manager: `${topic.id}:${reaction.id}`, ...(withAgent && save.agent ? { agentIn: true } : {}) } };
+  return { ...save, bars, contract, talks: { ...save.talks, manager: `${topic.id}:${reaction.id}:${reaction.won || (reaction.id === AGENT_DEAL && reaction.good) ? "w" : "l"}`, ...(withAgent && save.agent ? { agentIn: true } : {}) } };
 }
