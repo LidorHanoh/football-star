@@ -60,15 +60,34 @@ const NEAR: Record<Position, Position[]> = {
   ST: ["AM", "LW", "RW"],
 };
 
-/** How well a player fits a slot: 1 natural, 0.93 close, 0.82 out of position, 0.45 keeper/outfield swap. */
-export function fit(player: Position, slot: Position) {
+/**
+ * How well a player fits a slot: 1 natural, 0.93 close, 0.82 out of position,
+ * 0.45 keeper/outfield swap. Playing there teaches him the position
+ * (`learned` 0–100 closes most of the gap; a keeper never really becomes a striker).
+ */
+export function fit(player: Position, slot: Position, learned = 0) {
   if (player === slot) return 1;
-  if (player === "GK" || slot === "GK") return 0.45;
-  return NEAR[player].includes(slot) ? 0.93 : 0.82;
+  const base = player === "GK" || slot === "GK" ? 0.45 : NEAR[player].includes(slot) ? 0.93 : 0.82;
+  const cap = player === "GK" || slot === "GK" ? 0.2 : 0.9;
+  return 1 - (1 - base) * (1 - (Math.min(100, learned) / 100) * cap);
 }
 
+/** His fit in a slot, with what he's learned there. */
+export const fitOf = (p: Pick<MPlayer, "pos" | "learned">, slot: Position) => fit(p.pos, slot, p.learned?.[slot] ?? 0);
+
+/** What he's worth in that slot (the rating you see on the pitch). */
+export const ratingIn = (p: MPlayer, slot: Position) => Math.round(p.rating * fitOf(p, slot));
+
 /** A player's strength in a slot right now (form counts a little). */
-export const slotRating = (p: MPlayer, slot: Position) => p.rating * fit(p.pos, slot) + p.form * 0.6;
+export const slotRating = (p: MPlayer, slot: Position) => p.rating * fitOf(p, slot) + p.form * 0.6;
+
+/** A match in a slot that isn't his: he learns it a little (faster when young). */
+export function learnSlot(p: MPlayer, slot: Position): MPlayer {
+  if (slot === p.pos) return p;
+  const now = p.learned?.[slot] ?? 0;
+  const step = (p.age <= 23 ? 5 : p.age <= 29 ? 3.5 : 2.5) * (slot === "GK" || p.pos === "GK" ? 0.3 : 1);
+  return { ...p, learned: { ...p.learned, [slot]: Math.min(100, Math.round((now + step) * 10) / 10) } };
+}
 
 /** The best XI for a formation (fit players only), greedy slot by slot — keeper first, then the hardest-to-fill slots. */
 export function bestXi(squad: MPlayer[], formation: Formation): string[] {
@@ -117,14 +136,19 @@ export function teamLevel(squad: MPlayer[], tactics: Tactics) {
 }
 
 /** Transfer value in euros: rating matters most, then age. */
+/**
+ * Market value (€), close to the real market: a 75 in his prime ≈ €18M, an
+ * 85 ≈ €80M, a 90 ≈ €150M+; a 60 ≈ €2M. Young players cost more, thirty-
+ * somethings much less.
+ */
 export function playerValue(rating: number, age: number) {
-  const ageF = age <= 21 ? 1.5 : age <= 25 ? 1.25 : age <= 29 ? 1 : age <= 31 ? 0.7 : 0.4;
-  const v = 3 * Math.exp(rating * 0.185) * ageF;
+  const ageF = age <= 19 ? 1.5 : age <= 21 ? 1.4 : age <= 25 ? 1.2 : age <= 28 ? 1 : age <= 30 ? 0.75 : age <= 32 ? 0.45 : age <= 34 ? 0.25 : 0.12;
+  const v = 270 * Math.exp(rating * 0.148) * ageF;
   const step = v > 1e6 ? 1e5 : v > 1e5 ? 1e4 : 1e3;
   return Math.max(10_000, Math.round(v / step) * step);
 }
 
 /** Summer budget from the club's size. */
-export const clubBudget = (reputation: number) => Math.round((150_000 * Math.exp(reputation * 0.07)) / 10_000) * 10_000;
+export const clubBudget = (reputation: number) => Math.round((1_000_000 * Math.exp(reputation * 0.056)) / 10_000) * 10_000;
 
 export const clampForm = (f: number) => clamp(Math.round(f * 10) / 10, -3, 3);

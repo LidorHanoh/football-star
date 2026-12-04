@@ -7,7 +7,7 @@ import { hash } from "../people";
 import { clamp, newSeed, Rng } from "../rng";
 import { record, roundRobin, sortTable } from "../season";
 import type { EuroComp, KnockoutStage, Position, TableRow, World, WorldClub } from "../types";
-import { bestXi, clampForm, clubBudget, matchXi, playerValue, teamLevel } from "./squad";
+import { bestXi, clampForm, clubBudget, FORMATIONS, learnSlot, matchXi, playerValue, teamLevel } from "./squad";
 import { BASE_YEAR, originOf, potentialOf, returnLoans } from "./market";
 import { academyIntake, growth, levelWithSkill, moraleAfterMatch, newBoard, seasonPoints, skillsOf, trainHalf } from "./staff";
 import type { CareerSave } from "../types";
@@ -551,13 +551,14 @@ function finishMatch(save: ManagerSave, world: World, rng: Rng, m: Omit<MMatch, 
   const pens: MMatch["pens"] = extra && m.stage && m.gf === m.ga ? (rng.chance(clamp(0.5 + (odds.win - (1 - odds.win - odds.draw)) * 0.5, 0.25, 0.75)) ? "won" : "lost") : undefined;
   const res = m.gf > m.ga ? 1 : m.gf === m.ga ? 0 : -1;
   const inXi = new Set(xi.map((p) => p.id));
+  const slotOf = new Map(xi.map((p, i) => [p.id, FORMATIONS[save.tactics.formation][i]?.pos ?? p.pos]));
   const avgNow = teamLevel(save.squad, save.tactics).avg;
   const squad = save.squad.map((p) => {
     if (!inXi.has(p.id)) return moraleAfterMatch({ ...p, injured: Math.max(0, p.injured - 1), form: clampForm(p.form * 0.9) }, false, res === 1, avgNow);
     const g = scorers.filter((id) => id === p.id).length;
     const a = assists.filter((id) => id === p.id).length;
     const hurt = rng.chance(0.012) ? rng.int(1, 6) : 0;
-    return moraleAfterMatch({ ...p, apps: p.apps + 1, goals: p.goals + g, assists: p.assists + a, injured: hurt, form: clampForm(p.form * 0.8 + res * 0.5 + g * 0.6 + a * 0.3 + rng.normal() * 0.3) }, true, res === 1, avgNow);
+    return moraleAfterMatch({ ...learnSlot(p, slotOf.get(p.id) ?? p.pos), apps: p.apps + 1, goals: p.goals + g, assists: p.assists + a, injured: hurt, form: clampForm(p.form * 0.8 + res * 0.5 + g * 0.6 + a * 0.3 + rng.normal() * 0.3) }, true, res === 1, avgNow);
   });
   // The board: points against what they expected from this fixture.
   const pts = res === 1 ? 3 : res === 0 ? 1 : 0;
@@ -724,8 +725,8 @@ function develop(save: ManagerSave, squad: MPlayer[], rng: Rng, club: WorldClub,
       return { ...q, age: q.age + 1, rating: clamp(q.rating + d, 30, 95), ...(attrs ? { attrs } : {}), apps: 0, goals: 0, assists: 0, form: 0, injured: 0, promised: false, talked: undefined, listed: q.listed };
     })
     .filter((p) => !(p.age >= 37 || (p.age >= 35 && rng.chance(0.5))));
-  const israeli = world.leagues.find((l) => l.key === club.leagueKey)?.country === "Israel";
-  return [...grown, ...academyIntake(save, club, israeli, year, rng)];
+  const country = world.leagues.find((l) => l.key === club.leagueKey)?.country;
+  return [...grown, ...academyIntake(save, club, country === "Israel", year, rng, country)];
 }
 
 /** Every player gets a hidden ceiling the first time it matters. */

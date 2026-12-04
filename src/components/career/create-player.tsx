@@ -15,6 +15,8 @@ import type { Locale } from "@/i18n/config";
 import { type CareerDict, isHebrewName } from "./helpers";
 import { KIT_STYLES, KitPreview } from "./kit-preview";
 import { Flag } from "./region-picker";
+import { typicalBody } from "@/lib/engine/body";
+import { BodyPicker } from "./v16";
 
 /** Where each position sits on the mini pitch (x: 0 left → 100 right, y: 0 attack → 100 own goal). */
 const SPOTS: Record<Position, { x: number; y: number }> = {
@@ -43,6 +45,9 @@ export function CreatePlayer({ t, locale, onDone }: { t: CareerDict; locale: Loc
   const [position, setPosition] = useState<Position>("ST");
   const [foot, setFoot] = useState<"right" | "left">("right");
   const [kit, setKit] = useState<number | null>(null);
+  // Your build: starts at the usual one for the position until you move a slider.
+  const [body, setBody] = useState<{ h: number; w: number } | null>(null);
+  const build = body ?? typicalBody(position);
   const [faces, setFaces] = useState(() => randomFaces());
   const [face, setFace] = useState(() => faces[0]);
   const number = kit ?? DEFAULT_KIT[position];
@@ -63,7 +68,7 @@ export function CreatePlayer({ t, locale, onDone }: { t: CareerDict; locale: Loc
         onSubmit={(e) => {
           e.preventDefault();
           setTouched(true);
-          if (valid) onDone({ name: name.trim().replace(/\s+/g, " ").slice(0, 24), position, foot, kit: number, face });
+          if (valid) onDone({ name: name.trim().replace(/\s+/g, " ").slice(0, 24), position, foot, kit: number, face, height: build.h, weight: build.w });
         }}
       >
         <div className="grid content-start gap-5">
@@ -168,6 +173,7 @@ export function CreatePlayer({ t, locale, onDone }: { t: CareerDict; locale: Loc
               ))}
             </div>
           </fieldset>
+          <BodyPicker pos={position} h={build.h} w={build.w} t={t} onChange={(h, w) => setBody({ h, w })} />
         </div>
 
         <div className="sticky bottom-0 -mx-3 border-t bg-background/90 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:static md:col-span-2 md:mx-0 md:border-0 md:bg-transparent md:p-0">

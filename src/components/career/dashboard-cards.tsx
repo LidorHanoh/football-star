@@ -120,11 +120,12 @@ export function BestSkill({ save, t }: { save: CareerSave; t: CareerDict }) {
  */
 export function RivalCard({ save, world, t, locale, onChange }: { save: CareerSave; world: World; t: CareerDict; locale: Locale; onChange: (s: CareerSave) => void }) {
   const r = t.rival;
-  const [quiz, setQuiz] = useState(false);
+  const [quiz, setQuiz] = useState<Mate | null>(null);
+  const test = quiz && <PlaceQuiz save={save} rival={quiz} t={t} onDone={(s) => { onChange(s); setQuiz(null); }} />;
   const club = world.clubs.find((c) => c.id === save.contract?.clubId);
   const israeli = !!club && world.leagues.find((l) => l.key === club.leagueKey)?.country === "Israel";
   const { players } = useSquad(club ?? world.clubs[0], locale, israeli, false, { moves: save.world?.moves, year: save.season?.year });
-  if (!club || !players || save.contract?.level !== "first") return null;
+  if (!club || !players || save.contract?.level !== "first") return test || null;
   const me = save.player.rating;
   const beaten = new Set(save.rivalsBeaten ?? []);
   // Someone you've just passed and not yet claimed the place from.
@@ -145,7 +146,7 @@ export function RivalCard({ save, world, t, locale, onChange }: { save: CareerSa
         </Button>
       </div>
     );
-  if (!rival) return null;
+  if (!rival) return test || null;
   const gap = rival.rating - me;
   const pct = Math.max(8, Math.min(100, 100 - gap * 9));
   return (
@@ -170,14 +171,14 @@ export function RivalCard({ save, world, t, locale, onChange }: { save: CareerSa
         const can = canChallenge(save, rival);
         return (
           <div className="mt-2">
-            <Button size="sm" variant={can === "ok" ? "default" : "outline"} className="h-10 w-full font-bold" disabled={can !== "ok"} onClick={() => setQuiz(true)}>
+            <Button size="sm" variant={can === "ok" ? "default" : "outline"} className="h-10 w-full font-bold" disabled={can !== "ok"} onClick={() => setQuiz(rival)}>
               ⚔️ {can === "ok" ? r.challenge : can === "far" ? r.tooFar : r.challenged}
             </Button>
             {can === "ok" && <p className="mt-1 text-[11px] text-muted-foreground">{fill(r.challengeHint, { n: needRight(save, rival) })}</p>}
           </div>
         );
       })()}
-      {quiz && <PlaceQuiz save={save} rival={rival} t={t} onDone={(s) => { onChange(s); setQuiz(false); }} />}
+      {test}
     </div>
   );
 }

@@ -62,7 +62,7 @@ export interface Offer {
   /** Times you asked for more (two at most). */
   attempts?: number;
   /** Short label key for the UI: big club / steady path / fast track. */
-  tag: "big" | "steady" | "fast" | "renew" | "transfer" | "talent" | "loan";
+  tag: "big" | "steady" | "fast" | "renew" | "transfer" | "talent" | "loan" | "rival";
   /** Your expected place in that squad when you arrive (at the loan club, for a loan). */
   role: Role;
   /** Sign (or stay), then go on loan to this club first, and come back after. */
@@ -93,6 +93,15 @@ export interface Bars {
 export interface CareerPlayer {
   /** The season of your last breakthrough. */
   lastBreakthrough?: number;
+  /** Height (cm) and weight (kg), chosen when the player was made. */
+  height?: number;
+  weight?: number;
+  /** How you play (picked each summer for your position). */
+  style?: import("./body").PlayStyle;
+  /** The season you last picked your style. */
+  styleYear?: number;
+  /** How well you know other positions (0–100); learned by playing there. */
+  familiar?: Partial<Record<Position, number>>;
   name: string;
   nationality: string;
   position: Position;
@@ -164,6 +173,14 @@ export interface MatchResult {
   banned?: boolean;
   /** Competition (absent = league). */
   comp?: Comp;
+  /** How each of your goals went in. */
+  hows?: import("./body").GoalHow[];
+  /** A derby or a rivalry (its id), or "traitor": against the club you left for its rival. */
+  derby?: string;
+  /** Your celebration after scoring in it. */
+  celebrated?: "provoke" | "calm";
+  /** Played out of your position (here). */
+  playedAt?: Position;
   /** Knockout round (absent = league / European league phase). */
   stage?: KnockoutStage;
   /** A knockout draw decided on penalties. */
@@ -188,6 +205,11 @@ export interface MatchStats {
   /** Keepers only. */
   saves: number;
   cleanSheet: number;
+  /** Tackles tried (the won ones are `tackles`). */
+  tacklesTried?: number;
+  /** Headers contested / won. */
+  aerials?: number;
+  aerialsWon?: number;
 }
 export const STAT_KEYS: (keyof MatchStats)[] = ["shots", "onTarget", "keyPasses", "passes", "passesDone", "dribbles", "dribblesWon", "tackles", "interceptions", "saves", "cleanSheet"];
 
@@ -268,6 +290,8 @@ export interface SeasonState {
   ceremony?: { done: boolean; speech?: string };
   /** The Ballon d'Or night after this season (null = not nominated). */
   ballon?: BallonResult | null;
+  /** UEFA, FIFPro and Ballon d'Or teams of the year. */
+  xis?: import("./teams").TeamsOfYear | null;
 }
 
 /** Where you finished in the Ballon d'Or vote. */
@@ -332,6 +356,10 @@ export interface SeasonSummary {
   cards?: { yellow: number; red: number };
   /** Ballon d'Or place (top 10 only). */
   ballon?: number;
+  /** Your market value at the end of the season (€). */
+  value?: number;
+  /** The teams of the year you made. */
+  teams?: import("./teams").XiBody[];
 }
 
 export type TriviaTopic = "general" | "cl" | "top5" | "israel";
@@ -388,9 +416,15 @@ export interface CareerSave {
   /** You won the manager's test: a starter's edge all season. */
   placeWon?: { year: number; clubId: string };
   /** The manager is trying you in a new position: decided at the end of the next half. */
-  trial?: { to: Position; from: Position };
+  trial?: { to: Position; from: Position; /** You asked for it (not his idea). */ asked?: boolean };
+  /** The manager plays you out of position this season (and whether you complained). */
+  deployed?: { year: number; pos: Position; complained?: boolean };
+  /** How hot each derby has got (your provocative celebrations), 0–3. */
+  heat?: Record<string, number>;
+  /** You moved to your old club's arch-rival: a traitor to their fans. */
+  betrayal?: { from: string; to: string; year: number; seen?: boolean };
   /** The last position change, told once between matches. */
-  positionNews?: { to: Position; from: Position; ok: boolean };
+  positionNews?: { to: Position; from: Position; ok: boolean; delta?: number; potDelta?: number; asked?: boolean };
   /** Real-world records you beat. */
   records?: RecordBroken[];
   /** After a Ballon d'Or near miss: fired up, or lost, for the next season. */
@@ -409,6 +443,8 @@ export interface CareerSave {
   agentPlan?: { key: string; id: string; accepted: boolean; won?: boolean };
   /** An agent scheme that pays off at the end of the season (an extra offer, a release clause). */
   agentPerk?: { year: number; kind: "extraOffer" | "releaseClause" | "renewal" };
+  /** The manager promised you the armband for this season. */
+  armbandPromised?: { clubId: string; year: number };
   /** Staff you let go (no more upkeep, no more help). */
   dismissed?: string[];
 }

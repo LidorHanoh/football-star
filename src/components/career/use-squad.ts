@@ -6,7 +6,7 @@ import { isLowerClub } from "@/lib/engine/lower-leagues";
 import { hash, personName } from "@/lib/engine/people";
 import { Rng } from "@/lib/engine/rng";
 import type { Position, WorldClub } from "@/lib/engine/types";
-import { aged, movedSquad } from "@/lib/engine/manager/market";
+import { aged, clubSquadRows, movedSquad } from "@/lib/engine/manager/market";
 import type { WorldMove } from "@/lib/engine/manager/types";
 
 /** The transfer world's moves, and the season year (to age the players who arrived). */
@@ -17,6 +17,11 @@ export interface SquadMoves {
 
 /** A squad after this career's transfers: sold players gone, signings in. */
 export function applyMoves(clubId: string, players: SquadPlayer[], m?: SquadMoves): SquadPlayer[] {
+  // A season given: the squad as it is that year (aged, the retired replaced, never short of players).
+  if (m?.year) {
+    const { rows, ids } = clubSquadRows(clubId, players.map((p) => [p.name, p.position, p.number, p.rating, p.age, p.nationality] as Row), m.year, m.moves);
+    return rows.map(([name, position, number, rating, age, nationality], i) => ({ id: ids[i], name, position, number, rating, age, nationality, ...(m.moves?.[ids[i]]?.to === clubId ? { arrived: true } : {}) })).sort((a, b) => b.rating - a.rating);
+  }
   if (!m?.moves) return players;
   return movedSquad(clubId, players, m.moves, (mv) => {
     const a = aged(mv.id, mv.row[3], mv.row[4] ?? 26, Math.max(0, (m.year ?? mv.year) - mv.year));

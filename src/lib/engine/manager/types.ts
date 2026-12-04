@@ -32,6 +32,8 @@ export interface MPlayer {
   academy?: boolean;
   /** Hidden ceiling (only scouts and time at the club tell you roughly where it is). */
   pot?: number;
+  /** How well he has learned other positions by playing there (0–100). */
+  learned?: Partial<Record<Position, number>>;
   /** Six attributes (made from the rating the first time they're needed). */
   attrs?: Attrs;
   /** 0–100: happy players keep their form, unhappy ones lose it. */

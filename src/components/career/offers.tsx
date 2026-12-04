@@ -190,6 +190,7 @@ export function OfferBoard({
                     </span>
                     <span className="mt-1.5 flex flex-wrap items-center gap-1 text-[11px] font-bold">
                       {o.tag === "renew" && <span className="rounded-full bg-violet-500 px-2 py-px">{t.offers.tags.renew}</span>}
+                      {o.tag === "rival" && <span className="animate-pulse rounded-full bg-rose-600 px-2 py-px" title={t.offers.tagHints.rival}>{t.offers.tags.rival}</span>}
                       {ownLoan && <span className="rounded-full bg-cyan-500 px-2 py-px text-black">{t.offers.tags.loan}</span>}
                       <span className={cn("rounded-full px-2 py-px", ROLE_COLOR[o.role])}>{t.roles[o.role]}</span>
                       {!loanClub && <span className="rounded-full bg-white/15 px-2 py-px">{t.offers.level[o.level]}</span>}

@@ -1,6 +1,7 @@
 import { attrWeight, DEFAULT_KIT, makeAttrs, overall, roleFor, upgradePlayerFields } from "./attrs";
 import { BALANCE } from "./balance";
 import { negotiate, signingBonus } from "./negotiation";
+import { withBody } from "./body";
 import { hash, personName } from "./people";
 import { clamp, newSeed, Rng } from "./rng";
 import type { LoanPref } from "./types";
@@ -24,6 +25,9 @@ export interface NewPlayerInput {
   foot: "right" | "left";
   kit?: number;
   face?: number;
+  /** cm / kg */
+  height?: number;
+  weight?: number;
 }
 
 /** Every trivia topic: questions just come, nobody picks them. */
@@ -34,7 +38,10 @@ export function createCareer(input: NewPlayerInput, seed = newSeed()): CareerSav
   const { potential, rating } = BALANCE.start;
   const pot = Math.round(clamp(potential.mean + rng.normal() * potential.sd, potential.min, potential.max));
   const start = rng.int(rating[0], rating[1]);
-  const attrs = makeAttrs(input.position, start, rng);
+  const body = input.height && input.weight ? { h: input.height, w: input.weight } : null;
+  const raw = makeAttrs(input.position, start, rng);
+  // Your build shapes you from day one (a tall keeper, a quick little winger…).
+  const attrs = body ? withBody(raw, input.position, body.h, body.w) : raw;
   const now = new Date().toISOString();
   return {
     version: 2,
@@ -55,6 +62,7 @@ export function createCareer(input: NewPlayerInput, seed = newSeed()): CareerSav
       trainingPoints: 2,
       kit: clamp(Math.round(input.kit ?? DEFAULT_KIT[input.position]), 1, 99),
       face: input.face ?? rng.int(1, 2 ** 30),
+      ...(body ? { height: body.h, weight: body.w } : {}),
     },
     bars: { ...BALANCE.start.bars },
     contract: null,

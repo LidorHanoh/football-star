@@ -47,6 +47,8 @@ const askKey = (s: CareerSave) => `${s.contract?.clubId}:${s.season?.year}`;
 /** At the start of a season: does the manager offer you the armband now? (Same answer after a reload.) */
 export function captaincyOffer(s: CareerSave, world: World) {
   if (s.phase !== "season" || !s.season || s.season.halvesPlayed !== 0 || isCaptain(s) || s.captaincyAsked === askKey(s)) return false;
+  // He promised it in his office last summer.
+  if (s.armbandPromised && s.armbandPromised.clubId === s.contract?.clubId && s.armbandPromised.year === s.season.year && s.contract.level === "first" && !s.contract.parent) return true;
   if (!captainMaterial(s, world)) return false;
   return new Rng(hash(`${s.id}:${askKey(s)}:armband`)).chance(captainChance(s));
 }

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ATTRS, POSITIONS, type Position } from "@/lib/engine/types";
 import type { SquadFiles } from "@/lib/engine/manager/career";
-import { acceptBid, acceptCounter, askingPrice, bid, expectedWage, interest, loanAnswer, offerContract, rejectBid, reportIds, scoutedRange, scoutPlayer, tripsLeft, scoutLevel, SCOUT_WIDTH, worldPlayers, type WPlayer } from "@/lib/engine/manager/market";
+import { acceptBid, acceptCounter, FOREIGN_LIMIT, foreigners, askingPrice, bid, expectedWage, interest, loanAnswer, offerContract, rejectBid, reportIds, scoutedRange, scoutPlayer, tripsLeft, scoutLevel, SCOUT_WIDTH, worldPlayers, type WPlayer } from "@/lib/engine/manager/market";
 import { attrsOf } from "@/lib/engine/manager/staff";
 import type { MPlayer } from "@/lib/engine/manager/types";
 import { cn } from "@/lib/utils";
@@ -54,6 +54,10 @@ export function TransfersTab(props: MScreenProps & { files: SquadFiles | null })
         <p className="mt-2 text-xs text-white/75">
           🔭 {fill(m.trips, { n: tripsLeft(save), level: scoutLevel(save) })}
         </p>
+        {(() => {
+          const f = foreigners(save, props.world);
+          return f.capped ? <p className={cn("mt-1 text-xs font-bold", f.n >= FOREIGN_LIMIT ? "text-amber-300" : "text-white/75")}>🌍 {fill(m.foreigners, { n: f.n, max: FOREIGN_LIMIT })}</p> : null;
+        })()}
       </div>
       <DebtWarning save={save} t={t} />
       <WageMeter save={save} t={t} locale={locale} />

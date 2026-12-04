@@ -44,6 +44,9 @@ export function aged(id: string, rating: number, age: number, years: number) {
   return { rating: Math.round(r), age: a, pot: Math.max(Math.round(r), pot) };
 }
 
+/** How long a transfer ties a player to his new club (2–4 seasons). */
+export const contractYears = (id: string, year: number) => 2 + (hash(`${id}:${year}:contract`) % 3);
+
 /** When a player hangs up his boots (34–37). */
 const retireAge = (id: string) => 34 + (hash(`${id}:retire`) % 4);
 
@@ -154,7 +157,16 @@ export function worldPlayers(save: ManagerSave, files: SquadFiles): WPlayer[] {
 
 /** A club's squad as it is now (for taking a job there): its file minus who left, plus who arrived, aged to `year`. */
 export function squadRowsFor(save: ManagerSave, clubId: string, fileRows: SquadRow[], year: number): { rows: SquadRow[]; ids: string[] } {
-  const moves = save.world?.moves ?? {};
+  return clubSquadRows(clubId, fileRows, year, save.world?.moves);
+}
+
+/**
+ * Any club's squad in any season: the file's players aged (the retired
+ * replaced by youngsters), the world's moves applied, and topped up so every
+ * line is covered. The player career and the manager career both use it.
+ */
+export function clubSquadRows(clubId: string, fileRows: SquadRow[], year: number, worldMoves?: Record<string, WorldMove>): { rows: SquadRow[]; ids: string[] } {
+  const moves = worldMoves ?? {};
   const rows: SquadRow[] = [];
   const ids: string[] = [];
   const add = (id: string, row: SquadRow, from: number) => {
@@ -223,12 +235,27 @@ export function simulateWindow(save: ManagerSave, world: World, files: SquadFile
 
   const pool = worldPlayers({ ...save, world: w }, files);
   const moved = new Set<string>();
+  // Signed on a contract: nobody sells a player a year after buying him.
+  const settled = (p: WPlayer) => {
+    const last = save.world?.moves?.[p.id];
+    return !!last && last.to !== "free" && last.loanUntil === undefined && year - last.year < contractYears(p.id, last.year);
+  };
+  const sold = new Map<string, number>();
+  const israeli = new Set(world.clubs.filter((c) => world.leagues.find((l) => l.key === c.leagueKey)?.country === "Israel").map((c) => c.id));
+  const foreign = new Map<string, number>();
+  for (const p of pool) if (israeli.has(p.clubId) && !!p.nat && p.nat !== "Israel") foreign.set(p.clubId, (foreign.get(p.clubId) ?? 0) + 1);
+  const foreignFull = (clubId: string, p: WPlayer) => israeli.has(clubId) && !!p.nat && p.nat !== "Israel" && (foreign.get(clubId) ?? 0) >= FOREIGN_LIMIT;
   const deals: WorldMove[] = [];
   const doMove = (p: WPlayer, to: string, fee: number, loan = false) => {
     const m: WorldMove = { id: p.id, row: [p.name, p.pos, p.number, p.rating, p.age, p.nat], from: p.clubId, to, fee: Math.round(fee / 10_000) * 10_000, year, half, ...(loan ? { loanUntil: year } : {}) };
     move(w, world, m, p.rating);
     moved.add(p.id);
     deals.push(m);
+    sold.set(p.clubId, (sold.get(p.clubId) ?? 0) + 1);
+    if (p.nat && p.nat !== "Israel") {
+      if (israeli.has(to)) foreign.set(to, (foreign.get(to) ?? 0) + 1);
+      if (israeli.has(p.clubId)) foreign.set(p.clubId, (foreign.get(p.clubId) ?? 1) - 1);
+    }
   };
 
   // Free agents retire or find a club; in the summer, clubs release old players they don't need.
@@ -238,7 +265,7 @@ export function simulateWindow(save: ManagerSave, world: World, files: SquadFile
       continue;
     }
     if (!rng.chance(isSummer ? 0.45 : 0.25)) continue;
-    const fits = world.clubs.filter((c) => managerClub(c) && files[c.id] && c.id !== save.clubId && c.teamRating >= p.rating - 1 && c.teamRating <= p.rating + 6);
+    const fits = world.clubs.filter((c) => managerClub(c) && files[c.id] && c.id !== save.clubId && c.teamRating >= p.rating - 1 && c.teamRating <= p.rating + 6 && !foreignFull(c.id, p));
     if (fits.length) doMove(p, rng.pick(fits).id, 0);
   }
   if (isSummer)
@@ -256,11 +283,13 @@ export function simulateWindow(save: ManagerSave, world: World, files: SquadFile
     let roll = rng.range(0, totalW);
     return buyers.find((c) => (roll -= weightOf(c)) <= 0) ?? buyers[0];
   };
-  const transfers = isSummer ? 140 : 45;
+  const transfers = isSummer ? 110 : 30;
+  const sellCap = isSummer ? 2 : 1;
   for (let n = 0; n < transfers; n++) {
     const buyer = pickBuyer();
     const options = pool.filter((p) => {
       if (moved.has(p.id) || p.clubId === buyer.id || p.clubId === "free" || p.loanFrom || p.age > 31) return false;
+      if ((sold.get(p.clubId) ?? 0) >= sellCap || settled(p) || foreignFull(buyer.id, p)) return false;
       if (p.rating < buyer.teamRating - 2 || p.rating > buyer.teamRating + 5) return false;
       const seller = clubById.get(p.clubId);
       return !!seller && seller.reputation <= buyer.reputation + 4;
@@ -275,7 +304,8 @@ export function simulateWindow(save: ManagerSave, world: World, files: SquadFile
   const loans = isSummer ? 35 : 14;
   const young = rng.shuffle(pool.filter((p) => !moved.has(p.id) && !p.loanFrom && p.clubId !== "free" && p.age <= 22 && p.rating < (clubById.get(p.clubId)?.teamRating ?? 0) - 5));
   for (const p of young.slice(0, loans)) {
-    const to = buyers.filter((c) => c.id !== p.clubId && c.teamRating >= p.rating - 3 && c.teamRating <= p.rating + 2);
+    if (settled(p)) continue;
+    const to = buyers.filter((c) => c.id !== p.clubId && c.teamRating >= p.rating - 3 && c.teamRating <= p.rating + 2 && !foreignFull(c.id, p));
     if (to.length) doMove(p, rng.pick(to).id, 0, true);
   }
   w.news = deals.sort((a, b) => Number(a.loanUntil !== undefined) - Number(b.loanUntil !== undefined) || b.fee - a.fee || b.row[3] - a.row[3]).slice(0, 150);
@@ -442,13 +472,26 @@ export function interest(save: ManagerSave, world: World, p: WPlayer, wage: numb
   return { score: Math.round(score), yes: score >= 50, worst };
 }
 
-export type SignBlock = "money" | "wages" | "full" | "fee" | null;
-/** Can the deal go through on your side? (budget, wage bill, squad size) */
-export function canSign(save: ManagerSave, p: WPlayer, wage: number, loan = false): SignBlock {
+export type SignBlock = "money" | "wages" | "full" | "fee" | "foreign" | null;
+
+/** The Israeli league: at most this many foreign players in a squad. */
+export const FOREIGN_LIMIT = 6;
+const israeliClub = (world: World, clubId: string | null | undefined) => world.leagues.find((l) => l.key === world.clubs.find((c) => c.id === clubId)?.leagueKey)?.country === "Israel";
+/** Foreign players in your squad, and whether the league caps them. */
+export function foreigners(save: ManagerSave, world: World) {
+  return { n: save.squad.filter((p) => !!p.nat && p.nat !== "Israel").length, capped: israeliClub(world, save.clubId) };
+}
+
+/** Can the deal go through on your side? (budget, wage bill, squad size, the foreigner limit) */
+export function canSign(save: ManagerSave, p: WPlayer, wage: number, loan = false, world?: World): SignBlock {
   const deal = save.deals?.[p.id];
   const fee = loan ? Math.round(p.value * 0.08) : p.clubId === "free" ? 0 : (deal?.fee ?? -1);
   if (fee < 0) return "fee";
   if (save.squad.length >= 30) return "full";
+  if (world && !!p.nat && p.nat !== "Israel") {
+    const f = foreigners(save, world);
+    if (f.capped && f.n >= FOREIGN_LIMIT) return "foreign";
+  }
   if (fee > save.budget) return "money";
   // The board caps wages at what the club earns.
   if (wageBill(save.squad) + wage > clubIncome(save) * 0.95) return "wages";
@@ -457,7 +500,7 @@ export function canSign(save: ManagerSave, p: WPlayer, wage: number, loan = fals
 
 /** Offer him a contract. Yes: he signs. No: he tells you why (twice no and he's gone for this window). */
 export function offerContract(save: ManagerSave, world: World, p: WPlayer, wage: number, loan = false): { save: ManagerSave; ok: boolean; reason?: NoReason | SignBlock } {
-  const block = canSign(save, p, wage, loan);
+  const block = canSign(save, p, wage, loan, world);
   if (block) return { save, ok: false, reason: block };
   const i = interest(save, world, p, wage);
   if (!i.yes) {

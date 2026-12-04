@@ -26,6 +26,9 @@ import { SituationTakeover, Takeover } from "./situations";
 import { TriviaTakeover, useTriviaData } from "./trivia";
 import { type SquadPlayer, useSquad } from "./use-squad";
 import { WinterWindow } from "./winter-window";
+import { celebrate } from "@/lib/engine/derby";
+import { hash } from "@/lib/engine/people";
+import { DerbyFocus, PositionStats } from "./v16";
 
 type Ask =
   | { kind: "decision"; situation: Situation }
@@ -79,7 +82,8 @@ export function SkipSeason({ save: start, world: baseWorld, t, locale, onDone }:
   const [done, setDone] = useState<Set<number>>(() => new Set());
   const events = useRef<HalfEvent[]>([]);
   // The half just simulated, played back fast.
-  const [reel, setReel] = useState<{ matches: MatchResult[]; next: CareerSave; shown: number; events: HalfEvent[] } | null>(null);
+  // A derby stops the reel: it gets its own focus (`focus`), then the reel goes on.
+  const [reel, setReel] = useState<{ matches: MatchResult[]; next: CareerSave; shown: number; events: HalfEvent[]; from: number; focus?: number; focused: number[] } | null>(null);
   const half = ((before.season?.halvesPlayed ?? 0) + 1) as 1 | 2;
 
   const asks = useMemo(() => {
@@ -125,15 +129,15 @@ export function SkipSeason({ save: start, world: baseWorld, t, locale, onDone }:
       const r = skipHalf(s, careerWorld(baseWorld, { world: s.world }), { keepWinter: true });
       events.current.push(...r.events);
       const from = s.season?.matches.length ?? 0;
-      setReel({ matches: (r.save.season?.matches ?? []).slice(from), next: r.save, shown: 0, events: r.events });
+      setReel({ matches: (r.save.season?.matches ?? []).slice(from), next: r.save, shown: 0, events: r.events, from, focused: [] });
     }, 400);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queue?.length, save, reel, ready]);
 
   useEffect(() => {
-    if (!reel || reel.shown >= reel.matches.length) return;
-    const id = setTimeout(() => setReel((r) => (r ? { ...r, shown: r.shown + 1 } : r)), 170);
+    if (!reel || reel.shown >= reel.matches.length || reel.focus !== undefined) return;
+    const id = setTimeout(() => setReel((r) => (!r ? r : isFocus(r, r.shown) ? { ...r, focus: r.shown } : { ...r, shown: r.shown + 1 })), 170);
     return () => clearTimeout(id);
   }, [reel]);
 
@@ -149,6 +153,25 @@ export function SkipSeason({ save: start, world: baseWorld, t, locale, onDone }:
     } else onDone(next, events.current);
   };
 
+  if (reel && reel.focus !== undefined) {
+    const k = reel.focus;
+    return (
+      <DerbyFocus
+        key={`df${k}`}
+        save={reel.next}
+        m={reel.matches[k]}
+        world={careerWorld(baseWorld, { world: reel.next.world })}
+        t={t}
+        locale={locale}
+        onPick={(c) => {
+          const r = celebrate(reel.next, reel.from + k, c, hash);
+          setReel((x) => (x ? { ...x, next: r.save, matches: (r.save.season?.matches ?? []).slice(x.from) } : x));
+          return { booked: r.booked };
+        }}
+        onClose={() => setReel((x) => (x ? { ...x, focus: undefined, focused: [...x.focused, k], shown: k + 1 } : x))}
+      />
+    );
+  }
   if (reel)
     return (
       <Reel
@@ -160,7 +183,14 @@ export function SkipSeason({ save: start, world: baseWorld, t, locale, onDone }:
         level={level}
         age={save.player.age}
         last={!(reel.next.phase === "season" && reel.next.season && reel.next.season.halvesPlayed < 2)}
-        onSkip={() => setReel((r) => (r ? { ...r, shown: r.matches.length } : r))}
+        onSkip={() =>
+          setReel((r) => {
+            if (!r) return r;
+            // Faster — but never past a derby.
+            const stop = r.matches.findIndex((_, k) => k >= r.shown && isFocus(r, k));
+            return { ...r, shown: stop < 0 ? r.matches.length : stop };
+          })
+        }
         onContinue={goOn}
       />
     );
@@ -269,6 +299,12 @@ function RivalStep({ save, move, t, onChange, onDone }: { save: CareerSave; move
   );
 }
 
+/** A derby (you weren't injured or banned for it) that hasn't had its focus yet. */
+const isFocus = (r: { matches: MatchResult[]; focused: number[] }, k: number) => {
+  const m = r.matches[k];
+  return !!m?.derby && !m.out && !m.banned && !r.focused.includes(k);
+};
+
 const result = (m: MatchResult) => (m.goalsFor > m.goalsAgainst || m.pens === "won" ? "w" : m.goalsFor === m.goalsAgainst ? "d" : "l");
 const ratingTone = (r: number) => (r >= 8 ? "bg-emerald-500 text-white" : r >= 7 ? "bg-lime-500 text-black" : r >= 6 ? "bg-amber-400 text-black" : "bg-rose-500 text-white");
 
@@ -313,6 +349,8 @@ function Reel({ reel, world, t, locale, half, level, age, last, onSkip, onContin
       </dl>
       <p className="text-center text-xs font-semibold text-muted-foreground tabular-nums">{fill(d.reel.record, { w, d: dr, l: seen.length - w - dr })}</p>
 
+      {/* Your position's numbers for the half */}
+      {done && played.length > 0 && <PositionStats matches={played} pos={reel.next.player.position} t={t} />}
       {/* The half's news, once it's all in */}
       {done && news.length > 0 && (
         <section className="animate-rise rounded-2xl border border-primary/30 bg-primary/5 p-3">
@@ -320,7 +358,7 @@ function Reel({ reel, world, t, locale, half, level, age, last, onSkip, onContin
           <ul className="grid gap-0.5 text-sm">
             {news.map((e, k) => (
               <li key={k} className={cn(e.key === "breakthrough" && "font-black text-primary")}>
-                • {fill(t.events[e.key as keyof typeof t.events], { ...e.params, club: e.params?.club ? clubName(world, String(e.params.club), locale) : "", kind: e.params?.kind ? t.injury.kinds[e.params.kind as keyof typeof t.injury.kinds] : "" })}
+                • {fill(t.events[e.key as keyof typeof t.events], { ...e.params, ...(e.params?.pos ? { pos: t.positions[e.params.pos as keyof typeof t.positions] ?? String(e.params.pos) } : {}), club: e.params?.club ? clubName(world, String(e.params.club), locale) : "", kind: e.params?.kind ? t.injury.kinds[e.params.kind as keyof typeof t.injury.kinds] : "" })}
               </li>
             ))}
           </ul>

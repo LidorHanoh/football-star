@@ -5,6 +5,7 @@ import { type RecapFact, seasonRecap } from "@/lib/engine/recap";
 import type { CareerSave, SeasonSummary, World } from "@/lib/engine/types";
 import { cn } from "@/lib/utils";
 import { type CareerDict, clubName, fill } from "./helpers";
+import { PositionStats, ValueVerdict } from "./v16";
 
 const GRADE_TONE: Record<string, string> = {
   S: "from-amber-300 to-amber-600 text-black",
@@ -44,6 +45,8 @@ export function SeasonReport({ save, summary, world, t, locale }: { save: Career
         return ["🌟", r.facts.debut];
       case "apps":
         return ["👕", fill(r.facts.apps, { n: f.n })];
+      case "stat":
+        return ["📊", `${t.pstats.labels[f.id]}: ${f.value}${f.pct ? "%" : ""}`];
     }
   };
   return (
@@ -69,6 +72,10 @@ export function SeasonReport({ save, summary, world, t, locale }: { save: Career
           );
         })}
       </ul>
+
+      {/* Your position's numbers, and what you're worth now */}
+      <PositionStats matches={(save.season?.matches ?? []).filter((m) => m.minutes)} pos={save.player.position} t={t} />
+      <ValueVerdict save={save} world={world} t={t} locale={locale} />
 
       {/* What people say */}
       <div className="grid gap-2">

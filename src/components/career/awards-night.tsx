@@ -18,6 +18,10 @@ import { type CareerDict, clubName, fill, teamName } from "./helpers";
 import { slotNames } from "./league-leaders";
 import { TrophyArt } from "./trophy";
 import { useSquads } from "./use-squad";
+import { madeTeams, teamsOfYear, type XiCandidate } from "@/lib/engine/teams";
+import type { Position } from "@/lib/engine/types";
+import { TeamsOfYearView } from "./v16";
+import { isCaptain } from "@/lib/engine/captain";
 
 type Stage =
   | { kind: "intro" }
@@ -28,6 +32,7 @@ type Stage =
   | { kind: "ballon"; shown: number }
   | { kind: "ballonSpeech"; pick?: SpeechId }
   | { kind: "miss"; pick?: MissAnswer }
+  | { kind: "teams" }
   | { kind: "end" };
 
 const TROPHY_OF: Record<ShowSection, Trophy> = { champion: "league", goldenBoot: "goldenBoot", playmaker: "playmaker", playerOfSeason: "playerOfSeason", goldenGlove: "goldenGlove", wall: "wall" };
@@ -61,12 +66,14 @@ export function AwardsNight({ save, world, t, locale, trophies, onDone }: { save
   const toBallon = (s: CareerSave) => {
     setCur(s);
     if (!firstTeam) return setStage({ kind: "end" });
-    setStage(s.season?.ballon !== undefined ? afterVote(s) : { kind: "ballonLoading" });
+    setStage(s.season?.ballon !== undefined && s.season.xis !== undefined ? afterVote(s) : { kind: "ballonLoading" });
   };
   const afterVote = (s: CareerSave): Stage => {
     const v = s.season?.ballon;
-    return v && v.place >= 1 && v.place <= 10 ? { kind: "invite" } : { kind: "end" };
+    return v && v.place >= 1 && v.place <= 10 ? { kind: "invite" } : endOr(s);
   };
+  /** The teams of the year come last — when you made at least one of them. */
+  const endOr = (s: CareerSave): Stage => (madeTeams(s.season?.xis).length ? { kind: "teams" } : { kind: "end" });
   const afterAwards = (s: CareerSave) => (won.length ? setStage({ kind: "speech" }) : toBallon(s));
 
   // The vote needs the world's best players: every league's squads.
@@ -77,7 +84,10 @@ export function AwardsNight({ save, world, t, locale, trophies, onDone }: { save
       (files) => {
         if (!live) return;
         const cands: Candidate[] = Object.entries(files).flatMap(([clubId, rows]) => rows.filter((r) => r[3] >= 82).map((r) => ({ name: r[0], clubId, rating: r[3] })));
-        const next = setBallon(cur, ballonVote(cur, world, cands, trophies));
+        const voted = cur.season?.ballon !== undefined ? cur : setBallon(cur, ballonVote(cur, world, cands, trophies));
+        // UEFA, FIFA and the Ballon d'Or each name their XI (they don't agree).
+        const pool: XiCandidate[] = Object.entries(files).flatMap(([clubId, rows]) => rows.filter((r) => r[3] >= 79).map((r) => ({ name: r[0], clubId, pos: r[1] as Position, rating: r[3] })));
+        const next = { ...voted, season: { ...voted.season!, xis: teamsOfYear(voted, world, pool, trophies) } };
         setCur(next);
         setStage(afterVote(next));
       },
@@ -102,7 +112,7 @@ export function AwardsNight({ save, world, t, locale, trophies, onDone }: { save
 
   const skipAll = () => {
     if (stage.kind === "intro" || stage.kind === "section") return afterAwards(cur);
-    if (stage.kind === "invite" || stage.kind === "ballon") return setStage(ballon?.place === 1 ? { kind: "ballonSpeech" } : ballon && ballon.place <= 5 ? { kind: "miss" } : { kind: "end" });
+    if (stage.kind === "invite" || stage.kind === "ballon") return setStage(ballon?.place === 1 ? { kind: "ballonSpeech" } : ballon && ballon.place <= 5 ? { kind: "miss" } : endOr(cur));
   };
   const skippable = stage.kind === "intro" || stage.kind === "section" || stage.kind === "invite" || stage.kind === "ballon";
   const ballonStage = ["invite", "ballon", "ballonSpeech", "miss"].includes(stage.kind);
@@ -201,6 +211,7 @@ export function AwardsNight({ save, world, t, locale, trophies, onDone }: { save
           {stage.kind === "speech" && (
             <Speech
               t={t}
+              captain={isCaptain(cur)}
               title={sh.speechTitle}
               text={fill(sh.speechText, { awards: won.map((x) => sh.sections[x.key]).join(" · ") })}
               pick={stage.pick}
@@ -237,11 +248,12 @@ export function AwardsNight({ save, world, t, locale, trophies, onDone }: { save
             </div>
           )}
 
-          {stage.kind === "ballon" && ballon && <BallonReveal save={cur} world={world} t={t} locale={locale} shown={stage.shown} onShow={(n) => setStage({ kind: "ballon", shown: n })} onDone={() => setStage(ballon.place === 1 ? { kind: "ballonSpeech" } : ballon.place <= 5 ? { kind: "miss" } : { kind: "end" })} />}
+          {stage.kind === "ballon" && ballon && <BallonReveal save={cur} world={world} t={t} locale={locale} shown={stage.shown} onShow={(n) => setStage({ kind: "ballon", shown: n })} onDone={() => setStage(ballon.place === 1 ? { kind: "ballonSpeech" } : ballon.place <= 5 ? { kind: "miss" } : endOr(cur))} />}
 
           {stage.kind === "ballonSpeech" && (
             <Speech
               t={t}
+              captain={isCaptain(cur)}
               title={b.speechTitle}
               text={fill(b.speechText, { name: ballon?.presenter ?? "" })}
               pick={stage.pick}
@@ -249,8 +261,9 @@ export function AwardsNight({ save, world, t, locale, trophies, onDone }: { save
               trophy="ballonDor"
               onPick={(id) => setStage({ kind: "ballonSpeech", pick: id })}
               onNext={() => {
-                setCur(ballonSpeech(cur, stage.pick!));
-                setStage({ kind: "end" });
+                const s = ballonSpeech(cur, stage.pick!);
+                setCur(s);
+                setStage(endOr(s));
               }}
             />
           )}
@@ -258,7 +271,16 @@ export function AwardsNight({ save, world, t, locale, trophies, onDone }: { save
           {stage.kind === "miss" && ballon && <MissScreen save={cur} t={t} pick={stage.pick} onPick={(a) => {
             setCur(ballonMiss(cur, a));
             setStage({ kind: "miss", pick: a });
-          }} onNext={() => setStage({ kind: "end" })} />}
+          }} onNext={() => setStage(endOr(cur))} />}
+          {stage.kind === "teams" && cur.season?.xis && (
+            <div className="animate-rise">
+              <p className="mb-3 text-center text-xs font-black tracking-[0.25em] text-white/60 uppercase">🌍 {t.teams.title}</p>
+              <TeamsOfYearView teams={cur.season.xis} world={world} t={t} you={save.player.name.split(" ").at(-1) ?? save.player.name} />
+              <Button size="lg" className="shine mt-6 h-14 w-full bg-white text-base font-black text-black hover:bg-white/90" onClick={() => setStage({ kind: "end" })} autoFocus>
+                {t.next}
+              </Button>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -270,7 +292,7 @@ function speechEffects(t: CareerDict, d: Partial<Bars>, scale: number) {
   return (Object.entries(d) as [keyof Bars, number][]).map(([k, v]) => ({ label: t.bars[k], value: v * scale, good: v > 0 }));
 }
 
-function Speech({ t, title, text, pick, scale, trophy, onPick, onNext }: { t: CareerDict; title: string; text: string; pick?: SpeechId; scale: number; trophy?: Trophy; onPick: (id: SpeechId) => void; onNext: () => void }) {
+function Speech({ t, title, text, pick, scale, trophy, captain, onPick, onNext }: { captain?: boolean; t: CareerDict; title: string; text: string; pick?: SpeechId; scale: number; trophy?: Trophy; onPick: (id: SpeechId) => void; onNext: () => void }) {
   const sh = t.show;
   return (
     <div className="animate-rise text-center">
@@ -295,7 +317,7 @@ function Speech({ t, title, text, pick, scale, trophy, onPick, onNext }: { t: Ca
       ) : (
         <div className="animate-pop mt-5 rounded-2xl bg-white/10 p-4">
           <p className="text-lg font-semibold italic">“{sh.speeches[pick]}”</p>
-          <p className="mt-3 text-sm text-white/70">{sh.reactions[pick]}</p>
+          <p className="mt-3 text-sm text-white/70">{captain && pick === "team" ? sh.teamAsCaptain : sh.reactions[pick]}</p>
           <p className="mt-3 flex flex-wrap justify-center gap-1.5">
             {speechEffects(t, SPEECHES[pick], scale).map((e) => (
               <EffectChip key={e.label} e={e} dark />

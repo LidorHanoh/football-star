@@ -4,10 +4,12 @@ import { WandSparklesIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { autoPick, putInSlot, setFormation, setMentality } from "@/lib/engine/manager/career";
-import { FORMATION_KEYS, FORMATIONS, fit, teamLevel } from "@/lib/engine/manager/squad";
-import type { Mentality, MPlayer } from "@/lib/engine/manager/types";
+import { FORMATION_KEYS, FORMATIONS, fitOf, playerValue, ratingIn, slotRating, teamLevel } from "@/lib/engine/manager/squad";
+import { ownRange } from "@/lib/engine/manager/market";
+import type { ManagerSave, Mentality, MPlayer } from "@/lib/engine/manager/types";
+import type { Locale } from "@/i18n/config";
 import { cn } from "@/lib/utils";
-import { fill } from "../career/helpers";
+import { fill, money } from "../career/helpers";
 import type { MScreenProps } from "./manager-app";
 import { PlayerSheet } from "./player-sheet";
 
@@ -19,14 +21,16 @@ const ratingTone = (r: number) => (r >= 80 ? "bg-fuchsia-600" : r >= 70 ? "bg-em
  * bring him in. Formation and mentality chips on top.
  */
 export function TeamTab(props: MScreenProps) {
-  const { save, t, c, onChange } = props;
+  const { save, t, c, locale, onChange } = props;
   const tt = t.team;
   const [slot, setSlot] = useState<number | null>(null);
   const [sheet, setSheet] = useState<MPlayer | null>(null);
   const slots = FORMATIONS[save.tactics.formation];
   const byId = new Map(save.squad.map((p) => [p.id, p]));
   const xi = save.tactics.xi.map((id) => byId.get(id)!).filter(Boolean);
-  const bench = save.squad.filter((p) => !save.tactics.xi.includes(p.id)).sort((a, b) => (slot !== null ? b.rating * fit(b.pos, slots[slot].pos) - a.rating * fit(a.pos, slots[slot].pos) : b.rating - a.rating));
+  const bench = save.squad.filter((p) => !save.tactics.xi.includes(p.id)).sort((a, b) => (slot !== null ? slotRating(b, slots[slot].pos) - slotRating(a, slots[slot].pos) : b.rating - a.rating));
+  // Young players with a big future who aren't playing: the staff recommend giving them minutes.
+  const prospects = bench.filter((p) => p.age <= 21 && !p.injured && ownRange(save, p).hi - p.rating >= 9).sort((a, b) => ownRange(save, b).hi - ownRange(save, a).hi).slice(0, 3);
   const lvl = teamLevel(save.squad, save.tactics);
   const picking = slot !== null ? byId.get(save.tactics.xi[slot]) : undefined;
 
@@ -57,14 +61,15 @@ export function TeamTab(props: MScreenProps) {
           {slots.map((s, i) => {
             const p = xi[i];
             if (!p) return null;
-            const off = fit(p.pos, s.pos) < 1;
+            const off = fitOf(p, s.pos) < 1;
+            const r = ratingIn(p, s.pos);
             return (
               <button key={i} type="button" onClick={() => setSlot(slot === i ? null : i)} aria-pressed={slot === i} style={{ left: `${s.x}%`, top: `${s.y}%` }} className={cn("absolute flex w-[4.6rem] -translate-1/2 flex-col items-center transition", slot === i && "scale-110")}>
-                <span className={cn("grid size-10 place-items-center rounded-full border-2 font-heading text-sm font-black text-white shadow-lg", ratingTone(p.rating), slot === i ? "border-amber-300 ring-4 ring-amber-300/50" : "border-white/80", p.injured && "opacity-50")}>
-                  {p.rating}
+                <span className={cn("grid size-10 place-items-center rounded-full border-2 font-heading text-sm font-black text-white shadow-lg", ratingTone(r), slot === i ? "border-amber-300 ring-4 ring-amber-300/50" : "border-white/80", p.injured && "opacity-50")}>
+                  {r}
                 </span>
                 <span className="mt-0.5 max-w-full truncate rounded bg-black/60 px-1 text-[10px] leading-tight font-bold text-white">{p.name.split(" ").at(-1)}</span>
-                <span className={cn("text-[9px] font-black", off ? "text-amber-300" : "text-white/70")}>{s.pos}{off ? ` (${p.pos})` : ""}</span>
+                <span className={cn("text-[9px] font-black", off ? "text-amber-300" : "text-white/70")}>{s.pos}{off ? ` (${p.pos} ${p.rating}↓)` : ""}</span>
               </button>
             );
           })}
@@ -79,12 +84,29 @@ export function TeamTab(props: MScreenProps) {
       </div>
 
       <div className="rounded-3xl border bg-card p-3">
+        {!picking && prospects.length > 0 && (
+          <div className="mb-3 rounded-2xl border border-amber-400/50 bg-amber-400/10 p-2.5">
+            <p className="mb-1.5 text-sm font-bold">🌱 {tt.prospects}</p>
+            <ul className="grid gap-1.5">
+              {prospects.map((p) => (
+                <li key={p.id}>
+                  <PlayerRow p={p} c={c} t={t} save={save} locale={locale} onClick={() => setSheet(p)} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <p className="mb-2 text-sm font-bold">{picking ? fill(tt.picking, { name: picking.name }) : tt.bench}</p>
         {!picking && <p className="mb-2 text-xs text-muted-foreground">{tt.tapSlot}</p>}
+        {picking && (
+          <Button variant="outline" size="sm" className="mb-2 h-9 w-full" onClick={() => setSheet(picking)}>
+            {fill(tt.details, { name: picking.name.split(" ").at(-1) ?? picking.name })}
+          </Button>
+        )}
         <ul className="grid gap-1.5">
           {bench.map((p) => (
             <li key={p.id}>
-              <PlayerRow p={p} c={c} t={t} slotPos={slot !== null ? slots[slot].pos : undefined} onClick={slot !== null ? () => {
+              <PlayerRow p={p} c={c} t={t} save={save} locale={locale} slotPos={slot !== null ? slots[slot].pos : undefined} onClick={slot !== null ? () => {
                 onChange(putInSlot(save, slot, p.id));
                 setSlot(null);
               } : () => setSheet(p)} />
@@ -106,11 +128,16 @@ function Stat({ label, v }: { label: string; v: number }) {
   );
 }
 
-export function PlayerRow({ p, c, t, slotPos, onClick, right }: { p: MPlayer; c: MScreenProps["c"]; t: MScreenProps["t"]; slotPos?: MPlayer["pos"]; onClick?: () => void; right?: React.ReactNode }) {
-  const off = slotPos && fit(p.pos, slotPos) < 1;
+export function PlayerRow({ p, c, t, slotPos, onClick, right, save, locale }: { p: MPlayer; c: MScreenProps["c"]; t: MScreenProps["t"]; slotPos?: MPlayer["pos"]; onClick?: () => void; right?: React.ReactNode; save?: ManagerSave; locale?: Locale }) {
+  const off = slotPos && fitOf(p, slotPos) < 1;
+  const shown = slotPos ? ratingIn(p, slotPos) : p.rating;
+  const pot = save ? ownRange(save, p) : null;
   const body = (
     <>
-      <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl font-heading font-black text-white", ratingTone(p.rating))}>{p.rating}</span>
+      <span className={cn("relative grid size-10 shrink-0 place-items-center rounded-xl font-heading font-black text-white", ratingTone(shown))}>
+        {shown}
+        {off && <span className="absolute -end-1 -top-1 rounded bg-black/70 px-0.5 text-[9px] leading-tight">{p.rating}</span>}
+      </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-bold">{p.name}</span>
         <span className="block truncate text-xs text-muted-foreground">
@@ -118,6 +145,16 @@ export function PlayerRow({ p, c, t, slotPos, onClick, right }: { p: MPlayer; c:
           {p.injured ? <span className="text-rose-500"> · 🤕 {fill(t.team.injured, { n: p.injured })}</span> : null}
           {off ? <span className="text-amber-600"> · {t.team.outOfPosition}</span> : null}
         </span>
+        {(pot || locale) && (
+          <span className="mt-0.5 flex flex-wrap gap-1 text-[11px] font-bold tabular-nums">
+            {pot && (
+              <span className={cn("rounded-full px-1.5 py-px", pot.hi - p.rating >= 9 && p.age <= 23 ? "bg-amber-400 text-black" : "bg-muted")}>
+                {t.team.pot} <span dir="ltr">{pot.lo === pot.hi ? pot.hi : `${pot.lo}–${pot.hi}`}</span>
+              </span>
+            )}
+            {locale && <span className="rounded-full bg-muted px-1.5 py-px">💶 {money(playerValue(p.rating, p.age), locale)}</span>}
+          </span>
+        )}
       </span>
       {p.goals > 0 && <span className="shrink-0 text-xs font-bold tabular-nums">⚽{p.goals}</span>}
       {right}

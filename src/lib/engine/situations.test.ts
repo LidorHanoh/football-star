@@ -72,7 +72,8 @@ describe("injuries", () => {
       const after = playHalf(s2, world).save;
       const ms = after.season!.matches;
       const i = ms.findIndex((m) => m.injured);
-      if (i < 0) continue;
+      // (a breakthrough in the same half would hide the damage)
+      if (i < 0 || after.season!.breakthrough) continue;
       hurt++;
       if (ms[i + 1]) expect(ms[i + 1].out).toBe(true);
       expect(after.player.attrs.pace + after.player.attrs.physical).toBeLessThan(s.player.attrs.pace + s.player.attrs.physical + 6);

@@ -7,7 +7,7 @@ import { trophyCabinet } from "@/lib/engine/stats";
 import type { CareerSave, Trophy, World } from "@/lib/engine/types";
 import { cn } from "@/lib/utils";
 import { Crest } from "./crest";
-import { type CareerDict, fill, teamName } from "./helpers";
+import { type CareerDict, fill, money, teamName } from "./helpers";
 import { TrophyArt } from "./trophy";
 import { TrophyRoom } from "./trophy-room";
 
@@ -51,7 +51,9 @@ export function CareerHistory({ save, world, t, locale }: { save: CareerSave; wo
                       <p className="text-xs text-muted-foreground tabular-nums">
                         {seasonLabel(s.year)} · {fill(t.dashboard.ageYears, { age: ageAt(s.year) })}
                         {s.leaguePosition && s.level === "first" ? ` · #${s.leaguePosition}` : ""}
+                        {s.value ? ` · 💶 ${money(s.value, locale)}` : ""}
                       </p>
+                      {!!s.teams?.length && <p className="text-[11px] font-bold text-amber-600 dark:text-amber-400">🌍 {fill(t.teams.made, { list: s.teams.map((b) => t.teams.short[b]).join(" · ") })}</p>}
                     </div>
                     <dl className="flex gap-3 text-center text-xs tabular-nums">
                       {[

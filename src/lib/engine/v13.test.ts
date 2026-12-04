@@ -22,7 +22,7 @@ describe("fire, call-ups, take-over, office gambles", () => {
   it("youth players sometimes get called up, and the matches are first-team ones", () => {
     let calls = 0;
     let promoted = 0;
-    for (let seed = 1; seed <= 60; seed++) {
+    for (let seed = 1; seed <= 140; seed++) {
       let save = startOffers(createCareer({ name: "A", nationality: "Israel", position: "ST", foot: "right" }, seed), world);
       const youth = save.offers.find((o) => o.level === "youth");
       if (!youth) continue;

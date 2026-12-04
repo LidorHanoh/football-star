@@ -5,6 +5,10 @@ import { intlTotals } from "./international";
 import { contractFor, loanClubFor, loanClubsFor, netWage, newSeason, offerRole, readPotential, roundWage, seniorWage, youngPay, youthWage } from "./career";
 import { signingBonus } from "./negotiation";
 import { askedForLoan, askedToLeave } from "./office";
+import { archRival } from "./derby";
+import { hash } from "./people";
+import { madeTeams } from "./teams";
+import { marketValue } from "./value";
 import { homeMorale } from "./shop";
 import { clamp, Rng } from "./rng";
 import { sortTable } from "./season";
@@ -217,6 +221,13 @@ export function agentReport(save: CareerSave, world: World): { save: CareerSave;
     const trust = 40;
     offers.unshift({ id: `g${talent.id.slice(0, 6)}${rng.int(100, 999)}`, clubId: talent.id, level, years: 4, wage: roundWage((level === "first" ? seniorWage(talent, rating, rng) * youngPay(nextAge, true) : youthWage(talent, rng)) * BALANCE.agents.wageBoost[q]), trust, tag: "talent", role: offerRole(rating, talent, level, trust) });
   }
+  // Rare: your club's arch-rival wants you. Sign and the country is in shock.
+  const archId = contract.level === "first" && !contract.parent ? archRival(myClub.id) : null;
+  const arch = archId ? world.clubs.find((c) => c.id === archId) : undefined;
+  if (arch && rating >= myClub.teamRating - 3 && arch.teamRating >= rating - 10 && !save.betrayal && new Rng(hash(`${save.id}:${summary.year}:rivalOffer`)).chance(0.08)) {
+    const trust = clamp(48 + (rating - arch.teamRating) * 3, 25, 80);
+    offers.unshift({ id: `v${arch.id.slice(0, 6)}${summary.year}`, clubId: arch.id, level: "first", years: 3, wage: roundWage(seniorWage(arch, rating, rng) * 1.4 * BALANCE.agents.wageBoost[q]), trust, tag: "rival", role: offerRole(rating, arch, "first", trust) });
+  }
   // A club that tried to steal you at a second-half dinner comes back with its offer.
   const hijacked = save.hijack?.half === 2 && save.hijack.offer.clubId !== myClub.id ? save.hijack.offer : null;
   const all = [...(hijacked ? [hijacked] : []), ...(renewal ? [renewal] : []), ...offers.filter((o) => o.clubId !== hijacked?.clubId)].slice(0, tableSize + (hijacked ? 1 : 0));
@@ -233,8 +244,15 @@ export function startNextSeason(save: CareerSave, world: World, offerId: string 
   let trust = save.bars.trust;
   let signed: CareerSave["signed"];
   let wallet = save.wallet;
+  let betrayal = save.betrayal;
+  let fans = save.bars.fans;
   if (offerId) {
     const offer = save.offers.find((o) => o.id === offerId)!;
+    // You crossed to the arch-rival: a scandal. Their fans don't trust you yet; your old fans will never forgive you.
+    if (offer.tag === "rival") {
+      betrayal = { from: save.contract!.clubId, to: offer.clubId, year };
+      fans = Math.max(10, fans - 18);
+    }
     // Your agent got you a signing bonus (not on a loan).
     const bonus = signingBonus(offer, save.agent);
     if (bonus) wallet = { balance: (wallet?.balance ?? 0) + bonus, earned: (wallet?.earned ?? 0) + bonus };
@@ -257,9 +275,10 @@ export function startNextSeason(save: CareerSave, world: World, offerId: string 
     // The summer heals you; a new dressing room means building chemistry again.
     player: { ...save.player, age: save.player.age + 1, injury: undefined },
     contract,
-    bars: { ...save.bars, trust, morale: Math.round(clamp((save.bars.morale ?? 55) * 0.6 + 22 + homeMorale(save), 0, 100)), fitness: 95, form: Math.round((save.bars.form + 50) / 2), chemistry: contract.clubId === save.contract!.clubId ? Math.min(100, (save.bars.chemistry ?? 50) + 5) : 35 },
+    betrayal,
+    bars: { ...save.bars, fans, trust, morale: Math.round(clamp((save.bars.morale ?? 55) * 0.6 + 22 + homeMorale(save), 0, 100)), fitness: 95, form: Math.round((save.bars.form + 50) / 2), chemistry: contract.clubId === save.contract!.clubId ? Math.min(100, (save.bars.chemistry ?? 50) + 5) : 35 },
     offers: [],
-    history: [...save.history, summary],
+    history: [...save.history, { ...summary, value: marketValue(save, world), teams: madeTeams(save.season?.xis) }],
     season: newSeason(year, club.leagueKey),
     talks: {},
     ...(signed ? { signed } : {}),
@@ -272,7 +291,7 @@ export const mustRetire = (save: CareerSave) => save.player.age + 1 >= BALANCE.r
 /** Hang up the boots: the last season goes into the history and the career is over. */
 export function retire(save: CareerSave): CareerSave {
   if (save.phase === "retired") return save;
-  return { ...save, phase: "retired", offers: [], history: save.season ? [...save.history, seasonSummary(save)] : save.history, updatedAt: new Date().toISOString() };
+  return { ...save, phase: "retired", offers: [], history: save.season ? [...save.history, { ...seasonSummary(save), teams: madeTeams(save.season.xis) }] : save.history, updatedAt: new Date().toISOString() };
 }
 
 /** Old enough to choose to retire (from 33). */

@@ -24,6 +24,10 @@ import { TriviaTakeover, useTriviaData } from "./trivia";
 import { MomentTakeover, NameTakeover } from "./moment";
 import { planMoments, resolveMoment } from "@/lib/engine/moments";
 import { useSquad } from "./use-squad";
+import { celebrate } from "@/lib/engine/derby";
+import type { GoalHow } from "@/lib/engine/body";
+import type { Kit } from "@/lib/engine/people";
+import { CelebrateTakeover, DerbyTakeover, goalLine, Tifo } from "./v16";
 
 type Step = "pre" | "moment" | "score" | "post" | "setpiece" | "end";
 
@@ -40,7 +44,9 @@ type Moment =
   | { kind: "role"; up: boolean; to: Role }
   | { kind: "intl"; brk: IntlBreak }
   | { kind: "tournament"; tour: Tournament }
-  | { kind: "name"; reason: "europe" | "national" };
+  | { kind: "name"; reason: "europe" | "national" }
+  | { kind: "derby"; index: number }
+  | { kind: "celebrate"; index: number };
 
 const STAGE_ICON: Record<KnockoutStage, string> = { po: "🎟️", r16: "🎯", qf: "🔥", sf: "⚡", final: "🏆" };
 
@@ -191,6 +197,8 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
       if (draw && draw.index === k) q.push({ kind: "draw", comp: draw.comp, clubs: draw.clubs });
       for (const b of intlAt) if (b.index === k) q.push({ kind: "intl", brk: b.brk });
       if (k > 0 && matches[k - 1].out && !x.out) q.push({ kind: "recovered" });
+      // Derby day: the stands, the banners, the hate.
+      if (x.derby) q.push({ kind: "derby", index: k });
       // Called up to the first team (injury crisis)
       if (x.callUp && !matches[k - 1]?.callUp) q.push({ kind: "news", icon: "🚨", good: true, title: t.callUp.title, text: fill(t.callUp.text, { club: clubName(world, myClub.id, locale) }) });
       if (!x.callUp && matches[k - 1]?.callUp) q.push({ kind: "news", icon: "↩️", good: false, title: t.callUp.backTitle, text: t.callUp.backText });
@@ -204,6 +212,9 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
       // Cards: sent off, or one booking too many.
       if (x.red) q.push({ kind: "news", icon: "🟥", good: false, title: x.red === "second" ? t.cards.secondTitle : t.cards.redTitle, text: fill(t.cards.banText, { n: x.red === "second" ? 1 : Math.max(1, banLength(k)) }) });
       else if (x.yellowBan) q.push({ kind: "news", icon: "🟨", good: false, title: fill(t.cards.yellowTitle, { n: x.yellowBan }), text: fill(t.cards.banText, { n: x.yellowBan === 5 ? 1 : 2 }) });
+      // You scored in the derby: celebrate in their faces, or with class? (from the half as played, so the choice doesn't reshuffle the queue)
+      const played = after.season!.matches[offset + k];
+      if (played?.derby && played.goals > 0) q.push({ kind: "celebrate", index: k });
       q.push(...compMoments(k));
       const fan = fanAfter.get(k);
       if (fan) q.push({ kind: "fans", moment: fan });
@@ -222,6 +233,14 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
     ...events.filter((e) => e.key === "qualifiedCl" || e.key === "qualifiedEl").map((e): Moment => ({ kind: "news", icon: e.key === "qualifiedCl" ? "⭐" : "🟠", good: true, title: t.compNews.qualifiedTitle, text: fill(t.compNews.qualifiedText, { comp: t.comps[e.key === "qualifiedCl" ? "cl" : "el"] }) })),
     ...tourMoments,
   ];
+  /** The banner their (or our) end holds up mid-match in a derby. */
+  const tifoFor = (x: MatchResult): { kit: Kit; text: string } => {
+    const traitor = x.derby === "traitor";
+    const theirs = !x.home || traitor;
+    const o = world.clubs.find((c) => c.id === x.opponentId);
+    const banners = traitor ? t.derby.traitorBanners : theirs ? t.derby.awayBanners : t.derby.homeBanners;
+    return { kit: theirs && o ? clubKit(o) : myKit, text: fill(banners[hash(`${after.id}:${x.round}:${half}:tifo`) % banners.length], { name: surname, club: clubName(world, theirs ? myClub.id : x.opponentId, locale) }) };
+  };
   const clipsOf = (k: number) => {
     const x = matches[k];
     return x ? save.season!.highlights.filter((h) => h.half === half && h.round === x.round && h.opponentId === x.opponentId) : [];
@@ -386,6 +405,21 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
           }}
         />
       )}
+      {current?.kind === "derby" && matches[current.index] && <DerbyTakeover key={`d${current.index}`} save={save} m={matches[current.index]} world={world} t={t} locale={locale} onClose={closeMoment} />}
+      {current?.kind === "celebrate" && matches[current.index] && (
+        <CelebrateTakeover
+          key={`c${current.index}`}
+          save={save}
+          m={matches[current.index]}
+          t={t}
+          onPick={(c) => {
+            const r = celebrate(saveRef.current, offset + current.index, c, hash);
+            setSave(r.save);
+            return { booked: r.booked };
+          }}
+          onClose={closeMoment}
+        />
+      )}
       {current?.kind === "draw" && <DrawTakeover comp={current.comp} clubs={current.clubs.map((id) => world.clubs.find((c) => c.id === id)!).filter(Boolean)} names={current.clubs.map((id) => clubName(world, id, locale))} t={t} onClose={closeMoment} />}
       {current?.kind === "intl" && <IntlTakeover key={`intl${current.brk.at}`} brk={current.brk} country={nation} locale={locale} t={t} onClose={closeMoment} />}
       {current?.kind === "tournament" && tour && <TournamentTakeover tour={tour} save={save} country={nation} locale={locale} t={t} onMove={(idx, move) => setSave(chooseTourMoment(saveRef.current, idx, move))} onClose={closeMoment} />}
@@ -487,6 +521,8 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
             seed={hash(`${after.id}:${half}:${i}`)}
             goalMinutes={save.season!.highlights.filter((h) => h.half === half && h.round === m.round && h.opponentId === m.opponentId && h.kind === "goal").map((h) => h.minute)}
             clips={clipsOf(i).filter((h) => !h.id.startsWith("hm"))}
+            hows={m.hows}
+            tifo={m.derby ? tifoFor(m) : null}
             isKeeper={before.player.position === "GK"}
             speed={fast ? 4 : 1}
             running={step === "score"}
@@ -519,11 +555,11 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
  * name. A ticker under the score tells the story (your chances, saves, your
  * assists), and a timeline marks every goal. Then the final whistle and your rating.
  */
-type LiveEvent = { min: number; kind: "goal" | "against" | "chanceMe" | "chance" | "oppChance" | "saveMe"; me?: boolean; assist?: boolean };
+type LiveEvent = { min: number; kind: "goal" | "against" | "chanceMe" | "chance" | "oppChance" | "saveMe"; me?: boolean; assist?: boolean; how?: GoalHow };
 const TICK_MS = 22;
 const HOLD_MS: Record<LiveEvent["kind"], number> = { goal: 700, against: 650, chanceMe: 350, chance: 0, oppChance: 0, saveMe: 350 };
 
-function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed, goalMinutes, clips, isKeeper, speed, running, t, onDone }: { m: MatchResult; myClub: WorldClub; opp: WorldClub; myName: string; oppName: string; comp: string | null; stage: string | null; surname: string; seed: number; goalMinutes: number[]; clips: Highlight[]; isKeeper: boolean; speed: number; running: boolean; t: CareerDict; onDone: () => void }) {
+function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed, goalMinutes, clips, hows, tifo, isKeeper, speed, running, t, onDone }: { m: MatchResult; myClub: WorldClub; opp: WorldClub; myName: string; oppName: string; comp: string | null; stage: string | null; surname: string; seed: number; goalMinutes: number[]; clips: Highlight[]; hows?: GoalHow[]; tifo?: { kit: Kit; text: string } | null; isKeeper: boolean; speed: number; running: boolean; t: CareerDict; onDone: () => void }) {
   const [minute, setMinute] = useState(0);
   const [finished, setFinished] = useState(false);
   const assistMinutes = useMemo(() => clips.filter((h) => h.kind === "assist").map((h) => h.minute), [clips]);
@@ -539,7 +575,7 @@ function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed
     const inPlay = () => on + Math.floor(r() * Math.max(1, off - on));
     const mine = [...goalMinutes].slice(0, m.goals);
     while (mine.length < m.goals) mine.push(inPlay());
-    const out: LiveEvent[] = mine.map((min) => ({ min, kind: "goal", me: true }));
+    const out: LiveEvent[] = mine.sort((a, b) => a - b).map((min, k) => ({ min, kind: "goal", me: true, how: hows?.[k] }));
     let assists = m.assists;
     while (out.length < m.goalsFor) {
       const assist = assists > 0;
@@ -559,7 +595,7 @@ function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed
         taken.add(min);
         return { ...e, min };
       });
-  }, [seed, goalMinutes, assistMinutes, isKeeper, m.goals, m.goalsFor, m.goalsAgainst, m.assists, m.minutes, m.started]);
+  }, [seed, goalMinutes, assistMinutes, hows, isKeeper, m.goals, m.goalsFor, m.goalsAgainst, m.assists, m.minutes, m.started]);
 
   useEffect(() => {
     if (!running) return;
@@ -570,7 +606,7 @@ function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed
     // The clock stops for a moment when something happens — longest for your goal.
     const now = events.find((e) => e.min === minute);
     // Fast forward still stops a little on your goals, so you see them.
-    const hold = now ? (now.me ? Math.max(700, 1600 / speed) : HOLD_MS[now.kind] / speed) : 0 + (m.minutes && !m.started && minute === onMin ? 1200 / speed : 0);
+    const hold = (now ? (now.me ? Math.max(700, 1600 / speed) : HOLD_MS[now.kind] / speed) : 0 + (m.minutes && !m.started && minute === onMin ? 1200 / speed : 0)) + (tifo && minute === 30 ? Math.max(900, 2600 / speed) : 0);
     const timer = setTimeout(() => {
       if (minute >= 90) return setFinished(true);
       setMinute((x) => x + 1);
@@ -592,7 +628,7 @@ function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed
   const res = m.goalsFor > m.goalsAgainst ? "w" : m.goalsFor === m.goalsAgainst ? "d" : "l";
   const tk = t.play.ticker;
   const line = (e: LiveEvent) =>
-    e.kind === "goal" ? (e.me ? fill(tk.goalMe, { name: surname }) : e.assist ? fill(tk.assist, { name: surname }) : tk.goal) : e.kind === "against" ? fill(tk.against, { club: oppName }) : e.kind === "chanceMe" ? fill(tk.chanceMe, { name: surname }) : e.kind === "saveMe" ? fill(tk.saveMe, { name: surname }) : e.kind === "chance" ? tk.chance : fill(tk.oppChance, { club: oppName });
+    e.kind === "goal" ? (e.me ? goalLine(t, e.how, surname) : e.assist ? fill(tk.assist, { name: surname }) : tk.goal) : e.kind === "against" ? fill(tk.against, { club: oppName }) : e.kind === "chanceMe" ? fill(tk.chanceMe, { name: surname }) : e.kind === "saveMe" ? fill(tk.saveMe, { name: surname }) : e.kind === "chance" ? tk.chance : fill(tk.oppChance, { club: oppName });
 
   return (
     <div
@@ -613,6 +649,7 @@ function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed
             </p>
             <p className="font-heading text-5xl font-black tracking-tight uppercase">{t.play.goal}!</p>
             <p className="font-heading text-2xl font-black">{surname}</p>
+            {fresh!.how && <p className="mx-auto max-w-[16rem] text-sm font-bold">{goalLine(t, fresh!.how, surname)}</p>}
             <p className="text-sm font-bold tabular-nums">
               {fresh!.min}&apos; · {hG}–{aG}
             </p>
@@ -669,6 +706,12 @@ function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed
           ))}
         </div>
 
+        {/* Derby: their end holds up the banner around the half hour */}
+        {tifo && !finished && minute >= 30 && minute <= 42 && (
+          <div className="animate-rise mt-3">
+            <Tifo kit={tifo.kit} text={tifo.text} fire />
+          </div>
+        )}
         {/* Ticker, then the final whistle and your rating */}
         <div className="mt-3 flex min-h-10 items-center justify-center text-center">
           {!finished && fresh && !myGoalNow && (

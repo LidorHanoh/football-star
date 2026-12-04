@@ -33,6 +33,7 @@ import { isCaptain } from "@/lib/engine/captain";
 import { planKey } from "@/lib/engine/agent-plans";
 import type { MatchResult } from "@/lib/engine/types";
 import { StatusBars } from "./status-bars";
+import { BetrayalTakeover, PositionCard, PositionStats, StyleCard, ValueCard } from "./v16";
 
 type Stage = { kind: "idle" } | { kind: "simulating" } | { kind: "skipping" } | { kind: "playing"; events: HalfEvent[]; next: CareerSave } | { kind: "summary"; events: HalfEvent[]; pending?: CareerSave };
 type Tab = "overview" | "squad" | "stats" | "shop" | "career";
@@ -326,7 +327,7 @@ export function Dashboard({ save, world, t, locale, onChange }: ScreenProps) {
                   {stage.events
                     .filter((e) => !BETWEEN_MATCHES.has(e.key))
                     .map((e, i) => (
-                      <li key={i}>• {fill(t.events[e.key as keyof typeof t.events], { ...e.params, club: e.params?.club ? clubName(world, String(e.params.club), locale) : "", kind: e.params?.kind ? t.injury.kinds[e.params.kind as keyof typeof t.injury.kinds] : "" })}</li>
+                      <li key={i}>• {fill(t.events[e.key as keyof typeof t.events], { ...e.params, ...(e.params?.pos ? { pos: t.positions[e.params.pos as keyof typeof t.positions] ?? String(e.params.pos) } : {}), club: e.params?.club ? clubName(world, String(e.params.club), locale) : "", kind: e.params?.kind ? t.injury.kinds[e.params.kind as keyof typeof t.injury.kinds] : "" })}</li>
                     ))}
                 </ul>
               </div>
@@ -356,7 +357,11 @@ export function Dashboard({ save, world, t, locale, onChange }: ScreenProps) {
             )}
 
             <SeasonNumbers matches={matches} t={t} />
+            <ValueCard save={view} world={world} t={t} locale={locale} />
+            {stage.kind === "summary" && <PositionStats matches={view.season!.matches.filter((m) => m.half === view.season!.halvesPlayed && m.minutes)} pos={view.player.position} t={t} />}
             <BestSkill save={view} t={t} />
+            {canPlay && stage.kind !== "summary" && <StyleCard save={save} t={t} onChange={onChange} />}
+            {canPlay && stage.kind !== "summary" && <PositionCard save={save} t={t} onChange={onChange} />}
             {canPlay && stage.kind !== "summary" && <AgentPlanCard key={planKey(save)} save={save} world={world} t={t} locale={locale} onChange={onChange} />}
             <RivalCard save={view} world={world} t={t} locale={locale} onChange={train} />
 
@@ -451,6 +456,7 @@ export function Dashboard({ save, world, t, locale, onChange }: ScreenProps) {
         </>
       )}
 
+      {save.betrayal && !save.betrayal.seen && save.betrayal.to === contract.clubId && stage.kind === "idle" && <BetrayalTakeover save={save} world={world} t={t} locale={locale} onClose={() => onChange({ ...save, betrayal: { ...save.betrayal!, seen: true } })} />}
       {training && <TrainingSheet save={view} t={t} onChange={train} onClose={() => setTraining(false)} />}
       {openMatch && <MatchSheet m={openMatch} world={world} t={t} locale={locale} level={contract.level} age={view.player.age} onClose={() => setOpenMatch(null)} />}
 

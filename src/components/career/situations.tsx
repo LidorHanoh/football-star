@@ -2,11 +2,13 @@
 
 import { ChevronRightIcon } from "lucide-react";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { hash, type Kit, personName } from "@/lib/engine/people";
 import { optionBars, type Reactor, resolveAttr, scaledBars, type Situation, type SituationOption, trialTarget } from "@/lib/engine/situations";
 import type { Locale } from "@/i18n/config";
 import { dinnerHijack } from "@/lib/engine/hijack";
+import { isCaptain } from "@/lib/engine/captain";
 import type { CareerSave, EuroComp, World, WorldClub } from "@/lib/engine/types";
 import { cn } from "@/lib/utils";
 import { type Effect, EffectChip } from "./effect-chip";
@@ -68,13 +70,15 @@ export function Takeover({ children, tone = "dark", label }: { children: React.R
     gold: "bg-[radial-gradient(circle_at_50%_25%,#422006_0%,#0c0a09_75%)]",
     blue: "bg-[radial-gradient(circle_at_50%_20%,#1e3a8a_0%,#020617_75%)]",
   }[tone];
-  return (
+  // Rendered on <body>, so a card with an animation (a transform) never traps it inside.
+  const view = (
     <div role="dialog" aria-modal="true" aria-label={label} className={cn("fixed inset-0 z-50 overflow-y-auto overscroll-contain text-white transition-colors duration-700", bg)}>
       <div className="mx-auto flex min-h-full w-full max-w-lg flex-col justify-center px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))]">
         <div className="animate-rise">{children}</div>
       </div>
     </div>
   );
+  return typeof document === "undefined" ? view : createPortal(view, document.body);
 }
 
 const REACTOR_ICON: Record<Reactor, string> = { captain: "©️", teammate: "👕", coach: "📋", fitnessCoach: "💪", physio: "🩺", agent: "💼", journalist: "🎙️", friend: "🤝", dad: "👨", fan: "📣", youngster: "🌱" };
@@ -190,6 +194,8 @@ export function SituationTakeover({ save, world, locale, situation, t, cast, won
   const good = picked ? (picked.gamble ? won : picked.good) : false;
   const reaction = picked ? (picked.gamble ? text.reactions[`${picked.id}${won ? "Win" : "Lose"}`] : text.reactions[picked.id]) : "";
   const name = picked ? personFor(picked.who, cast, save, situation.id) : "";
+  // You wear the armband: the "captain" talking to you is your vice-captain.
+  const roleLabel = (who: Reactor) => (who === "captain" && isCaptain(save) ? st.reactors.vice : st.reactors[who]);
   // Dinner with another club: they may try to steal you on the spot.
   const steal = picked && situation.id === "agentDinner" && picked.id === "go" ? dinnerHijack(save, world, half) : null;
   const stealClub = steal ? world.clubs.find((c) => c.id === steal.clubId) : undefined;
@@ -205,7 +211,7 @@ export function SituationTakeover({ save, world, locale, situation, t, cast, won
       <div className="grid gap-3 sm:grid-cols-2">
         {situation.options.map((o, i) => {
           const chosen = picked?.id === o.id;
-          if (picked && !chosen) return null;
+          const other = !!picked && !chosen;
           return (
             <button
               key={o.id}
@@ -217,13 +223,14 @@ export function SituationTakeover({ save, world, locale, situation, t, cast, won
               }}
               className={cn(
                 "group flex min-h-20 flex-col gap-2 rounded-2xl border p-4 text-start backdrop-blur transition duration-300 focus-visible:ring-4 focus-visible:ring-white/40 focus-visible:outline-none",
-                chosen ? "animate-pop border-white/70 bg-white/15 sm:col-span-2" : "animate-rise border-white/15 bg-white/5 hover:border-white/50 hover:bg-white/10 active:scale-[0.98]",
+                chosen ? "border-white/80 bg-white/20 ring-2 ring-white/60" : other ? "border-white/5 bg-white/0 opacity-35" : "animate-rise border-white/15 bg-white/5 hover:border-white/50 hover:bg-white/10 active:scale-[0.98]",
               )}
-              style={chosen ? undefined : { animationDelay: `${150 + i * 120}ms` }}
+              aria-pressed={chosen}
+              style={picked ? undefined : { animationDelay: `${150 + i * 120}ms` }}
             >
               <span className="flex items-center justify-between gap-2 text-lg font-bold">
                 {chosen && <span aria-hidden>✓</span>}
-                <span className="flex-1">{text.options[o.id]}</span>
+                <span className={cn("flex-1", other && "line-through decoration-white/40")}>{text.options[o.id]}</span>
                 {!picked && <ChevronRightIcon className="size-5 opacity-50 transition group-hover:opacity-100 rtl:rotate-180" aria-hidden />}
               </span>
               {!picked && (
@@ -252,8 +259,8 @@ export function SituationTakeover({ save, world, locale, situation, t, cast, won
             </div>
             <div className="relative min-w-0 flex-1 rounded-2xl rounded-es-sm bg-white p-3.5 text-slate-900 shadow-xl">
               <p className="mb-0.5 leading-tight">
-                <span className="font-bold">{name || st.reactors[picked.who]}</span>
-                {name && <span className="text-xs font-semibold text-slate-500"> · {st.reactors[picked.who]}</span>}
+                <span className="font-bold">{name || roleLabel(picked.who)}</span>
+                {name && <span className="text-xs font-semibold text-slate-500"> · {roleLabel(picked.who)}</span>}
               </p>
               {typing ? (
                 <p className="flex h-6 items-center gap-1" aria-label="…">

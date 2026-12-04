@@ -1,5 +1,5 @@
 import { keyAttrs, makeAttrs, overall } from "../attrs";
-import { hash, personName } from "../people";
+import { hash, nationalName, personName } from "../people";
 import { clamp, Rng } from "../rng";
 import type { Attrs, World, WorldClub } from "../types";
 import { book, clubIncome } from "./finance";
@@ -235,18 +235,23 @@ export function moraleAfterMatch(p: MPlayer, played: boolean, won: boolean, avg:
  * The summer intake. A better academy brings more kids and better ones; your
  * youth skill helps find the gems (a few have a world-class ceiling).
  */
-export function academyIntake(save: ManagerSave, club: WorldClub, israeli: boolean, year: number, rng: Rng): MPlayer[] {
+export function academyIntake(save: ManagerSave, club: WorldClub, israeli: boolean, year: number, rng: Rng, country?: string): MPlayer[] {
   const lvl = staffOf(save).academy;
   const youth = skillsOf(save).youth;
-  const n = 1 + Math.ceil(lvl / 2);
+  // Two to four kids a summer (a better academy finds more).
+  const n = 2 + (lvl >= 3 ? 1 : 0) + (lvl >= 5 ? 1 : 0);
   const POS = ["GK", "CB", "LB", "RB", "DM", "CM", "AM", "LW", "RW", "ST"] as const;
   const kids: MPlayer[] = [];
   for (let i = 0; i < n; i++) {
     const seed = hash(`${club.id}:${year}:academy${i}`);
     const rating = Math.round(clamp(club.teamRating - 16 + lvl * 1.2 + youth * 0.5 + rng.int(-3, 4), 30, 80));
-    const gem = rng.chance(0.02 + lvl * 0.02 + youth * 0.01);
-    const pot = clamp(gem ? rng.int(86, 94) : rating + rng.int(5, 16) + lvl * 2 + Math.round(youth * 0.8), rating + 2, 95);
-    kids.push({ id: `${club.id}-a${year}-${i}`, name: personName(seed, israeli), pos: rng.pick([...POS]), number: null, rating, age: rng.int(16, 17), nat: israeli ? "Israel" : null, form: 0, injured: 0, apps: 0, goals: 0, assists: 0, joined: year, academy: true, pot, morale: 75 });
+    // Most kids have a modest ceiling; a few are real prospects; a gem is rare.
+    const gem = rng.chance(0.01 + lvl * 0.008 + youth * 0.005);
+    const prospect = !gem && rng.chance(0.18 + lvl * 0.03);
+    const room = gem ? rng.int(18, 26) : prospect ? rng.int(8, 16) : rng.int(2, 9);
+    const pot = clamp(rating + room + Math.round(lvl * 0.6 + youth * 0.4), rating + 2, gem ? 92 : 86);
+    const nat = country ?? (israeli ? "Israel" : null);
+    kids.push({ id: `${club.id}-a${year}-${i}`, name: nat ? nationalName(seed, nat) : personName(seed, israeli), pos: rng.pick([...POS]), number: null, rating, age: rng.int(16, 17), nat, form: 0, injured: 0, apps: 0, goals: 0, assists: 0, joined: year, academy: true, pot, morale: 75 });
   }
   return kids;
 }

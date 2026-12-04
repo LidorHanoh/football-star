@@ -80,6 +80,12 @@ export const AGENT_DEAL = "agentDeal";
 
 const byId = new Map(OFFICE_TOPICS.map((t) => [t.id, t]));
 
+/** Already wearing the armband here (talks about giving it to you make no sense). */
+const wearsArmband = (s: CareerSave) => !!s.captain && s.contract?.clubId === s.captain.clubId;
+const ARMBAND_TOPICS = new Set(["captaincy", "leader"]);
+/** Answers that win you the armband he talked about. */
+const ARMBAND_YES = new Set(["proud", "askTeam", "wantArmband"]);
+
 /** What the manager thinks of your season. */
 export function officeMood(save: CareerSave): OfficeMood {
   // Once you've answered, the talk (and his mood in it) is what it was: your answer moving trust doesn't change it.
@@ -99,7 +105,7 @@ export function officeTopic(save: CareerSave): OfficeTopic {
   const done = byId.get((save.talks.manager ?? "").split(":")[0]);
   if (done) return done;
   const mood = officeMood(save);
-  const pool = OFFICE_TOPICS.filter((t) => t.mood === mood && (!t.when || t.when(save)));
+  const pool = OFFICE_TOPICS.filter((t) => t.mood === mood && (!t.when || t.when(save)) && !(ARMBAND_TOPICS.has(t.id) && wearsArmband(save)));
   const year = save.season?.year ?? 0;
   // Never the same talk as last season (as far as his pick for last year goes).
   const last = new Rng(hash(`${save.id}:${year - 1}:office`)).pick(pool);
@@ -221,5 +227,7 @@ export function reactInOffice(save: CareerSave, reactionId: string, withAgent = 
   const bars = { ...save.bars, trust: Math.round(clamp(save.bars.trust + fx.trust, 0, 100)) };
   for (const [k, v] of Object.entries(fx.bars) as [keyof Bars, number][]) bars[k] = Math.round(clamp((bars[k] ?? 50) + v, 0, 100));
   const contract = fx.raise && save.contract ? { ...save.contract, wage: Math.round(save.contract.wage * 1.2), until: Math.max(save.contract.until, (save.season?.year ?? 2026) + 3) } : save.contract;
-  return { ...save, bars, contract, talks: { ...save.talks, manager: `${topic.id}:${reaction.id}:${reaction.won || (reaction.id === AGENT_DEAL && reaction.good) ? "w" : "l"}`, ...(withAgent && save.agent ? { agentIn: true } : {}) } };
+  // He talked about the armband and you said the right thing: it's yours next season.
+  const promised = ARMBAND_TOPICS.has(topic.id) && ARMBAND_YES.has(reaction.id) && (reaction.good || reaction.won) && !wearsArmband(save) && save.contract ? { armbandPromised: { clubId: save.contract.clubId, year: (save.season?.year ?? 0) + 1 } } : {};
+  return { ...save, ...promised, bars, contract, talks: { ...save.talks, manager: `${topic.id}:${reaction.id}:${reaction.won || (reaction.id === AGENT_DEAL && reaction.good) ? "w" : "l"}`, ...(withAgent && save.agent ? { agentIn: true } : {}) } };
 }

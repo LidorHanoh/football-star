@@ -221,7 +221,12 @@
       "subtitle": "An Israeli player. Hebrew name — the English one comes when you reach Europe.",
       "hebrewOnly": "The name must be in Hebrew (Hebrew letters only).",
       "nameHint": "First and last name, in Hebrew.",
-      "go": "Let's go ⚽"
+      "go": "Let's go ⚽",
+      "height": "Height",
+      "weight": "Weight",
+      "bodyLine": "{h} cm · {w} kg",
+      "bodyHint": "Tall = headers and strength (and a keeper who reaches everything). Heavy = strong but slow. Small and light = quick on the ball.",
+      "headers": "Headers"
     },
     "positions": {
       "GK": "Goalkeeper",
@@ -263,7 +268,8 @@
         "renew": "Renewal",
         "transfer": "Transfer",
         "talent": "Elite talent",
-        "loan": "Loan"
+        "loan": "Loan",
+        "rival": "😱 Arch-rival"
       },
       "tagHints": {
         "big": "Fewer minutes, slower path to the first team",
@@ -272,7 +278,8 @@
         "renew": "Your club wants to keep you",
         "transfer": "A new club wants you",
         "talent": "A big club scouted you: big talent, high potential",
-        "loan": "Sign, then spend a season on loan where you'll play"
+        "loan": "Sign, then spend a season on loan where you'll play",
+        "rival": "Your club's arch-rival wants you. Huge wages — but your fans will never forgive you."
       },
       "level": {
         "youth": "Youth team (U19)",
@@ -453,7 +460,10 @@
       "callUpStay": "The call-up worked: you're in the first team now!",
       "callUpBack": "After the call-up you went back to the youth team.",
       "redCard": "🟥 Red card — banned for {n} matches",
-      "yellowBan": "🟨 Yellow number {count} — banned for {n} matches"
+      "yellowBan": "🟨 Yellow number {count} — banned for {n} matches",
+      "deployed": "The coach played you out of position: {pos}",
+      "switchRating": "In the new position: rating {delta} · potential {pot}",
+      "betrayal": "😱 Uproar in the country! You joined the arch-rival — {club}"
     },
     "seasonEnd": {
       "title": "End of season {year}",
@@ -601,7 +611,20 @@
       "benchAll": "On the bench all game",
       "benchNow": "You're on the bench",
       "warmingUp": "On at {min}'",
-      "subOnNow": "{name} comes on!"
+      "subOnNow": "{name} comes on!",
+      "how": {
+        "solo": "{name} beats the whole defence and scores!",
+        "header": "{name} rises for the header — goal!",
+        "longShot": "{name} from 25 yards — top corner!",
+        "tapIn": "{name} taps it in from close range",
+        "rebound": "{name} first to the rebound — goal!",
+        "volley": "{name}'s volley — in the net!",
+        "curler": "{name} curls it into the far corner",
+        "chip": "{name} chips the keeper!",
+        "counter": "{name} breaks away on the counter and finishes",
+        "power": "{name} blasts it — no chance",
+        "bodyFeint": "{name} sends the keeper the wrong way and scores"
+      }
     },
     "setPiece": {
       "penaltyTitle": "Penalty! You step up",
@@ -1250,7 +1273,8 @@
         "friend": "Childhood friend",
         "dad": "Dad",
         "fan": "A fan",
-        "youngster": "The young player"
+        "youngster": "The young player",
+        "vice": "Vice-captain"
       },
       "gamble": {
         "chip": "50/50 — a gamble",
@@ -3225,7 +3249,8 @@
         "hungry": "The manager smiles in the front row. Exactly what he wanted to hear."
       },
       "notNominated": "You weren't nominated for anything this year. But you're in the room — and you'll see who wins the Ballon d'Or.",
-      "nominatedFor": "You're nominated for {n} awards tonight"
+      "nominatedFor": "You're nominated for {n} awards tonight",
+      "teamAsCaptain": "Your teammates stand to applaud their captain. The vice-captain hugs you."
     },
     "ballon": {
       "title": "Ballon d'Or",
@@ -3422,6 +3447,150 @@
         }
       },
       "title": "Your agent has an idea"
+    },
+    "pstats": {
+      "title": "Your position's numbers",
+      "labels": {
+        "cleanSheets": "Clean sheets",
+        "savePct": "Save %",
+        "saves": "Saves",
+        "tacklePct": "Tackle %",
+        "tackles": "Tackles",
+        "interceptions": "Interceptions",
+        "aerialPct": "Aerials won",
+        "passPct": "Pass accuracy",
+        "keyPasses": "Key passes",
+        "dribblePct": "Dribble %",
+        "shotPct": "Shots on target",
+        "cards": "Cards",
+        "goalsPerGame": "Goals / game"
+      }
+    },
+    "value": {
+      "title": "Market value",
+      "up": "Up {pct}% (was {before})",
+      "down": "Down {pct}% (was {before})"
+    },
+    "style": {
+      "title": "Your playing style",
+      "none": "Not chosen yet",
+      "change": "Change",
+      "hint": "Pick how you'll play this season — it shapes your abilities, what grows and how your goals go in.",
+      "keep": "Stay a {style}",
+      "names": {
+        "poacher": "Poacher",
+        "targetMan": "Target man",
+        "dribbler": "Dribbler",
+        "longShot": "Long-range shooter",
+        "speedster": "Speedster",
+        "playmaker": "Playmaker",
+        "technical": "Technician",
+        "physical": "Physical",
+        "ballWinner": "Ball winner",
+        "overlapper": "Overlapping full-back",
+        "crosser": "Crosser",
+        "insideForward": "Inside forward",
+        "boxToBox": "Box-to-box",
+        "stopper": "Stopper",
+        "ballPlayer": "Ball-playing defender",
+        "shotStopper": "Shot stopper",
+        "sweeperKeeper": "Sweeper keeper"
+      },
+      "desc": {
+        "poacher": "Lives in the box, waits for rebounds and the last touch.",
+        "targetMan": "Tall and strong, wins every high ball and heads it in.",
+        "dribbler": "Feints and beats players — sometimes the whole defence.",
+        "longShot": "Not afraid to shoot from 25 yards.",
+        "speedster": "Outruns everyone on the counter.",
+        "playmaker": "Sees the pass nobody else sees.",
+        "technical": "Perfect first touch, turns and curls.",
+        "physical": "Holds off anyone — but picks up more cards.",
+        "ballWinner": "Intercepts, tackles, wins it back — yellow-card risk.",
+        "overlapper": "Always bombing up the wing to set up goals.",
+        "crosser": "Whips accurate balls into the box.",
+        "insideForward": "Cuts in from the wing and curls it into the corner.",
+        "boxToBox": "Covers every blade of grass, attacks and defends.",
+        "stopper": "Tackles, heads, nobody gets past.",
+        "ballPlayer": "Starts the attack from the back.",
+        "shotStopper": "Reflexes — saves on the line.",
+        "sweeperKeeper": "Comes off his line and plays with his feet."
+      }
+    },
+    "pos": {
+      "deployedTitle": "The coach plays you as {pos}",
+      "deployedText": "Out of your natural position you play at {r} (instead of {me}). You've learned {learned}% of the role — the more you play there, the better.",
+      "complain": "Complain to the coach",
+      "chance": "{pct}% he listens",
+      "complainOk": "The coach listened: back to your position.",
+      "complainNo": "He didn't like it. You stay there — and his trust dropped.",
+      "complained": "You already complained this season.",
+      "asked": "You asked to try {pos} — the coach will test you this half.",
+      "switchTitle": "Ask to switch position",
+      "now": "Your position now: {pos}",
+      "switchHint": "Pick a position to try. The success chance depends on your abilities. Even if it works your rating usually stays or dips a little, sometimes it rises — and your potential can shift.",
+      "ratingThere": "You'd be about {r} here"
+    },
+    "betrayal": {
+      "kicker": "Breaking",
+      "title": "Betrayal! A country in shock",
+      "text": "{name} left {from} for arch-rival {to}. {from} fans are burning shirts, social media is on fire — and they'll be waiting at the next derby.",
+      "ok": "Sign anyway"
+    },
+    "derby": {
+      "day": "Derby day",
+      "rivalry": "Rivalry match",
+      "traitor": "Back as a traitor",
+      "theirEnd": "Their end — against you",
+      "ourEnd": "Our end — against them",
+      "fouls": "Lots of fouls",
+      "goals": "Expect goals",
+      "booed": "Booed on every touch",
+      "kickOff": "Walk out",
+      "homeBanners": [
+        "This city is ours",
+        "You'll never be us",
+        "{club} — the wrong side of town",
+        "This is our home, go home"
+      ],
+      "awayBanners": [
+        "{club} — we hate you",
+        "Welcome to hell",
+        "No class, no history",
+        "{name} — be afraid"
+      ],
+      "traitorBanners": [
+        "{name} traitor",
+        "Judas {name}",
+        "{name} — dead to us",
+        "You sold the badge, {name}"
+      ],
+      "celebrateTitle": "A derby goal! How do you celebrate?",
+      "provoke": "🤫 Run to their end and shush them",
+      "calm": "🙌 Celebrate with your teammates, with class",
+      "risk": "Yellow-card risk, the match heats up",
+      "provokeBooked": "Their end went wild, the ref showed yellow — and your fans are in heaven.",
+      "provokeOk": "The silence in their end was deafening. Your fans won't forget — but they'll be waiting next derby.",
+      "calmText": "A team celebration. The coach and your teammates appreciate it.",
+      "fullTime": "Derby full time",
+      "yourRating": "Your rating: {r}",
+      "toCelebrate": "Celebrate ▸",
+      "continue": "Continue skipping ▸"
+    },
+    "teams": {
+      "title": "Teams of the year",
+      "short": {
+        "uefa": "UEFA",
+        "fifpro": "FIFA / FIFPro",
+        "ballon": "Ballon d'Or"
+      },
+      "bodies": {
+        "uefa": "UEFA Team of the Year",
+        "fifpro": "FIFA FIFPro World XI",
+        "ballon": "Ballon d'Or Dream XI"
+      },
+      "youIn": "⭐ You made the team!",
+      "notIn": "Not this time",
+      "made": "Named in: {list}"
     }
   },
   "notFound": {
@@ -3575,7 +3744,10 @@
       "injured": "Injured for {n} matches",
       "attack": "Attack",
       "defence": "Defence",
-      "outOfPosition": "Out of position"
+      "outOfPosition": "Out of position",
+      "prospects": "Staff recommend: talents worth giving minutes",
+      "pot": "Pot",
+      "details": "{name}'s details"
     },
     "transfers": {
       "closed": "The transfer window is closed. It opens again before the next half of the season.",
@@ -3744,7 +3916,8 @@
         "money": "not enough budget",
         "wages": "the board won't approve more wages — the wage bill is full",
         "full": "the squad is full (30)",
-        "fee": "agree a fee with his club first"
+        "fee": "agree a fee with his club first",
+        "foreign": "Foreign-player quota is full (6 in the Israeli league)"
       },
       "bidTitle": "Offer to {club}",
       "theyWant": "They want around {fee}",
@@ -3790,7 +3963,8 @@
       "moraleLabel": "Morale",
       "listedTag": "Listed",
       "loanedOut": "Out on loan",
-      "bidsWaiting": "{n} offers are waiting for your players — on the transfers tab."
+      "bidsWaiting": "{n} offers are waiting for your players — on the transfers tab.",
+      "foreigners": "Foreigners in the squad: {n}/{max}"
     },
     "sheet": {
       "morale": "Morale",

@@ -94,3 +94,30 @@ export function awayKit(home: Kit, away: Kit): Kit {
   };
   return close(home.primary, away.primary) ? { primary: away.secondary, secondary: away.primary, text: away.primary === "#ffffff" ? "#111111" : away.primary } : away;
 }
+
+// ---------------------------------------------------------------------------
+// Names that fit a country (academy kids, made-up youngsters).
+// ---------------------------------------------------------------------------
+const NATIONAL: Record<string, [string[], string[]]> = {
+  Israel: [
+    ["נועם", "איתי", "עומר", "יונתן", "אורי", "רועי", "דניאל", "אריאל", "אלון", "תומר", "עידן", "שחר", "מוחמד", "אחמד", "יוסף", "בן", "ליאור", "אוהד", "סהר", "מתן"],
+    ["כהן", "לוי", "מזרחי", "פרץ", "ביטון", "דהן", "אגבריה", "חלאילה", "אבו סאלח", "עזרא", "אוחנה", "גבאי", "שמואלי", "בן חיים", "טורגמן", "נחום", "סבן", "אלמוג", "זכאי", "קרסנטי"],
+  ],
+  England: [["Jack", "Harry", "Oliver", "Charlie", "George", "Alfie", "Leo", "Archie", "Callum", "Mason", "Tyler", "Reece", "Jayden", "Kai", "Ethan"], ["Smith", "Taylor", "Walker", "Wright", "Hughes", "Clarke", "Cole", "Bennett", "Ward", "Barnes", "Mitchell", "Palmer", "Hall", "Shaw", "Gibbs"]],
+  Spain: [["Pablo", "Álvaro", "Hugo", "Sergio", "Javi", "Iker", "Unai", "Marc", "Adrián", "Rubén", "Dani", "Pau", "Raúl", "Nico", "Gonzalo"], ["García", "Martínez", "López", "Sánchez", "Gómez", "Ruiz", "Navarro", "Torres", "Romero", "Alonso", "Ortega", "Iglesias", "Vidal", "Castro", "Moreno"]],
+  Italy: [["Lorenzo", "Matteo", "Andrea", "Francesco", "Alessandro", "Riccardo", "Federico", "Gabriele", "Davide", "Simone", "Nicolò", "Tommaso", "Giorgio", "Luca", "Pietro"], ["Rossi", "Russo", "Ferrari", "Esposito", "Bianchi", "Romano", "Ricci", "Marino", "Greco", "Bruno", "Gallo", "Conti", "Costa", "Fontana", "Moretti"]],
+  Germany: [["Lukas", "Leon", "Finn", "Jonas", "Felix", "Niklas", "Tim", "Moritz", "Paul", "Jan", "Florian", "Kevin", "Julian", "Malte", "Yannik"], ["Müller", "Schmidt", "Schneider", "Fischer", "Weber", "Wagner", "Becker", "Hoffmann", "Koch", "Richter", "Klein", "Wolf", "Neumann", "Krüger", "Braun"]],
+  France: [["Lucas", "Hugo", "Théo", "Enzo", "Mathis", "Nathan", "Yanis", "Kylian", "Rayan", "Clément", "Maxime", "Adam", "Moussa", "Ousmane", "Bastien"], ["Martin", "Bernard", "Dubois", "Moreau", "Laurent", "Lefebvre", "Girard", "Fontaine", "Diallo", "Traoré", "Camara", "Mercier", "Blanc", "Garnier", "Faure"]],
+  Portugal: [["João", "Tiago", "Rui", "Diogo", "Gonçalo", "Rafael", "Bruno", "Nuno", "André", "Pedro", "Vitinha", "Francisco", "Miguel", "Rodrigo", "Duarte"], ["Silva", "Santos", "Ferreira", "Pereira", "Oliveira", "Costa", "Rodrigues", "Martins", "Sousa", "Gomes", "Lopes", "Marques", "Carvalho", "Almeida", "Neves"]],
+  Netherlands: [["Daan", "Sem", "Luuk", "Bram", "Jesse", "Thijs", "Milan", "Ruben", "Stijn", "Jurriën", "Xavi", "Noa", "Tijjani", "Cody", "Joey"], ["de Jong", "Jansen", "de Vries", "van Dijk", "Bakker", "Visser", "Smit", "Mulder", "de Boer", "Bos", "Vos", "Peters", "Hendriks", "van Leeuwen", "Kok"]],
+  Brazil: [["Gabriel", "Lucas", "Matheus", "Vinícius", "Rodrygo", "Endrick", "Pedro", "Igor", "Thiago", "Caio", "Davi", "Rafael", "Bruno", "Gustavo", "Wesley"], ["Silva", "Santos", "Oliveira", "Souza", "Lima", "Pereira", "Costa", "Ribeiro", "Alves", "Barbosa", "Rocha", "Nascimento", "Araújo", "Cardoso", "Teixeira"]],
+  Argentina: [["Santiago", "Mateo", "Thiago", "Facundo", "Lautaro", "Julián", "Enzo", "Franco", "Nahuel", "Valentín", "Agustín", "Gonzalo", "Tomás", "Lucas", "Ezequiel"], ["González", "Rodríguez", "Fernández", "López", "Martínez", "Díaz", "Pérez", "Romero", "Sosa", "Álvarez", "Acosta", "Benítez", "Medina", "Herrera", "Suárez"]],
+  USA: [["Tyler", "Brandon", "Jordan", "Christian", "Weston", "Gio", "Josh", "Caleb", "Malik", "Cole", "Ryan", "Ethan", "Luca", "Diego", "Brenden"], ["Johnson", "Williams", "Brown", "Jones", "Miller", "Davis", "Anderson", "Thomas", "Moore", "Jackson", "White", "Harris", "Robinson", "Reyna", "Adams"]],
+};
+
+/** A made-up name that sounds like it's from that country (international when we don't have one). */
+export function nationalName(seed: number, country: string | undefined) {
+  const pool = (country && NATIONAL[country]) || [FIRST.en, LAST.en];
+  const r = new Rng(seed);
+  return `${r.pick(pool[0])} ${r.pick(pool[1])}`;
+}
