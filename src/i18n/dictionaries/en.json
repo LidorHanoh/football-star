@@ -370,7 +370,10 @@
         "apps": "Apps",
         "avg": "Avg rating",
         "record": "{w}W · {d}D · {l}L",
-        "faster": "Skip to the end of the half"
+        "faster": "Skip to the end of the half",
+        "news": "What happened this half",
+        "toNext": "On to the second half",
+        "toEnd": "To the end of the season"
       },
       "match": {
         "title": "Match details",
@@ -3417,7 +3420,8 @@
           "won": "The bonuses are in. Every game is worth more now.",
           "lost": "They said no, and didn't like being asked mid-season."
         }
-      }
+      },
+      "title": "Your agent has an idea"
     }
   },
   "notFound": {

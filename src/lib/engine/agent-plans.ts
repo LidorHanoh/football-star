@@ -117,8 +117,9 @@ export function pendingScheme(s: CareerSave, world: World) {
 }
 
 /** Said yes or no. Yes: it works or it doesn't (seeded), and the effects land now. */
-export function answerScheme(s: CareerSave, world: World, yes: boolean): { save: CareerSave; won: boolean | null } {
-  const sc = pendingScheme(s, world);
+export function answerScheme(s: CareerSave, world: World, yes: boolean, shown?: Scheme | null): { save: CareerSave; won: boolean | null } {
+  // The scheme he pitched (things may have moved since he walked in).
+  const sc = s.agentPlan?.key === planKey(s) ? null : (shown ?? pendingScheme(s, world));
   if (!sc || !s.contract) return { save: s, won: null };
   const key = planKey(s);
   if (!yes) return { save: { ...s, agentPlan: { key, id: sc.id, accepted: false } }, won: null };

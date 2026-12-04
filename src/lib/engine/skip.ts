@@ -16,7 +16,7 @@ export function afterHalf(save: CareerSave, world: World): CareerSave {
  * Skip one half: every match is simulated, your penalties are taken for you
  * (a normal strike), the winter window passes you by.
  */
-export function skipHalf(save: CareerSave, world: World): { save: CareerSave; events: HalfEvent[] } {
+export function skipHalf(save: CareerSave, world: World, opts: { keepWinter?: boolean } = {}): { save: CareerSave; events: HalfEvent[] } {
   if (save.phase !== "season" || !save.season || save.season.halvesPlayed >= 2) return { save, events: [] };
   const before = save.season.matches.length;
   const r = playHalf(save, world);
@@ -29,7 +29,8 @@ export function skipHalf(save: CareerSave, world: World): { save: CareerSave; ev
   });
   s = afterHalf(s, world);
   // A winter offer can't wait for you: it's gone.
-  if (s.hijack?.half === 1) s = { ...s, hijack: null };
+  // (Unless the skip stops to ask you about it.)
+  if (s.hijack?.half === 1 && !opts.keepWinter) s = { ...s, hijack: null };
   return { save: s, events: r.events };
 }
 

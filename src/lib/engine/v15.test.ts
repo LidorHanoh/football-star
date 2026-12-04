@@ -169,3 +169,26 @@ describe("v15: strings", () => {
     }
   });
 });
+
+describe("v15: skipping misses nothing", () => {
+  it("a winter offer survives a skipped half when the skip asks about it; the pitched scheme is the one answered", async () => {
+    const { skipHalf } = await import("./skip");
+    const { dinnerHijack } = await import("./hijack");
+    let s = veteran(7);
+    const offer = dinnerHijack({ ...s, bars: { ...s.bars, fans: 100 } }, world, 1) ?? dinnerHijack({ ...s, bars: { ...s.bars, fans: 100 } }, world, 2);
+    if (offer) {
+      s = { ...s, hijack: { offer, half: 1 } };
+      expect(skipHalf(s, world, { keepWinter: true }).save.hijack?.half).toBe(1);
+      expect(skipHalf(s, world).save.hijack).toBeNull();
+    }
+    for (let seed = 1; seed < 30; seed++) {
+      const v: CareerSave = { ...veteran(seed), agent: { id: `ag${seed}`, name: "M", face: 1, quality: 5, commission: 8 } };
+      const sc = agentScheme(v, world);
+      if (!sc) continue;
+      const r = answerScheme(v, world, true, sc);
+      expect(r.save.agentPlan?.id).toBe(sc.id);
+      // Answered once: a second answer changes nothing.
+      expect(answerScheme(r.save, world, true, sc).won).toBeNull();
+    }
+  });
+});

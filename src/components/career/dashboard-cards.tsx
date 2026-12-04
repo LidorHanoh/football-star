@@ -183,7 +183,7 @@ export function RivalCard({ save, world, t, locale, onChange }: { save: CareerSa
 }
 
 /** The manager tests how you read the game. Pass and the place is yours. */
-function PlaceQuiz({ save, rival, t, onDone }: { save: CareerSave; rival: Mate; t: CareerDict; onDone: (s: CareerSave) => void }) {
+export function PlaceQuiz({ save, rival, t, onDone }: { save: CareerSave; rival: Mate; t: CareerDict; onDone: (s: CareerSave) => void }) {
   const r = t.rival;
   const qs = challengeQuestions(save);
   const [i, setI] = useState(0);

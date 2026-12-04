@@ -4,7 +4,7 @@ import { XIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { Locale } from "@/i18n/config";
-import { agentStyle, answerScheme, pendingScheme, schemeChance, schemeMoney, type Scheme, type SchemeOutcome } from "@/lib/engine/agent-plans";
+import { agentStyle, answerScheme, pendingScheme, planKey, schemeChance, schemeMoney, type Scheme, type SchemeOutcome } from "@/lib/engine/agent-plans";
 import { answerCaptaincy, CAPTAIN_RAISE, captaincyOffer, captainYears, isCaptain } from "@/lib/engine/captain";
 import { notableDeals, playerWorldWindow } from "@/lib/engine/manager/market";
 import { clubManager, clubKit } from "@/lib/engine/people";
@@ -179,11 +179,13 @@ function outcomeChips(o: SchemeOutcome, t: CareerDict, good: boolean): Effect[] 
 }
 
 /** Once a half your agent comes with an idea: do it or not. */
-export function AgentPlanCard({ save, world, t, locale, onChange }: { save: CareerSave; world: World; t: CareerDict; locale: Locale; onChange: (s: CareerSave) => void }) {
+export function AgentPlanCard({ save, world, t, locale, onChange, shown, onDone }: { save: CareerSave; world: World; t: CareerDict; locale: Locale; onChange: (s: CareerSave) => void; shown?: Scheme | null; onDone?: () => void }) {
   const a = t.agentPlan;
   const [result, setResult] = useState<{ id: string; won: boolean } | null>(null);
   const agent = save.agent;
-  const scheme: Scheme | null = pendingScheme(save, world);
+  // The idea he walked in with stays the same while you think about it.
+  const [pitched] = useState(() => shown ?? pendingScheme(save, world));
+  const scheme: Scheme | null = save.agentPlan?.key === planKey(save) ? null : pitched;
   if (!agent) return null;
   if (result) {
     const text = (a.schemes as Record<string, { won: string; lost: string }>)[result.id];
@@ -193,7 +195,10 @@ export function AgentPlanCard({ save, world, t, locale, onChange }: { save: Care
         <div className="min-w-0 flex-1">
           <p className="font-heading font-black">{result.won ? a.worked : a.failed}</p>
           <p className="text-sm">“{result.won ? text.won : text.lost}”</p>
-          <button type="button" className="mt-1 text-xs font-bold text-primary underline-offset-2 hover:underline" onClick={() => setResult(null)}>
+          <button type="button" className="mt-1 text-xs font-bold text-primary underline-offset-2 hover:underline" onClick={() => {
+            setResult(null);
+            onDone?.();
+          }}>
             {a.ok}
           </button>
         </div>
@@ -239,13 +244,16 @@ export function AgentPlanCard({ save, world, t, locale, onChange }: { save: Care
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2">
         <Button className="h-12 font-bold" onClick={() => {
-          const r = answerScheme(save, world, true);
+          const r = answerScheme(save, world, true, scheme);
           onChange(r.save);
           if (r.won !== null) setResult({ id: scheme.id, won: r.won });
         }}>
           {a.go}
         </Button>
-        <Button variant="outline" className="h-12" onClick={() => onChange(answerScheme(save, world, false).save)}>
+        <Button variant="outline" className="h-12" onClick={() => {
+          onChange(answerScheme(save, world, false, scheme).save);
+          onDone?.();
+        }}>
           {a.no}
         </Button>
       </div>

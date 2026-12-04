@@ -30,6 +30,7 @@ import { Squad } from "./squad";
 import { BestSkill, FireBanner, RivalCard, SeasonNumbers } from "./dashboard-cards";
 import { AgentPlanCard, CaptainBanner, CaptainOffer, MatchSheet, TransferNews, usePlayerWorld } from "./dashboard-extras";
 import { isCaptain } from "@/lib/engine/captain";
+import { planKey } from "@/lib/engine/agent-plans";
 import type { MatchResult } from "@/lib/engine/types";
 import { StatusBars } from "./status-bars";
 
@@ -356,7 +357,7 @@ export function Dashboard({ save, world, t, locale, onChange }: ScreenProps) {
 
             <SeasonNumbers matches={matches} t={t} />
             <BestSkill save={view} t={t} />
-            {canPlay && stage.kind !== "summary" && <AgentPlanCard save={save} world={world} t={t} locale={locale} onChange={onChange} />}
+            {canPlay && stage.kind !== "summary" && <AgentPlanCard key={planKey(save)} save={save} world={world} t={t} locale={locale} onChange={onChange} />}
             <RivalCard save={view} world={world} t={t} locale={locale} onChange={train} />
 
             {view.player.injury && (
