@@ -27,21 +27,40 @@ export const SHOP: ShopItem[] = [
   { id: "boots1", cat: "boots", icon: "👟", price: 1_200, attrs: { dribbling: 0.5 }, bars: { morale: 4 } },
   { id: "boots2", cat: "boots", icon: "👟", price: 18_000, after: "boots1", attrs: { shooting: 0.6, dribbling: 0.3 }, bars: { morale: 4 } },
   { id: "boots3", cat: "boots", icon: "✨", price: 300_000, after: "boots2", attrs: { key: 0.8 }, bars: { fans: 6, morale: 5 } },
+  { id: "shinPads", cat: "boots", icon: "🛡️", price: 600, bars: { fitness: 3, morale: 2 } },
+  { id: "speedBoots", cat: "boots", icon: "⚡", price: 45_000, after: "boots2", attrs: { pace: 0.6 }, bars: { morale: 3 } },
+  { id: "gripSocks", cat: "boots", icon: "🧦", price: 400, attrs: { dribbling: 0.2 } },
+  { id: "goldBoots", cat: "boots", icon: "🥇", price: 3_000_000, after: "boots3", attrs: { key: 1 }, bars: { fans: 10, morale: 6 } },
   { id: "bands", cat: "training", icon: "🟠", price: 800, attrs: { physical: 0.4 }, bars: { training: 4 } },
   { id: "ball", cat: "training", icon: "⚽", price: 2_500, attrs: { passing: 0.4 }, bars: { training: 3 } },
   { id: "homeGym", cat: "training", icon: "🏋️", price: 70_000, after: "bands", attrs: { physical: 0.8 }, bars: { fitness: 6 } },
   { id: "sprintCoach", cat: "training", icon: "⚡", price: 100_000, attrs: { pace: 1 }, bars: { training: 4 } },
   { id: "skillsCoach", cat: "training", icon: "🎯", price: 180_000, after: "ball", attrs: { key: 1 }, bars: { training: 6 } },
   { id: "analyst", cat: "training", icon: "📊", price: 120_000, attrs: { passing: 0.5, defending: 0.5 }, bars: { trust: 4 } },
+  { id: "ladder", cat: "training", icon: "🪜", price: 1_500, attrs: { pace: 0.3 }, bars: { training: 3 } },
+  { id: "rebounder", cat: "training", icon: "🥅", price: 9_000, after: "ball", attrs: { passing: 0.3, shooting: 0.3 }, bars: { training: 4 } },
+  { id: "mentalCoach", cat: "training", icon: "🧠", price: 220_000, bars: { morale: 8, form: 6 } },
+  { id: "altitude", cat: "training", icon: "🏔️", price: 600_000, after: "homeGym", attrs: { physical: 0.6 }, bars: { fitness: 8 } },
+  { id: "vr", cat: "training", icon: "🥽", price: 1_500_000, after: "analyst", attrs: { key: 0.7, passing: 0.4 }, bars: { training: 6 } },
   { id: "sleepKit", cat: "health", icon: "😴", price: 6_000, bars: { fitness: 6, morale: 3 } },
   { id: "chef", cat: "health", icon: "🥗", price: 150_000, attrs: { physical: 0.5 }, bars: { fitness: 8 } },
   { id: "physio", cat: "health", icon: "🩺", price: 240_000, bars: { fitness: 6 } },
   { id: "cryo", cat: "health", icon: "🧊", price: 900_000, after: "physio", attrs: { pace: 0.5, physical: 0.5 }, bars: { fitness: 8 } },
+  { id: "massageGun", cat: "health", icon: "🔫", price: 3_000, bars: { fitness: 4 } },
+  { id: "yoga", cat: "health", icon: "🧘", price: 15_000, attrs: { physical: 0.2 }, bars: { fitness: 5, morale: 4 } },
+  { id: "psych", cat: "health", icon: "💬", price: 300_000, bars: { morale: 10, trust: 3 } },
+  { id: "hyperbaric", cat: "health", icon: "🫧", price: 3_500_000, after: "cryo", bars: { fitness: 10 } },
   { id: "car", cat: "life", icon: "🚗", price: 120_000, bars: { morale: 6, fans: 2 } },
   { id: "flat", cat: "life", icon: "🏢", price: 1_400_000, bars: { morale: 8, training: 4 } },
   { id: "house", cat: "life", icon: "🏡", price: 5_500_000, after: "flat", bars: { morale: 10 } },
   { id: "villa", cat: "life", icon: "🏝️", price: 24_000_000, after: "house", bars: { morale: 10, fans: 5 } },
   { id: "charity", cat: "life", icon: "💚", price: 2_000_000, bars: { fans: 12, morale: 6 } },
+  { id: "dog", cat: "life", icon: "🐕", price: 2_000, bars: { morale: 6 } },
+  { id: "watch", cat: "life", icon: "⌚", price: 40_000, bars: { morale: 4, fans: 3 } },
+  { id: "superCar", cat: "life", icon: "🏎️", price: 800_000, after: "car", bars: { morale: 6, fans: 4 } },
+  { id: "restaurant", cat: "life", icon: "🍽️", price: 3_000_000, bars: { fans: 7, morale: 5 } },
+  { id: "youthPitch", cat: "life", icon: "🏟️", price: 6_000_000, after: "charity", bars: { fans: 15, chemistry: 4 } },
+  { id: "yacht", cat: "life", icon: "🛥️", price: 45_000_000, after: "villa", bars: { morale: 10, fans: 4 } },
 ];
 
 const byId = new Map(SHOP.map((i) => [i.id, i]));
@@ -77,7 +96,7 @@ export function buy(save: CareerSave, id: string): CareerSave {
 }
 
 /** Owning a personal physio / recovery room keeps you fitter: injury chance × this. */
-export const injuryFactor = (save: CareerSave) => (owns(save, "cryo") ? 0.65 : owns(save, "physio") ? 0.8 : 1);
+export const injuryFactor = (save: CareerSave) => (owns(save, "hyperbaric") ? 0.55 : owns(save, "cryo") ? 0.65 : owns(save, "physio") ? 0.8 : 1);
 
 /** A nice home lifts your mood every summer. */
 export const homeMorale = (save: CareerSave) => (owns(save, "villa") ? 8 : owns(save, "house") ? 6 : owns(save, "flat") ? 4 : 0);
@@ -86,7 +105,7 @@ export const homeMorale = (save: CareerSave) => (owns(save, "villa") ? 8 : owns(
 export const TAX = 0.5;
 /** People you hire get paid: every half season, this share of what you paid to hire them. */
 export const STAFF_UPKEEP = 0.08;
-export const STAFF = ["sprintCoach", "skillsCoach", "analyst", "chef", "physio"];
+export const STAFF = ["sprintCoach", "skillsCoach", "analyst", "chef", "physio", "mentalCoach", "psych"];
 export const staffCost = (save: CareerSave) => Math.round(STAFF.filter((id) => owns(save, id)).reduce((a, id) => a + byId.get(id)!.price * STAFF_UPKEEP, 0));
 
 /** What half a season pays into the bank: 26 weeks (after the agent), minus tax and living costs, minus your staff. */

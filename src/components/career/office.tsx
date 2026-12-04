@@ -1,10 +1,10 @@
 "use client";
 
-import { BriefcaseIcon, UserIcon, UsersIcon } from "lucide-react";
+import { BriefcaseIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { hash } from "@/lib/engine/people";
-import { AGENT_DEAL, agentDealChance, agentShouldCome, officeAnswer, officeEffects, officeMood, officeReactions, officeTip, officeTopic, type OfficeReaction } from "@/lib/engine/office";
+import { AGENT_DEAL, agentDealChance, officeAnswer, officeEffects, officeMood, officeReactions, officeTip, officeTopic, type OfficeReaction } from "@/lib/engine/office";
 import type { LoanPref } from "@/lib/engine/types";
 import type { Kit } from "@/lib/engine/people";
 import type { CareerSave, WorldClub } from "@/lib/engine/types";
@@ -66,15 +66,14 @@ export function OfficeTalk({ save, coach, kit, club, t, onReact, onLoanPref, onN
   const text = (o.topics as Record<string, TopicText>)[topic.id];
   const answered = officeAnswer(save);
   const agent = save.agent;
-  // null = not decided yet (only asked when you have an agent).
-  const [withAgent, setWithAgent] = useState<boolean | null>(answered ? answered.withAgent : agent ? null : false);
+  // Your agent comes by himself when the talk is about your contract or your future (and stays away otherwise).
+  const withAgent: boolean | null = answered ? answered.withAgent : !!agent && !!topic.money;
   const [intro, setIntro] = useState(!answered);
   const [replyTyping, setReplyTyping] = useState(!answered);
   const picked: OfficeReaction | null = answered?.reaction ?? null;
   const inRoom = !!withAgent && !!agent;
   const reactions = withAgent === null ? [] : officeReactions(save, inRoom);
   const tip = withAgent === null ? null : officeTip(save, inRoom);
-  const come = agentShouldCome(save);
 
   useEffect(() => {
     if (!intro || withAgent === null) return;
@@ -132,24 +131,6 @@ export function OfficeTalk({ save, coach, kit, club, t, onReact, onLoanPref, onN
           <span className="truncate">{inRoom ? fill(o.youAndAgent, { name: agent!.name }) : o.justYou}</span>
         </div>
       </div>
-
-      {/* Before going in: does the agent come? */}
-      {withAgent === null && agent && come && (
-        <div className="grid gap-3">
-          <Line face={agentFace} name={agent.name} role={o.agentRole} tone="agent">
-            {come.come ? o.come.yes : o.come.no}
-            <span className="mt-1 block text-xs font-normal text-muted-foreground">{o.come.hint}</span>
-          </Line>
-          <div className="grid grid-cols-2 gap-2">
-            <Button size="lg" variant="outline" className="h-14" onClick={() => setWithAgent(false)}>
-              <UserIcon aria-hidden /> {o.goAlone}
-            </Button>
-            <Button size="lg" className="h-14" onClick={() => setWithAgent(true)}>
-              <UsersIcon aria-hidden /> {fill(o.bringAgent, { name: agent.name.split(" ")[0] })}
-            </Button>
-          </div>
-        </div>
-      )}
 
       {withAgent !== null && (
         <>

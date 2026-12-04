@@ -363,7 +363,9 @@
       "contract": "Contract",
       "callUp": "First-team call-up: rating {n}+",
       "skipSeason": "Skip season",
-      "skipConfirm": "Tap again to skip"
+      "skipConfirm": "Tap again to skip",
+      "skipHalf": "Skipping half {n}",
+      "skipAsk": "One moment — a few decisions that will shape the season"
     },
     "bars": {
       "trust": "Coach trust",
@@ -1547,7 +1549,9 @@
             "raise": "Then I deserve a raise.",
             "startEvery": "Then promise me I start every game.",
             "moreGoals": "Next season I want to do even more.",
-            "humble": "(smiles and nods)"
+            "humble": "(smiles and nods)",
+            "creditYou": "The credit is yours, boss. You let me play.",
+            "notEnough": "It's not enough for me. I want more."
           },
           "replies": {
             "thanks": "That's exactly the attitude. That's how you keep growing.",
@@ -1556,7 +1560,9 @@
             "moreGoals": "That's the hunger I like to see.",
             "humble": "Humble. The lads love that about you.",
             "raiseWon": "...You know what? You've earned it. I'll talk to the board.",
-            "startEveryWon": "I like that hunger. Keep it up and you'll start."
+            "startEveryWon": "I like that hunger. Keep it up and you'll start.",
+            "creditYou": "Flatterer... but I'll take it.",
+            "notEnough": "I love that. Real hunger."
           }
         },
         "captaincy": {
@@ -1621,7 +1627,9 @@
             "needMinutes": "Give me more minutes and you'll see more.",
             "blameSystem": "Your system doesn't suit me.",
             "extraSessions": "I'll come in early for every session.",
-            "askHelp": "Tell me exactly what you want from me."
+            "askHelp": "Tell me exactly what you want from me.",
+            "watchVideo": "Let's sit down with the video together.",
+            "whichPart": "What matters most for me to work on?"
           },
           "replies": {
             "workHarder": "That's what I like to hear. We start from the first session.",
@@ -1629,7 +1637,9 @@
             "blameSystem": "My system? I'm the coach here. Think about that.",
             "extraSessions": "I'll check. Do that and you'll play.",
             "askHelp": "More running off the ball, quicker decisions. We'll work on it.",
-            "needMinutesWon": "Fine, fair. You'll get more minutes — and you'll have to justify them."
+            "needMinutesWon": "Fine, fair. You'll get more minutes — and you'll have to justify them.",
+            "watchVideo": "Good. Tomorrow at eight, video room.",
+            "whichPart": "Decision-making. Think faster."
           }
         },
         "newSigning": {
@@ -1643,7 +1653,9 @@
             "leaveThen": "Then maybe it's better I leave.",
             "noChance": "He's got no chance of taking my place.",
             "helpHim": "I'll help him settle in.",
-            "showMe": "Then I'll show you in pre-season."
+            "showMe": "Then I'll show you in pre-season.",
+            "whatsPlan": "What's your plan for me?",
+            "silentNod": "(Nods quietly)"
           },
           "replies": {
             "competition": "A winner's attitude. May the best man win.",
@@ -1651,7 +1663,9 @@
             "noChance": "Confidence is good. Show it on the pitch.",
             "helpHim": "That's a team player. Well done.",
             "showMe": "I'm waiting to see it.",
-            "noChanceWon": "That's the confidence I want to see. Prove it on the pitch."
+            "noChanceWon": "That's the confidence I want to see. Prove it on the pitch.",
+            "whatsPlan": "You're still part of it. Prove yourself.",
+            "silentNod": "Good. Just show me on the pitch."
           }
         },
         "fitness": {
@@ -1665,7 +1679,8 @@
             "imFine": "I feel great, no problem.",
             "physioPlan": "I'll work out a plan with the physio.",
             "dietPlan": "I'll get a nutritionist and change my diet.",
-            "blameLoad": "You played me too much."
+            "blameLoad": "You played me too much.",
+            "sleepBetter": "I'll sleep more and look after myself."
           },
           "replies": {
             "summerGym": "Good. I want to see you come back stronger.",
@@ -1673,7 +1688,8 @@
             "physioPlan": "Smart. We'll help you.",
             "dietPlan": "Good. A pro's body starts on the plate.",
             "blameLoad": "I'm the manager. I decide when you play.",
-            "imFineWon": "...Well, your tests really aren't bad. Maybe I was wrong."
+            "imFineWon": "...Well, your tests really aren't bad. Maybe I was wrong.",
+            "sleepBetter": "It starts with the small things. Good."
           }
         },
         "position": {
@@ -1687,7 +1703,8 @@
             "myPosition": "I only want to play in my position.",
             "ifIPlay": "If it means more minutes — gladly.",
             "trainIt": "I'll train in that position every day.",
-            "askWhy": "Why me?"
+            "askWhy": "Why me?",
+            "anywhere": "I'll play wherever the team needs me."
           },
           "replies": {
             "tryIt": "Open mind. It'll help you and the team.",
@@ -1695,7 +1712,8 @@
             "ifIPlay": "At least you're honest. Let's see how it goes.",
             "trainIt": "That's the attitude. Start tomorrow.",
             "askWhy": "Because you've got the head for it. Trust me.",
-            "myPositionWon": "Fine. You know what you want, and I respect that."
+            "myPositionWon": "Fine. You know what you want, and I respect that.",
+            "anywhere": "That's the kind of player I want."
           }
         },
         "benched": {
@@ -1709,14 +1727,19 @@
             "loanMe": "Then loan me out.",
             "slamDoor": "(Slams the door and walks out)",
             "whatToDo": "What do I need to do to play?",
-            "publicMoan": "(complains to the press)"
+            "publicMoan": "(complains to the press)",
+            "askPlan": "What do I need to do to get back in the team?",
+            "tryMe": "Give me one game. Just one."
           },
           "replies": {
             "proveWrong": "That's what I want to see. Prove it in training.",
             "loanMe": "Maybe that's best for you. I'll talk to the board.",
             "slamDoor": "Don't you dare do that in my office again!",
             "whatToDo": "Show me in training that you're hungry. The door is open.",
-            "publicMoan": "I read the interview. This won't end well for you."
+            "publicMoan": "I read the interview. This won't end well for you.",
+            "askPlan": "Train like an animal. I see everything.",
+            "tryMe": "You asked — and you won't get it. That's not how it works.",
+            "tryMeWon": "Fine. One game. Don't waste it."
           }
         },
         "attitude": {
@@ -1731,7 +1754,8 @@
             "notTrue": "That's not true, someone's stirring.",
             "silence": "(Stays silent, staring at the floor)",
             "changeNow": "You'll see a different player next season.",
-            "blameOthers": "It's not me, it's the others."
+            "blameOthers": "It's not me, it's the others.",
+            "explain": "Let me explain what happened."
           },
           "replies": {
             "sorry": "I appreciate the honesty. Clean slate.",
@@ -1740,7 +1764,8 @@
             "changeNow": "I'll hold you to that.",
             "blameOthers": "That's exactly the problem. You always blame someone else.",
             "silenceWon": "...At least you're not arguing. That's something.",
-            "notTrueWon": "...I checked again. Maybe someone is exaggerating. Fine."
+            "notTrueWon": "...I checked again. Maybe someone is exaggerating. Fine.",
+            "explain": "Fine. I'm listening. But it won't happen again."
           }
         },
         "notReady": {
@@ -1776,14 +1801,16 @@
             "agentCall": "I'm calling my agent.",
             "shrug": "(Shrugs) Whatever happens, happens.",
             "fullPreseason": "Give me pre-season to prove myself.",
-            "loanMe": "Maybe it's better if you loan me out."
+            "loanMe": "Maybe it's better if you loan me out.",
+            "proveIt": "Watch. I'll prove you wrong."
           },
           "replies": {
             "allIn": "I hope so. I want to believe in you.",
             "agentCall": "Do what you want. I won't stop you.",
             "shrug": "That's exactly what worries me about you.",
             "fullPreseason": "You've got it. Don't waste it.",
-            "loanMe": "If that's what you want... we'll find you a place."
+            "loanMe": "If that's what you want... we'll find you a place.",
+            "proveIt": "That's all I ask. Prove it."
           }
         },
         "fans": {
@@ -1796,7 +1823,8 @@
             "ignoreNoise": "I don't read what they write.",
             "talkToFans": "I'll go and talk to the fans.",
             "dontCare": "I don't care what they think.",
-            "complain": "The fans here don't understand football."
+            "complain": "The fans here don't understand football.",
+            "celebrateThem": "I'll go and celebrate with them after every win."
           },
           "replies": {
             "winThemOver": "That's the right answer.",
@@ -1804,7 +1832,8 @@
             "talkToFans": "Nice, but don't forget your own dressing room.",
             "dontCare": "That will reach them, you know.",
             "dontCareWon": "...There's something in that. Your head's in the right place.",
-            "complain": "Never say that out loud."
+            "complain": "Never say that out loud.",
+            "celebrateThem": "They'll love you. Just don't forget to play."
           }
         },
         "leader": {
@@ -1817,7 +1846,8 @@
             "leadByExample": "I'll lead through my work.",
             "focusMe": "I'd rather focus on my own game.",
             "wantArmband": "Then give me the armband.",
-            "notMyJob": "That's not my job."
+            "notMyJob": "That's not my job.",
+            "dressingRoom": "I'll speak up in the dressing room when it's needed."
           },
           "replies": {
             "mentor": "Exactly what I hoped to hear.",
@@ -1825,7 +1855,8 @@
             "focusMe": "Fine, but think about it.",
             "wantArmband": "You're running too fast.",
             "wantArmbandWon": "...You know what? I'll think about it seriously.",
-            "notMyJob": "Disappointing. I thought you were more than that."
+            "notMyJob": "Disappointing. I thought you were more than that.",
+            "dressingRoom": "Exactly. Leadership is quiet until it's needed."
           }
         },
         "discipline": {
@@ -1839,7 +1870,8 @@
             "fineMe": "Fine me, I deserve it.",
             "wasntMe": "That's not true, someone is spreading lies.",
             "teammatesToo": "Others do it too.",
-            "laughOff": "Come on, it's not a big deal."
+            "laughOff": "Come on, it's not a big deal.",
+            "neverAgain": "It won't happen again. I promise."
           },
           "replies": {
             "apologize": "Good. I'll hold you to that.",
@@ -1847,7 +1879,96 @@
             "wasntMe": "I don't believe you.",
             "wasntMeWon": "...I checked. There really was a mix-up. Sorry.",
             "teammatesToo": "I'm talking to you, not them.",
-            "laughOff": "To me it's a big deal."
+            "laughOff": "To me it's a big deal.",
+            "neverAgain": "I'll remember that promise."
+          }
+        },
+        "tactics": {
+          "says": [
+            "I want you to work more off the ball. Press, track back, all of it.",
+            "Our system is changing. I need you to understand the new role.",
+            "I've seen you lose your shape. Let's talk tactics."
+          ],
+          "reactions": {
+            "learnRole": "I'll learn the role down to the last detail.",
+            "studyTape": "I'll go through every game on video.",
+            "suggestIdea": "I've got an idea how it could work better…",
+            "myWay": "I play best when I'm given freedom.",
+            "boring": "That's boring. I came to play football."
+          },
+          "replies": {
+            "learnRole": "Excellent. That's how we build a team.",
+            "studyTape": "I like players who think.",
+            "suggestIdea": "…Interesting. Try it in training.",
+            "myWay": "Freedom? Freedom is earned.",
+            "myWayWon": "Fine… you get freedom. But if it doesn't work, back to the system.",
+            "boring": "Boring? Then sit on the bench and watch how it works."
+          }
+        },
+        "media": {
+          "says": [
+            "I saw your interview. We need to talk.",
+            "What you told the journalists hurt the dressing room.",
+            "One headline from you and I'm answering questions for a week."
+          ],
+          "reactions": {
+            "sorryPress": "I'm sorry. It won't happen again.",
+            "misquoted": "They took it out of context.",
+            "noMorePress": "I'm not talking to the press any more.",
+            "standBy": "I stand by every word.",
+            "didntMean": "I didn't mean it like that…"
+          },
+          "replies": {
+            "sorryPress": "Good. That's settled.",
+            "misquoted": "Maybe. Be careful next time.",
+            "noMorePress": "That's no solution either, but fine.",
+            "standBy": "You're making problems for me.",
+            "standByWon": "…You know what? Maybe someone had to say it.",
+            "didntMean": "Nobody cares what you meant."
+          }
+        },
+        "teamBond": {
+          "says": [
+            "The lads listen to you. I want you to help bring the team together.",
+            "There are some young players here who need someone to look up to.",
+            "This team needs glue. I think that's you."
+          ],
+          "reactions": {
+            "organizeDinner": "I'll organise a team dinner.",
+            "helpYoung": "I'll take the young ones under my wing.",
+            "bigBrother": "I'll be everyone's big brother.",
+            "justFootball": "I'm here for football, not dinners.",
+            "partyHouse": "A party at my place. Everyone's invited!"
+          },
+          "replies": {
+            "organizeDinner": "Excellent. That's exactly what was missing.",
+            "helpYoung": "They'll remember it their whole career.",
+            "bigBrother": "Good. That's an important role.",
+            "justFootball": "Shame. A team is more than eleven players.",
+            "partyHouse": "A party? Mid-season? Are you serious?",
+            "partyHouseWon": "…Fine, just no all-nighters before games."
+          }
+        },
+        "rest": {
+          "says": [
+            "You're not a kid any more. We need to manage your load.",
+            "Your body is starting to talk. I want to share out your minutes.",
+            "I want you to play less — and better."
+          ],
+          "reactions": {
+            "manageLoad": "You're right. Let's build a load plan.",
+            "playEvery": "I want to play every game.",
+            "cupGames": "Rest me in the cup games.",
+            "neverTired": "I'm never tired.",
+            "feelOld": "So you're saying I'm old?"
+          },
+          "replies": {
+            "manageLoad": "Smart. That's how you play until 36.",
+            "playEvery": "We'll see. Your body will decide.",
+            "cupGames": "Deal. And be ready for the league.",
+            "neverTired": "Everyone's tired. Not everyone admits it.",
+            "neverTiredWon": "…OK, your numbers really are excellent. Play.",
+            "feelOld": "I'm saying you need to be smart."
           }
         }
       },
@@ -2353,6 +2474,82 @@
         "charity": {
           "name": "Charity foundation",
           "desc": "Give back to the neighbourhood"
+        },
+        "shinPads": {
+          "name": "Shin pads",
+          "desc": "Safer in the tackles"
+        },
+        "speedBoots": {
+          "name": "Speed boots",
+          "desc": "As light as it gets"
+        },
+        "gripSocks": {
+          "name": "Grip socks",
+          "desc": "Control on every turn"
+        },
+        "goldBoots": {
+          "name": "Golden boots",
+          "desc": "Everyone's looking at your feet"
+        },
+        "ladder": {
+          "name": "Agility ladder",
+          "desc": "Quick feet"
+        },
+        "rebounder": {
+          "name": "Rebounder net",
+          "desc": "Endless passes and shots"
+        },
+        "mentalCoach": {
+          "name": "Mental coach",
+          "desc": "A strong head in big games"
+        },
+        "altitude": {
+          "name": "Altitude camp",
+          "desc": "Lungs like a horse"
+        },
+        "vr": {
+          "name": "VR simulator",
+          "desc": "Decisions like a computer"
+        },
+        "massageGun": {
+          "name": "Massage gun",
+          "desc": "Loose muscles after games"
+        },
+        "yoga": {
+          "name": "Private yoga",
+          "desc": "Flexibility and calm"
+        },
+        "psych": {
+          "name": "Sports psychologist",
+          "desc": "Handles the pressure"
+        },
+        "hyperbaric": {
+          "name": "Hyperbaric chamber",
+          "desc": "Recovery like the stars"
+        },
+        "dog": {
+          "name": "A dog",
+          "desc": "Best friend"
+        },
+        "watch": {
+          "name": "Luxury watch",
+          "desc": "For the TV studio"
+        },
+        "superCar": {
+          "name": "Supercar",
+          "desc": "The whole street stares"
+        },
+        "restaurant": {
+          "name": "Your own restaurant",
+          "desc": "First business"
+        },
+        "youthPitch": {
+          "name": "A kids' pitch back home",
+          "desc": "With your name on it"
+        },
+        "yacht": {
+          "name": "Yacht",
+          "desc": "The best holidays"
         }
       },
       "nextPay": "Coming in next half",
@@ -2605,7 +2802,213 @@
       "hint": "Train, play well, and overtake him. Once you're past him, the place is yours.",
       "passedTitle": "You overtook {name}!",
       "passedText": "You're {me}, he's {him}. Go tell the manager the place is yours.",
-      "claim": "Claim the place"
+      "claim": "Claim the place",
+      "challenge": "Ask the manager for a shot at the place",
+      "tooFar": "He's too far ahead — the manager won't listen",
+      "challenged": "You already tried this half",
+      "challengeHint": "The manager will test how you read the game. You need {n} of 3 right.",
+      "quizKicker": "Question {i} of {n}",
+      "quizIntro": "\"You want {name}'s place? Show me you understand football.\" You need {need} right.",
+      "nextQ": "Next question",
+      "verdict": "What does the manager decide?",
+      "wonTitle": "The place is yours!",
+      "wonText": "\"You convinced me. From the next game you start instead of {name}.\"",
+      "lostTitle": "Not this time",
+      "lostText": "You got {n} right — he wanted {need}. \"Keep working. We'll talk again.\"",
+      "quiz": {
+        "gk1": {
+          "q": "A high ball into a crowded box. What do you do?",
+          "options": [
+            "Stay on your line and wait",
+            "Come out with confidence and shout 'keeper!'",
+            "Wait for the centre-back to deal with it"
+          ]
+        },
+        "gk2": {
+          "q": "The striker is through on you at speed. What's right?",
+          "options": [
+            "Come out fast to close the angle and stay big",
+            "Throw yourself down early",
+            "Stay on the line"
+          ]
+        },
+        "gk3": {
+          "q": "Your centre-back passes back under pressure. What now?",
+          "options": [
+            "Pick it up",
+            "Dribble past the striker",
+            "A safe first-time clearance to the side"
+          ]
+        },
+        "gk4": {
+          "q": "A free kick from 20 metres. How do you set the wall?",
+          "options": [
+            "No wall at all",
+            "A wall covering the near post, you cover the far",
+            "Everyone in the wall"
+          ]
+        },
+        "gk5": {
+          "q": "You caught it and the team wants to break. What's fastest?",
+          "options": [
+            "A quick throw to a free player",
+            "A long kick straight away",
+            "Wait for everyone to get back"
+          ]
+        },
+        "gk6": {
+          "q": "A corner: where do you stand?",
+          "options": [
+            "Right on the near post",
+            "Outside the box",
+            "Middle of the goal, a step forward, ready to come"
+          ]
+        },
+        "def1": {
+          "q": "The striker receives with his back to goal. What do you do?",
+          "options": [
+            "Go through the back to win it at any cost",
+            "Let him turn, then attack",
+            "Tight to his back, don't let him turn"
+          ]
+        },
+        "def2": {
+          "q": "Two against one on a break. What's right?",
+          "options": [
+            "Delay, block the pass and wait for help",
+            "Attack the dribbler at once",
+            "Sprint back to the goal"
+          ]
+        },
+        "def3": {
+          "q": "The back line steps up and you stay deep. What happens?",
+          "options": [
+            "That's fine, it's safer",
+            "You play him onside and give the striker a run",
+            "The keeper will deal with it"
+          ]
+        },
+        "def4": {
+          "q": "A high ball under pressure near your box. What do you do?",
+          "options": [
+            "Chest it and dribble",
+            "Head it back to the keeper",
+            "Clear it high and wide"
+          ]
+        },
+        "def5": {
+          "q": "Their full-back keeps bombing on. What do you do?",
+          "options": [
+            "Go forward with him",
+            "Talk to your winger to track back and help",
+            "Ignore it"
+          ]
+        },
+        "def6": {
+          "q": "A yellow card in the 20th minute and a fast striker on you. What's smartest?",
+          "options": [
+            "Keep your distance and avoid risky tackles",
+            "Keep tackling as normal",
+            "Ask to come off right away"
+          ]
+        },
+        "mid1": {
+          "q": "You're about to receive in midfield with pressure behind. What before the ball arrives?",
+          "options": [
+            "Check over your shoulder and know your options",
+            "Receive and think afterwards",
+            "Ask them to wait for you"
+          ]
+        },
+        "mid2": {
+          "q": "1-0 up in the 85th minute. What's right?",
+          "options": [
+            "Go for another at any cost",
+            "Shoot from anywhere",
+            "Keep the ball, slow it down, don't lose it in the middle"
+          ]
+        },
+        "mid3": {
+          "q": "The team just lost the ball. What does the midfielder do first?",
+          "options": [
+            "Wait for the defence to deal with it",
+            "Press at once or cut off the forward pass",
+            "Appeal for a foul"
+          ]
+        },
+        "mid4": {
+          "q": "Your striker runs in behind between the centre-backs. What's the pass?",
+          "options": [
+            "A through ball, before he's offside",
+            "A pass to his feet",
+            "Wait for him to stop"
+          ]
+        },
+        "mid5": {
+          "q": "They've packed the middle with three midfielders. What do you do?",
+          "options": [
+            "Keep forcing it through the middle",
+            "Shoot from distance",
+            "Switch play quickly to the wings"
+          ]
+        },
+        "mid6": {
+          "q": "You get the ball with no pressure at all. What's best?",
+          "options": [
+            "A quick pass backwards",
+            "Carry it forward and draw a player",
+            "Shoot straight away"
+          ]
+        },
+        "att1": {
+          "q": "One on one, the keeper rushes out. What do you do?",
+          "options": [
+            "Smash it down the middle",
+            "Round him or finish low to the side",
+            "Stop and wait for support"
+          ]
+        },
+        "att2": {
+          "q": "A cross is coming in from the wing. Where do you run?",
+          "options": [
+            "Stand still by the penalty spot",
+            "Drop back to receive",
+            "Attack the near post ahead of the defender"
+          ]
+        },
+        "att3": {
+          "q": "A teammate is in a better spot than you in the box. What do you do?",
+          "options": [
+            "Pass to him",
+            "Shoot anyway",
+            "Dribble past one more"
+          ]
+        },
+        "att4": {
+          "q": "Their centre-back is pushing up with the line. How do you exploit it?",
+          "options": [
+            "Stand right on him",
+            "A diagonal run in behind him as the pass is played",
+            "Drop into midfield"
+          ]
+        },
+        "att5": {
+          "q": "The team loses the ball in attack. What does the striker do?",
+          "options": [
+            "Rest until the next attack",
+            "Complain to the referee",
+            "Press the centre-back on the ball at once"
+          ]
+        },
+        "att6": {
+          "q": "You receive with your back to goal, a defender tight. What's best?",
+          "options": [
+            "Hold it up, shield it and lay it off to a runner",
+            "Force a turn",
+            "Go down and ask for a foul"
+          ]
+        }
+      }
     },
     "cards": {
       "redTitle": "Red card!",
@@ -2672,15 +3075,25 @@
         "fans": "To the fans — you're why I run until the 90th minute.",
         "family": "Mum, Dad — this is for you. I wouldn't be here without you.",
         "coach": "Thank you to the coach who believed in me when nobody did.",
-        "cocky": "I told you at the start of the season. This is just the beginning."
+        "cocky": "I told you at the start of the season. This is just the beginning.",
+        "rivals": "Respect to every nominee — you made this season hard for me.",
+        "country": "To my country — this one's for you, at home.",
+        "humble": "(A short thank you, a smile, and off the stage)",
+        "hungry": "This is nice. But I want more. A lot more."
       },
       "reactions": {
         "team": "Your teammates are on their feet. The captain hugs you.",
         "fans": "The fans go wild. Your name is everywhere online.",
         "family": "The camera finds your mum in tears. The whole room is moved.",
         "coach": "The coach nods quietly. You can see it got to him.",
-        "cocky": "Half the room cheers, half rolls their eyes. The journalists are already typing."
-      }
+        "cocky": "Half the room cheers, half rolls their eyes. The journalists are already typing.",
+        "rivals": "The other nominees smile and nod. Real sportsmanship.",
+        "country": "Back home, everyone's posting your name.",
+        "humble": "The lads love it. No drama, just football.",
+        "hungry": "The manager smiles in the front row. Exactly what he wanted to hear."
+      },
+      "notNominated": "You weren't nominated for anything this year. But you're in the room — and you'll see who wins the Ballon d'Or.",
+      "nominatedFor": "You're nominated for {n} awards tonight"
     },
     "ballon": {
       "title": "Ballon d'Or",
@@ -2702,7 +3115,10 @@
       "answers": {
         "fuel": "😤 \"Remember tonight. Next year it's mine.\"",
         "blame": "🗯️ \"This vote is a joke.\"",
-        "congrats": "🤝 Hug the winner and say well done"
+        "congrats": "🤝 Hug the winner and say well done",
+        "silent": "🤐 Leave the room without a word to anyone",
+        "joke": "😄 Laugh: \"At least my suit won tonight\"",
+        "team": "🫂 \"Without my teammates I wouldn't even be here\""
       },
       "drives": {
         "motivated": {
@@ -2742,6 +3158,21 @@
       "managerHint": "A manager career starts next season",
       "leave": "I'm leaving football",
       "leaveHint": "Hang up the boots for good"
+    },
+    "quick": {
+      "title": "Your season in short",
+      "goalsAll": "goals",
+      "league": "League",
+      "cups": "Cup & Europe",
+      "national": "National team",
+      "games": "{apps} appearances of {of} games",
+      "contrib": "⚽ {goals} · 🎯 {assists} · {starts} starts",
+      "calledUp": "Called up for {n} of {of} breaks",
+      "notCalled": "Not called up this season",
+      "caps": "{caps} caps · {goals} goals",
+      "injuredThen": "You were injured when they picked",
+      "close": "You were close to a call-up",
+      "noBreaks": "No national team games for you this season"
     }
   },
   "notFound": {

@@ -6,7 +6,9 @@ import { keyAttrs } from "@/lib/engine/attrs";
 import { FIRE_BOOST, seasonFire } from "@/lib/engine/fire";
 import { attrTier } from "@/lib/engine/hype";
 import { staffTips } from "@/lib/engine/shop";
-import { claimPlace, findRival, rivalKey } from "@/lib/engine/rival";
+import { canChallenge, challengeQuestions, claimPlace, finishChallenge, findRival, type Mate, needRight, rivalKey } from "@/lib/engine/rival";
+import { useState } from "react";
+import { Takeover } from "./situations";
 import type { Attrs, CareerSave, MatchResult, World } from "@/lib/engine/types";
 import { cn } from "@/lib/utils";
 import { type CareerDict, fill } from "./helpers";
@@ -118,6 +120,7 @@ export function BestSkill({ save, t }: { save: CareerSave; t: CareerDict }) {
  */
 export function RivalCard({ save, world, t, locale, onChange }: { save: CareerSave; world: World; t: CareerDict; locale: Locale; onChange: (s: CareerSave) => void }) {
   const r = t.rival;
+  const [quiz, setQuiz] = useState(false);
   const club = world.clubs.find((c) => c.id === save.contract?.clubId);
   const israeli = !!club && world.leagues.find((l) => l.key === club.leagueKey)?.country === "Israel";
   const { players } = useSquad(club ?? world.clubs[0], locale, israeli);
@@ -163,6 +166,78 @@ export function RivalCard({ save, world, t, locale, onChange }: { save: CareerSa
         <div className="h-full rounded-full bg-gradient-to-r from-rose-400 to-emerald-500 transition-all duration-700" style={{ width: `${pct}%` }} />
       </div>
       <p className="mt-1.5 text-xs text-muted-foreground">{r.hint}</p>
+      {save.phase === "season" && (save.season?.halvesPlayed ?? 2) < 2 && (() => {
+        const can = canChallenge(save, rival);
+        return (
+          <div className="mt-2">
+            <Button size="sm" variant={can === "ok" ? "default" : "outline"} className="h-10 w-full font-bold" disabled={can !== "ok"} onClick={() => setQuiz(true)}>
+              ⚔️ {can === "ok" ? r.challenge : can === "far" ? r.tooFar : r.challenged}
+            </Button>
+            {can === "ok" && <p className="mt-1 text-[11px] text-muted-foreground">{fill(r.challengeHint, { n: needRight(save, rival) })}</p>}
+          </div>
+        );
+      })()}
+      {quiz && <PlaceQuiz save={save} rival={rival} t={t} onDone={(s) => { onChange(s); setQuiz(false); }} />}
     </div>
+  );
+}
+
+/** The manager tests how you read the game. Pass and the place is yours. */
+function PlaceQuiz({ save, rival, t, onDone }: { save: CareerSave; rival: Mate; t: CareerDict; onDone: (s: CareerSave) => void }) {
+  const r = t.rival;
+  const qs = challengeQuestions(save);
+  const [i, setI] = useState(0);
+  const [pick, setPick] = useState<number | null>(null);
+  const [right, setRight] = useState(0);
+  const [result, setResult] = useState<{ save: CareerSave; won: boolean } | null>(null);
+  const need = needRight(save, rival);
+  const q = qs[i];
+  const text = q ? (r.quiz as Record<string, { q: string; options: string[] }>)[q.id] : null;
+  if (result)
+    return (
+      <Takeover tone={result.won ? "good" : "bad"} label={r.title}>
+        <div className="text-center">
+          <p className="text-6xl" aria-hidden>{result.won ? "🔥" : "😤"}</p>
+          <h2 className="mt-3 font-heading text-3xl font-black">{result.won ? r.wonTitle : r.lostTitle}</h2>
+          <p className="mt-2 text-white/80">{fill(result.won ? r.wonText : r.lostText, { name: rival.name, n: right, need })}</p>
+          <Button size="lg" className="mt-6 h-14 w-full bg-white text-base font-black text-black hover:bg-white/90" onClick={() => onDone(result.save)}>
+            {t.next}
+          </Button>
+        </div>
+      </Takeover>
+    );
+  if (!q || !text) return null;
+  return (
+    <Takeover tone="blue" label={r.title}>
+      <p className="text-center text-xs font-black tracking-[0.25em] text-sky-200/80 uppercase">⚔️ {fill(r.quizKicker, { i: i + 1, n: qs.length })}</p>
+      <p className="mt-1 text-center text-sm text-white/70">{fill(r.quizIntro, { name: rival.name, need })}</p>
+      <h2 className="mt-4 text-center font-heading text-xl leading-snug font-black">{text.q}</h2>
+      <ul className="mt-5 grid gap-2">
+        {text.options.map((o, k) => {
+          const shown = pick !== null;
+          const ok = k === q.answer;
+          return (
+            <li key={k}>
+              <button type="button" disabled={shown} onClick={() => {
+                setPick(k);
+                if (k === q.answer) setRight((n) => n + 1);
+              }} className={cn("w-full rounded-2xl p-3 text-start font-semibold ring-1 transition", !shown ? "bg-white/10 ring-white/15 hover:bg-white/15 active:scale-[0.98]" : ok ? "bg-emerald-500 ring-emerald-300" : k === pick ? "bg-rose-600 ring-rose-300" : "bg-white/5 opacity-60 ring-white/10")}>
+                {o}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {pick !== null && (
+        <Button size="lg" className="animate-pop mt-5 h-14 w-full bg-white text-base font-black text-black hover:bg-white/90" onClick={() => {
+          if (i + 1 < qs.length) {
+            setI(i + 1);
+            setPick(null);
+          } else setResult(finishChallenge(save, rival, right));
+        }}>
+          {pick === q.answer ? "✅ " : "❌ "}{i + 1 < qs.length ? r.nextQ : r.verdict}
+        </Button>
+      )}
+    </Takeover>
   );
 }

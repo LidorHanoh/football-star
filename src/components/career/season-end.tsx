@@ -16,6 +16,7 @@ import { AwardsNight } from "./awards-night";
 import { RecordAlert } from "./records";
 import { Celebration } from "./celebration";
 import { LeagueLeaders } from "./league-leaders";
+import { QuickRecap } from "./quick-recap";
 import { TrophyArt } from "./trophy";
 import { Face } from "./face";
 import { fill, teamName } from "./helpers";
@@ -95,6 +96,7 @@ export function SeasonEnd({ save, world, t, locale, onChange }: ScreenProps) {
 
       {step === "review" && (
         <div className="grid gap-5">
+          <QuickRecap save={save} summary={summary} t={t} />
           <SeasonReport save={save} summary={summary} world={world} t={t} locale={locale} />
           <dl className="grid grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-3">
             {[

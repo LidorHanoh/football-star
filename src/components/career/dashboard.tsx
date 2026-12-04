@@ -8,7 +8,8 @@ import { netWage, teamStrength } from "@/lib/engine/career";
 import { runOf } from "@/lib/engine/competitions";
 import { clubKit } from "@/lib/engine/people";
 import { seasonFire } from "@/lib/engine/fire";
-import { afterHalf, skipSeason } from "@/lib/engine/skip";
+import { afterHalf } from "@/lib/engine/skip";
+import { SkipSeason } from "./skip-season";
 import { RecordAlert } from "./records";
 import { playHalf, promotionRating, type HalfEvent, sortTable } from "@/lib/engine/season";
 import type { CareerSave } from "@/lib/engine/types";
@@ -29,7 +30,7 @@ import { Squad } from "./squad";
 import { BestSkill, FireBanner, RivalCard, SeasonNumbers } from "./dashboard-cards";
 import { StatusBars } from "./status-bars";
 
-type Stage = { kind: "idle" } | { kind: "simulating" } | { kind: "playing"; events: HalfEvent[]; next: CareerSave } | { kind: "summary"; events: HalfEvent[]; pending?: CareerSave };
+type Stage = { kind: "idle" } | { kind: "simulating" } | { kind: "skipping" } | { kind: "playing"; events: HalfEvent[]; next: CareerSave } | { kind: "summary"; events: HalfEvent[]; pending?: CareerSave };
 type Tab = "overview" | "squad" | "stats" | "shop" | "career";
 /** These are shown between the matches (full screen), not in the summary. */
 const BETWEEN_MATCHES = new Set(["injured", "recovered", "roleDown", "roleUp", "positionChanged", "positionKept"]);
@@ -78,13 +79,23 @@ export function Dashboard({ save, world, t, locale, onChange }: ScreenProps) {
       return;
     }
     setSkipArmed(false);
-    setStage({ kind: "simulating" });
-    setTimeout(() => {
-      const r = skipSeason(save, world);
-      setStage({ kind: "summary", events: r.events, pending: r.save });
-      setTab("overview");
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }, 500);
+    setStage({ kind: "skipping" });
+  }
+
+  if (stage.kind === "skipping") {
+    return (
+      <SkipSeason
+        save={save}
+        world={world}
+        t={t}
+        locale={locale}
+        onDone={(done, events) => {
+          setStage({ kind: "summary", events, pending: done });
+          setTab("overview");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+      />
+    );
   }
 
   if (stage.kind === "playing") {

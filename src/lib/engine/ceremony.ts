@@ -40,13 +40,17 @@ export function awardsNight(save: CareerSave): { key: ShowSection; nominees: Nom
 export const wonOnNight = (save: CareerSave) => awardsNight(save).filter((x) => x.nominees[0]?.you).map((x) => x.key);
 
 /** Things you can say on stage. */
-export type SpeechId = "team" | "fans" | "family" | "cocky" | "coach";
+export type SpeechId = "team" | "fans" | "family" | "cocky" | "coach" | "rivals" | "country" | "humble" | "hungry";
 export const SPEECHES: Record<SpeechId, Partial<Bars>> = {
   team: { chemistry: 7, trust: 3 },
   fans: { fans: 9, chemistry: 1 },
   family: { morale: 8, fans: 3 },
   coach: { trust: 8, chemistry: 2 },
   cocky: { fans: 5, morale: 6, chemistry: -6, trust: -3 },
+  rivals: { fans: 4, chemistry: 3, morale: 2 },
+  country: { fans: 8, morale: 3 },
+  humble: { trust: 4, chemistry: 4 },
+  hungry: { training: 8, morale: 4 },
 };
 export const SPEECH_IDS = Object.keys(SPEECHES) as SpeechId[];
 
@@ -165,12 +169,16 @@ export function ballonSpeech(save: CareerSave, speech: SpeechId): CareerSave {
 }
 
 /** How you take a near miss. Each answer has a chance to fire you up — or to make you lose your way. */
-export type MissAnswer = "fuel" | "blame" | "congrats";
+export type MissAnswer = "fuel" | "blame" | "congrats" | "silent" | "joke" | "team";
 export const MISS_ODDS: Record<MissAnswer, { motivated: number; lost: number }> = {
   fuel: { motivated: 0.72, lost: 0.15 },
   blame: { motivated: 0.3, lost: 0.55 },
   congrats: { motivated: 0.35, lost: 0.08 },
+  silent: { motivated: 0.5, lost: 0.25 },
+  joke: { motivated: 0.25, lost: 0.1 },
+  team: { motivated: 0.45, lost: 0.1 },
 };
+export const MISS_ANSWERS = Object.keys(MISS_ODDS) as MissAnswer[];
 
 export function ballonMiss(save: CareerSave, answer: MissAnswer): CareerSave {
   const b = save.season?.ballon;
@@ -181,6 +189,8 @@ export function ballonMiss(save: CareerSave, answer: MissAnswer): CareerSave {
   const d: Partial<Bars> = drive === "motivated" ? { morale: 12, training: 14 } : drive === "lost" ? { morale: -14, training: -12, form: -10 } : { morale: 3 };
   if (answer === "blame") d.fans = (d.fans ?? 0) + 4;
   if (answer === "congrats") d.fans = (d.fans ?? 0) + 3;
+  if (answer === "joke") d.fans = (d.fans ?? 0) + 5;
+  if (answer === "team") d.chemistry = (d.chemistry ?? 0) + 6;
   const year = save.season!.year + 1;
   return {
     ...save,

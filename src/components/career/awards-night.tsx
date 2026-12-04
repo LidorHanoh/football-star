@@ -4,8 +4,10 @@ import { MicIcon, SkipForwardIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { Locale } from "@/i18n/config";
-import { awardsNight, ballonMiss, ballonSpeech, ballonVote, type Candidate, finishAwardsNight, MISS_ODDS, type MissAnswer, type Nominee, setBallon, type ShowSection, SPEECH_IDS, SPEECHES, type SpeechId } from "@/lib/engine/ceremony";
+import { awardsNight, ballonMiss, ballonSpeech, ballonVote, type Candidate, finishAwardsNight, MISS_ANSWERS, MISS_ODDS, type MissAnswer, type Nominee, setBallon, type ShowSection, SPEECH_IDS, SPEECHES, type SpeechId } from "@/lib/engine/ceremony";
 import { checkRecords } from "@/lib/engine/records";
+import { hash } from "@/lib/engine/people";
+import { Rng } from "@/lib/engine/rng";
 import type { Bars, CareerSave, Trophy, World } from "@/lib/engine/types";
 import { cn } from "@/lib/utils";
 import { leagueFiles } from "../manager/common";
@@ -39,7 +41,8 @@ const TROPHY_OF: Record<ShowSection, Trophy> = { champion: "league", goldenBoot:
 export function AwardsNight({ save, world, t, locale, trophies, onDone }: { save: CareerSave; world: World; t: CareerDict; locale: Locale; trophies: Trophy[]; onDone: (s: CareerSave) => void }) {
   const sh = t.show;
   const b = t.ballon;
-  const sections = useMemo(() => awardsNight(save), [save]);
+  // Only the awards you're up for: the rest of the night happens without you.
+  const sections = useMemo(() => awardsNight(save).filter((x) => x.nominees.some((n) => n.you)), [save]);
   const [stage, setStage] = useState<Stage>({ kind: "intro" });
   // The save as the night goes on (speech, the vote): stored when the show ends.
   const [cur, setCur] = useState(save);
@@ -127,7 +130,9 @@ export function AwardsNight({ save, world, t, locale, trophies, onDone }: { save
               </p>
               <h2 className="mt-3 font-heading text-4xl leading-tight font-black">{fill(sh.title, { league: league ? (league.name[locale] ?? league.name.en) : "" })}</h2>
               <p className="mt-2 text-white/70">{sh.intro}</p>
-              <ul className="mt-5 flex flex-wrap justify-center gap-2">
+              {sections.length === 0 && <p className="mt-4 rounded-2xl bg-white/10 p-3 text-sm text-white/80">{sh.notNominated}</p>}
+              {sections.length > 0 && <p className="mt-4 text-sm font-bold text-amber-300">{fill(sh.nominatedFor, { n: sections.length })}</p>}
+              <ul className="mt-3 flex flex-wrap justify-center gap-2">
                 {sections.map((x) => (
                   <li key={x.key} className="flex items-center gap-1.5 rounded-full bg-white/10 py-1 ps-1 pe-3 text-xs font-bold">
                     <TrophyArt kind={TROPHY_OF[x.key]} className="h-6" /> {sh.sections[x.key]}
@@ -155,7 +160,7 @@ export function AwardsNight({ save, world, t, locale, trophies, onDone }: { save
                   <h2 className="mt-2 font-heading text-3xl font-black">{sh.sections[x.key]}</h2>
                   <p className="text-sm text-white/60">{stage.open ? sh.winnerIs : sh.nominees}</p>
                   <ul className="mt-4 grid gap-2">
-                    {(stage.open ? [winner, ...x.nominees.slice(1)] : [...x.nominees].sort((p, q) => nameOf(p).localeCompare(nameOf(q)))).map((n, k) => {
+                    {(stage.open ? [winner, ...x.nominees.slice(1)] : new Rng(hash(`${save.id}:${save.season?.year}:${x.key}:order`)).shuffle([...x.nominees])).map((n, k) => {
                       const club = world.clubs.find((c) => c.id === n.clubId);
                       const isWinner = stage.open && n === winner;
                       return (
@@ -379,7 +384,7 @@ function BallonReveal({ save, world, t, locale, shown, onShow, onDone }: { save:
 function MissScreen({ save, t, pick, onPick, onNext }: { save: CareerSave; t: CareerDict; pick?: MissAnswer; onPick: (a: MissAnswer) => void; onNext: () => void }) {
   const b = t.ballon;
   const v = save.season!.ballon!;
-  const answers: MissAnswer[] = ["fuel", "blame", "congrats"];
+  const answers: MissAnswer[] = MISS_ANSWERS;
   return (
     <div className="animate-rise text-center">
       <p className="text-6xl" aria-hidden>

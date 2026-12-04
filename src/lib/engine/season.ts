@@ -6,6 +6,7 @@ import { injuryFactor, payHalf } from "./shop";
 import { internationalBreaks, playTournament } from "./international";
 import { FIRE_BOOST, fireLevel } from "./fire";
 import { clamp, Rng } from "./rng";
+import { PLACE_BONUS } from "./rival";
 import type { Attrs, CareerSave, Comp, EuroComp, Highlight, InjuryKind, KnockoutStage, MatchResult, MatchStats, Position, SetPieceKind, TableRow, World, WorldClub } from "./types";
 
 /** Share of a team's goals / assists a player in this position is involved in (per 90, as a starter). */
@@ -160,6 +161,8 @@ export function playHalf(save: CareerSave, world: World): HalfResult {
   const risk = season.risk ?? 0;
 
   // A near miss at the Ballon d'Or last summer: fired up (or lost) all season.
+  // You won the manager's test for your place this season.
+  const place = save.placeWon && save.placeWon.year === season.year && save.placeWon.clubId === myClub.id ? PLACE_BONUS : 0;
   const drive = save.drive && save.drive.year === season.year ? (save.drive.kind === "motivated" ? DRIVE_BOOST : -DRIVE_BOOST) : 0;
   /** One of your matches: out injured or suspended, or played (and maybe injured or sent off in it). */
   const myMatch = (strength: number, opp: WorldClub, home: boolean, roundNo: number, comp?: Comp): MatchResult => {
@@ -167,7 +170,7 @@ export function playHalf(save: CareerSave, world: World): HalfResult {
     const banned = !out && (player.ban ?? 0) > 0;
     // On a hot streak you play above yourself (it builds and fades match by match).
     const fire = fireLevel([...season.matches, ...matches]);
-    const m = playMyMatch(rng, { ...player, rating: player.rating + (fire ? FIRE_BOOST[fire] : 0) + drive }, bars, strength, opp, home, half, roundNo, highlights, out || banned);
+    const m = playMyMatch(rng, { ...player, rating: player.rating + (fire ? FIRE_BOOST[fire] : 0) + drive }, bars, strength, opp, home, half, roundNo, highlights, out || banned, place);
     if (fire && m.minutes) m.fire = fire;
     if (out) {
       const left = player.injury!.matches - 1;
@@ -480,12 +483,13 @@ function playMyMatch(
   round: number,
   highlights: Highlight[],
   unavailable = false,
+  edgeBonus = 0,
 ): MatchResult {
   // Selection: rating vs team level, coach trust, fitness, how well you click with the team.
   const chem = bars.chemistry ?? 50;
   const morale = bars.morale ?? 55;
   // The coach picks who he trusts; chemistry and confidence help too.
-  const edge = (player.rating - (myStrength - 2)) * 0.3 + (bars.trust - 50) * 0.075 + (bars.fitness - 80) * 0.03 + (chem - 50) * 0.025 + (morale - 55) * 0.015;
+  const edge = edgeBonus + (player.rating - (myStrength - 2)) * 0.3 + (bars.trust - 50) * 0.075 + (bars.fitness - 80) * 0.03 + (chem - 50) * 0.025 + (morale - 55) * 0.015;
   const pStart = 1 / (1 + Math.exp(-edge));
   const started = !unavailable && rng.chance(pStart);
   const subOn = !unavailable && !started && rng.chance(0.55);

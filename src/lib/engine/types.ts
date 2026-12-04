@@ -381,6 +381,10 @@ export interface CareerSave {
   items?: string[];
   /** Teammates you overtook for a place (by club and name). */
   rivalsBeaten?: string[];
+  /** Last half you asked the manager for a chance at the place ("club:year:half"). */
+  challenge?: string;
+  /** You won the manager's test: a starter's edge all season. */
+  placeWon?: { year: number; clubId: string };
   /** The manager is trying you in a new position: decided at the end of the next half. */
   trial?: { to: Position; from: Position };
   /** The last position change, told once between matches. */
