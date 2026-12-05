@@ -37,6 +37,38 @@ export function bodyOf(p: Pick<CareerPlayer, "height" | "weight" | "position" | 
   return { h: Math.round(t.h + r.range(-5, 5)), w: Math.round(t.w + r.range(-4, 4)) };
 }
 
+/**
+ * How long your body lasts. Seeded per player, shaped by the build you chose
+ * and the big injuries you've had: most careers end between 34 and 39, keepers
+ * go on a few years longer, and a rare "iron body" plays into his forties
+ * (Kazu Miura style). Never past 45.
+ */
+export interface BodyClock {
+  /** The last age you can play a season at. */
+  lastAge: number;
+  /** From this age your level starts to fall. */
+  declineFrom: number;
+  /** How fast it falls (1 = normal; keepers and iron bodies fade slower). */
+  fade: number;
+  iron: boolean;
+}
+export const MAX_PLAYING_AGE = 45;
+export function bodyClock(p: Pick<CareerPlayer, "height" | "weight" | "position" | "face" | "wear">): BodyClock {
+  const r = new Rng(hash(`${p.face}:clock`));
+  const { h, w } = bodyOf(p);
+  const heavy = w - idealWeight(h);
+  const gk = p.position === "GK";
+  const iron = r.chance(0.06);
+  let last = 35 + r.int(0, 3) + (gk ? 3 : 0);
+  if (Math.abs(heavy) <= 3) last += 1; // a lean, balanced build
+  if (heavy > 8) last -= 1; // carrying weight wears the knees
+  if (!gk && h >= 194) last -= 1;
+  if (iron) last += 5;
+  last -= Math.floor((p.wear ?? 0) / 2); // every two big injuries take a year
+  const lastAge = clamp(last, 33, MAX_PLAYING_AGE);
+  return { lastAge, declineFrom: clamp(lastAge - 7, 29, 36), fade: (gk ? 0.6 : 1) * (iron ? 0.7 : 1), iron };
+}
+
 /** Weight that suits a height (for the "heavy"/"light" call). */
 export const idealWeight = (h: number) => Math.round(22.8 * (h / 100) ** 2);
 

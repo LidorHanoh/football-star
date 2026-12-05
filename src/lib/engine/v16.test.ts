@@ -188,7 +188,7 @@ describe("derby calls inside the match", () => {
 });
 
 describe("derby moments vary", () => {
-  it("six of nine calls, at a different minute each derby", async () => {
+  it("three calls from the bigger list, at a different minute each derby", async () => {
     const { derbyMinute, derbyOptions, DERBY_OPTIONS } = await import("./derby-play");
     const s = pro(2);
     const ms = Array.from({ length: 12 }, (_, i) => ({ half: 1 as const, round: i + 1, opponentId: `o${i}` }));

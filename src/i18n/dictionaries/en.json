@@ -463,7 +463,8 @@
       "yellowBan": "🟨 Yellow number {count} — banned for {n} matches",
       "deployed": "The coach played you out of position: {pos}",
       "switchRating": "In the new position: rating {delta} · potential {pot}",
-      "betrayal": "😱 Uproar in the country! You joined the arch-rival — {club}"
+      "betrayal": "😱 Uproar in the country! You joined the arch-rival — {club}",
+      "scouted": "🔭 A {club} scout was in the stands watching you."
     },
     "seasonEnd": {
       "title": "End of season {year}",
@@ -484,13 +485,22 @@
       "noOffers": "No other offers this time.",
       "chooseClub": "Choose your club for next season",
       "startNext": "Start season {year}",
-      "retireForced": "At {age} it's time to hang up the boots.",
+      "retireForced": "Your body has had the final word. At {age} it's time to hang up the boots.",
       "newAgentSays": "People are talking about you! At {rating} rating, bigger agents want to represent you. Want to switch?",
       "switchAgent": "Sign with this agent",
       "keepAgent": "Stay with {name}",
       "stayWithoutAgent": "Carry on without an agent",
       "loanOver": "Your loan is over. You go back to {club} — unless you pick another offer.",
-      "backFromLoan": "Go back to {club}"
+      "backFromLoan": "Go back to {club}",
+      "climbScouts": "Clubs that sent scouts to watch you this season: {clubs}.",
+      "climbNoScouts": "No scout from a higher division came to watch you this season.",
+      "climbRule": "In the lower divisions you climb one step at a time: only clubs one division up call, two after a season you completely ran. Nobody from abroad watches amateur football.",
+      "doctor": "Club doctor",
+      "body": {
+        "years": "We ran the end-of-season tests. From what I see, your body has about {n} more seasons in it.",
+        "last": "I'll be honest with you: your knees and back are near the end. Next season will probably be your last.",
+        "iron": "I've never seen anything like it. You've got an iron body, like Kazu Miura. Keep looking after yourself and you can play {n} more seasons at least."
+      }
     },
     "exit": "Exit",
     "roles": {
@@ -1553,7 +1563,9 @@
           "Another signing at {club}. {name} will need to stand out.",
           "{name} at {club} for {years} years. Let's see how it goes."
         ]
-      }
+      },
+      "fee": "Transfer fee: {fee}",
+      "feeBest": "the biggest move of your career"
     },
     "intl": {
       "breakTitle": "International break",
@@ -3200,8 +3212,49 @@
         "careerIntlGoals": "Most international goals",
         "clTitles": "Most Champions League titles",
         "ballonDors": "Most Ballon d'Ors",
-        "youngestBallon": "Youngest Ballon d'Or winner"
-      }
+        "youngestBallon": "Youngest Ballon d'Or winner",
+        "seasonClAssists": "Most assists in a Champions League season",
+        "seasonHatTricks": "Most hat-tricks in a season",
+        "scoringRun": "Most league games in a row with a goal",
+        "clMatchGoals": "Most goals in a Champions League match",
+        "careerClApps": "Most Champions League appearances",
+        "careerHatTricks": "Most career hat-tricks",
+        "careerCaps": "Most international caps",
+        "wcGoals": "All-time World Cup top scorer",
+        "derbyGoals": "Most derby goals",
+        "redCards": "Most red cards (the bad kind 😈)",
+        "totalTrophies": "Most trophies in a career",
+        "leagueTitles": "Most league titles",
+        "cupTitles": "Most national cups",
+        "elTitles": "Most Europa League titles",
+        "wcTitles": "Most World Cups",
+        "euroTitles": "Most Euros",
+        "trebles": "Most trebles",
+        "goldenBoots": "Most times league top scorer",
+        "goldenGloves": "Most Golden Gloves",
+        "fifproXi": "Most FIFPro World XI selections",
+        "recordFee": "The most expensive transfer ever",
+        "recordValue": "The highest market value ever",
+        "recordWage": "The highest weekly wage in the world",
+        "oldestBallon": "Oldest Ballon d'Or winner",
+        "youngestClScorer": "Youngest Champions League scorer ever",
+        "youngestWcScorer": "Youngest World Cup scorer ever",
+        "oldestLeagueScorer": "Oldest scorer in Europe's top leagues",
+        "oldestClScorer": "Oldest Champions League scorer",
+        "oldestClPlayer": "Oldest Champions League player",
+        "oldestWcScorer": "Oldest World Cup scorer",
+        "oldestWcPlayer": "Oldest World Cup player"
+      },
+      "closest": "Closest: {name} — {pct}% of the record",
+      "groups": {
+        "season": "Season records",
+        "career": "Career records",
+        "trophies": "Trophies",
+        "awards": "Individual awards",
+        "money": "Money",
+        "age": "Age"
+      },
+      "ageDays": "age {n} and {d} days"
     },
     "show": {
       "kicker": "Awards night · {year}",
@@ -3250,7 +3303,22 @@
       },
       "notNominated": "You weren't nominated for anything this year. But you're in the room — and you'll see who wins the Ballon d'Or.",
       "nominatedFor": "You're nominated for {n} awards tonight",
-      "teamAsCaptain": "Your teammates stand to applaud their captain. The vice-captain hugs you."
+      "teamAsCaptain": "Your teammates stand to applaud their captain. The vice-captain hugs you.",
+      "teamBonus": "Team trophies bonus",
+      "teamBonusNote": "Just like the real juries: players from sides that won something (the league, a cup, Europe) get extra credit",
+      "silverTitle": "The team's silverware this season",
+      "silverWon": "The team won {n} trophies this season!",
+      "silverWonOne": "The team won a trophy this season!",
+      "silverNone": "The season ended without a team trophy.",
+      "double": "The double!",
+      "treble": "THE TREBLE!!!",
+      "champions": "Champions",
+      "place": "{n}th place",
+      "winners": "Winners",
+      "outIn": "Out in the {stage}",
+      "silverCounts": "Those trophies are worth {n} points with the Ballon d'Or voters — and they help in Player of the Season too.",
+      "silverNothing": "No team trophy: the juries are less impressed — in the individual awards too.",
+      "toAwards": "On to the awards ▸"
     },
     "ballon": {
       "title": "Ballon d'Or",
@@ -3290,7 +3358,19 @@
           "title": "Calm head",
           "text": "You kept it in proportion. Back to work."
         }
-      }
+      },
+      "outPlace": "{n}th in the world",
+      "outText": "{name} won it. No invitation to Paris this time.",
+      "whyTitle": "Why you finished here",
+      "why": {
+        "form": "Ratings",
+        "numbers": "Numbers",
+        "team": "Team trophies",
+        "awards": "Individual awards",
+        "name": "Name & ability",
+        "missed": "Too few games"
+      },
+      "whyStage": "League strength: everything counts at {pct}%"
     },
     "farewell": {
       "kicker": "The last appearance",
@@ -3563,7 +3643,17 @@
         "{name} — dead to us, you piece of shit",
         "Judas {name}",
         "You sold the badge, you trash",
-        "{name} — booed every touch, bastard"
+        "{name} — booed every touch, bastard",
+        "{name} — sold your soul for money",
+        "We loved you once. Now only boos",
+        "{name}, you snake",
+        "Your shirt burned last night, {name}",
+        "Once a traitor, always a traitor, {name}",
+        "{name}: thirty pieces of silver",
+        "We'll remember this forever, {name}",
+        "{name} — your name is off the wall",
+        "Bastard and scum, {name}",
+        "{name}, your mum is still with us"
       ],
       "celebrateTitle": "A derby goal! How do you celebrate?",
       "provoke": "🤫 Run to their end and shush them",
@@ -3589,7 +3679,40 @@
         "Shut up, you donkeys",
         "{club} — fourth division next year, you pissers",
         "Your mums are crying in the stands",
-        "{name}, even your mum curses you"
+        "{name}, even your mum curses you",
+        "{club} — the shame of the whole city",
+        "{club}: zero trophies, 100% shit",
+        "You rubbish lot — even your bus loses",
+        "{name} — go back to playing in the park",
+        "{club}: born losers",
+        "Shut up already, you're dead",
+        "{club} — relegated in spirit",
+        "{name}: a star on Instagram only",
+        "We are the city. You're its sewer",
+        "{club} — half-hour fans",
+        "{name}, our keeper is laughing at you",
+        "{club} — an insult to football",
+        "{name} — wooden legs",
+        "Even your mums support us",
+        "{club} = fourth tier with a budget",
+        "Get ready to cry, babies",
+        "{name} — worth less than my ticket",
+        "{club}: rubbish with a badge",
+        "Fuck off — with love, the stand",
+        "{name} — even your manager hates you",
+        "This is where {club} gets buried",
+        "Shit fans — you can't even sing",
+        "{name}: the league's number one bastard",
+        "90 minutes of humiliation await you",
+        "No past, no future, no balls",
+        "Silence in the {club} graveyard",
+        "{name} — zero. Full stop.",
+        "{club} — clowns since forever",
+        "Back to the bench, sausages",
+        "{club} — the same joke every year",
+        "{name}, not even FIFA wants you",
+        "Wankers in ugly colours",
+        "{club}: nobody's pride"
       ],
       "replies": [
         "{them} — go f*** yourselves",
@@ -3599,7 +3722,34 @@
         "90 minutes of hell, you bastards",
         "{name} — rip their net apart!",
         "{them}, count your trophies… to zero, losers",
-        "Our house — shut your mouths"
+        "Our house — shut your mouths",
+        "{them} — you're not in our league",
+        "{them}, count our stars",
+        "This city wears our colours",
+        "{them} — bastards since day one",
+        "{name} — break their hearts",
+        "Another derby, another humiliation for {them}",
+        "Sing louder — they're already crying",
+        "{them} = a half-season club",
+        "We're always here. You're just guests",
+        "Fuck {them} — today is ours",
+        "{them}, go back to your neighbourhood",
+        "Our fire never dies",
+        "{them}: lots of noise, zero trophies",
+        "{name}, shut them up",
+        "{them}, you donkeys — see you at full time",
+        "Go cry to your mum, {them}",
+        "If you don't jump you're {them}!",
+        "Our derby, our city, our night",
+        "{them} — even your grass is embarrassed",
+        "{name} — king of the city",
+        "Say goodbye to three points, {them}",
+        "{them}, nobody's born who can silence us",
+        "{them} rubbish — the win's in the bag",
+        "No fans in the land like us",
+        "{them} — second division next year",
+        "{them} = our manager's fan club",
+        "{name} number one, {them} number zero"
       ],
       "play": {
         "title": "Derby moment",
@@ -3610,7 +3760,29 @@
           "Red smoke covers half the pitch, the ref nearly stops the game. The ball rolls to you.",
           "Their midfielder just shoved you and swore in your face. You've got a second to decide.",
           "Corner to you. The whole team goes up, your fans are jumping on the seats.",
-          "They're pressing hard, your defence is wobbling — and their whole end is cursing you by name."
+          "They're pressing hard, your defence is wobbling — and their whole end is cursing you by name.",
+          "Both teams are half in a brawl, the ref calms things down — and the ball drops to you.",
+          "A flare landed by the touchline. Play restarts and you're first to the ball.",
+          "The manager shouts something from the line, but you can't hear a thing over the crowd.",
+          "Their centre-back is on a yellow and looks rattled. You're facing three.",
+          "Their keeper has wandered way off his line. The whole stadium can see it.",
+          "A long ball over everyone — and you're first to it.",
+          "You're fouled 25 metres out. Their end whistles, ours is on its feet.",
+          "They've been wasting time since the first minute. Our crowd is losing patience.",
+          "Your captain is hurt, the team is lost. Everyone's looking at you.",
+          "Paper rolls fly onto the pitch. When play restarts — the ball is yours.",
+          "Their full-back has been insulting your mum for ten minutes. The ball comes to you on the wing.",
+          "Their counter — three against two. You're the closest.",
+          "They press high, your centre-backs pass it back. What now?",
+          "Fresh legs: they're finished, you're still running.",
+          "Your end goes quiet for a moment — someone needs to light it up.",
+          "VAR is checking something. The stadium holds its breath. Play on — and it's your ball.",
+          "A strong wind against you, long balls aren't getting there. Time for another idea.",
+          "Coloured smoke covers the box. All you can see are silhouettes.",
+          "Their manager is yelling at you from the touchline. You smile.",
+          "The ref plays advantage — and the ball bounces straight to your foot.",
+          "A lighter flies past you from the stand. You look up and see space.",
+          "Their players turn to the ref and scream. For a second nobody's marking you."
         ],
         "actions": {
           "foul": "A hard foul — stop their attack",
@@ -3621,7 +3793,18 @@
           "keyPass": "Key pass to the striker",
           "dive": "Go down in the box for a penalty",
           "provoke": "Wind up their hothead",
-          "slowDown": "Slow the game down"
+          "slowDown": "Slow the game down",
+          "volley": "Volley it",
+          "freeKick": "Direct free kick",
+          "chip": "Chip the keeper",
+          "counter": "Break on the counter",
+          "cross": "Cross into the box",
+          "slide": "Clean sliding tackle",
+          "nutmeg": "Nutmeg in front of their end",
+          "rally": "Rally the lads",
+          "press": "Press their keeper",
+          "rushOut": "Rush off your line",
+          "quickThrow": "Quick throw to start a counter"
         },
         "hints": {
           "foul": "Stops a sure goal — but probably a yellow",
@@ -3632,29 +3815,264 @@
           "keyPass": "Vision and passing — an assist",
           "dive": "A penalty if the ref buys it — a yellow if not",
           "provoke": "If he snaps — red for him, the edge to you",
-          "slowDown": "Fewer chances for them — or a time-wasting yellow"
+          "slowDown": "Fewer chances for them — or a time-wasting yellow",
+          "volley": "Shooting and power — when it goes in, it's goal of the season",
+          "freeKick": "Shooting and passing — over the wall or into it",
+          "chip": "A soft touch — over him and in, or straight into his hands",
+          "counter": "Pace — run all the way to goal",
+          "cross": "Passing and pace — an assist for the striker",
+          "slide": "Clean defending — hardly ever a yellow, but miss and he's through",
+          "nutmeg": "Dribbling — no goal, but the crowd goes wild",
+          "rally": "Chemistry and morale — the team pushes forward",
+          "press": "Pace and power — steal it off the keeper",
+          "rushOut": "Reflexes and nerve — a save, or an empty net",
+          "quickThrow": "Vision — launch your own counter"
         },
         "results": {
-          "foulOk": "{name} goes in hard and stops the break. Whistle — their end goes mad.",
-          "foulNo": "{name} is a split second late — they carry on and score.",
-          "longShotOk": "{name} from 30 yards — top corner!!! The stadium explodes!",
-          "longShotNo": "{name} shoots from distance — way over. Their end laughs.",
-          "soloOk": "{name} beats one, two, three — and buries it!",
-          "soloNo": "{name} tries it alone and loses the ball. The coach holds his head.",
-          "crowdOk": "{name} raises his arms, our end erupts — and the team scores on the wave!",
-          "crowdNo": "{name} whips up the crowd but it doesn't help. The ref warns him.",
-          "headerOk": "{name} rises above everyone — header into the net!",
-          "headerNo": "{name} goes up for it and misses by inches.",
-          "keyPassOk": "A perfect ball from {name} — and the striker finishes! Assist!",
-          "keyPassNo": "{name} tries the killer pass — intercepted.",
-          "diveOk": "{name} goes down in the box — penalty! And he scores it himself!",
-          "diveNo": "The ref doesn't buy it. {name} is booked for diving and their end celebrates.",
-          "provokeOk": "{name} whispers something — he snaps and sees red! Against ten men, you score!",
-          "provokeNo": "{name} winds him up, but he stays calm. The ref books {name}.",
-          "slowDownOk": "{name} keeps it in the corner and takes the air out of them. They get nothing.",
-          "slowDownNo": "{name} wastes time in front of the ref — and their end throws lighters at him."
+          "foulOk": [
+            "{name} goes in hard and stops the counter. Whistle — their end goes mad.",
+            "{name} brings him down in midfield. A tactical foul — the break is dead.",
+            "{name} clips him from behind. He screams, the attack is over."
+          ],
+          "foulNo": [
+            "{name} is a split second late — they carry on and score.",
+            "{name} lunges and misses. They're through and score.",
+            "The ref plays advantage after {name}'s foul — and it ends in the net."
+          ],
+          "longShotOk": [
+            "{name} from 30 metres — top corner!!! The stadium explodes!",
+            "{name} tries from distance — it swerves into the corner!",
+            "A rocket from {name}! The keeper didn't even move."
+          ],
+          "longShotNo": [
+            "{name} shoots from distance — way over. Their end laughs.",
+            "{name} tries from range — an easy catch.",
+            "{name}'s shot flies into their stand. They throw it back… with insults."
+          ],
+          "soloOk": [
+            "{name} beats one, two, three — and puts it away!",
+            "{name} dances through the defence and finishes coolly!",
+            "A crazy run by {name} from halfway — goal!"
+          ],
+          "soloNo": [
+            "{name} goes it alone and loses it. The manager holds his head.",
+            "{name} gets tangled between three and loses it.",
+            "{name} beats one — and the second takes it off him."
+          ],
+          "crowdOk": [
+            "{name} raises his arms, our end erupts — and the team scores on the wave!",
+            "{name} waves to the stand — the noise is insane, and the goal comes a minute later!",
+            "{name} lights up the crowd, the pressure pays off — goal!"
+          ],
+          "crowdNo": [
+            "{name} whips up the crowd but it doesn't help. The ref warns him.",
+            "{name} waves to the stand, but the team can't create a chance.",
+            "{name} fires up the end — and the ref takes his name."
+          ],
+          "headerOk": [
+            "{name} rises above everyone — header in!",
+            "{name} wins the aerial duel — goal!",
+            "A powerful header from {name} into the corner!"
+          ],
+          "headerNo": [
+            "{name} goes up and misses by inches.",
+            "{name} heads it — straight at the keeper.",
+            "Their centre-back jumps over {name}."
+          ],
+          "keyPassOk": [
+            "A perfect pass from {name} — the striker finishes! Assist!",
+            "{name} splits the defence — and a teammate scores!",
+            "A through ball from {name} — assist!"
+          ],
+          "keyPassNo": [
+            "{name} tries the killer pass — intercepted.",
+            "{name}'s pass is too long.",
+            "{name} plays it — and the striker is offside."
+          ],
+          "diveOk": [
+            "{name} goes down in the box — penalty! And he scores it himself!",
+            "The ref buys it — {name} converts the penalty!",
+            "{name} feels contact and goes down. Penalty — goal!"
+          ],
+          "diveNo": [
+            "The ref isn't having it. {name} is booked for diving and their end celebrates.",
+            "{name} dives — and the whole stadium boos.",
+            "VAR checks — no penalty. {name} booked for simulation."
+          ],
+          "provokeOk": [
+            "{name} whispers something — he explodes and sees red! Against ten men you score!",
+            "{name} pushes his buttons — red for them, a goal for you!",
+            "{name} drives him mad. Red card — and from the advantage, a goal!"
+          ],
+          "provokeNo": [
+            "{name} winds him up, but he keeps his cool. The ref books {name}.",
+            "{name} swears — and the ref heard every word.",
+            "{name} tries to wind him up, but it's {name} who loses it."
+          ],
+          "slowDownOk": [
+            "{name} keeps it in the corner and takes the air out of them. They create nothing.",
+            "{name} cools the game down — they're frustrated.",
+            "{name} keeps the ball and takes the sting out."
+          ],
+          "slowDownNo": [
+            "{name} wastes time in front of the ref — and their end pelts him with lighters.",
+            "{name} slows it down — yellow for time-wasting.",
+            "{name} wastes time, but they keep pressing."
+          ],
+          "volleyOk": [
+            "{name} meets it in the air — goal of the season!",
+            "A {name} volley into the top corner! The stadium is stunned.",
+            "{name} doesn't let it touch the grass — net!"
+          ],
+          "volleyNo": [
+            "{name}'s volley flies into the sky.",
+            "{name} completely misses it in the air. Their end laughs.",
+            "{name} volleys — the keeper saves."
+          ],
+          "freeKickOk": [
+            "{name} over the wall — top corner!",
+            "A perfect free kick from {name}! The keeper just watches.",
+            "{name} bends it — and in!"
+          ],
+          "freeKickNo": [
+            "{name}'s free kick hits the wall.",
+            "{name} goes for it — over the bar.",
+            "The keeper tips {name}'s free kick away."
+          ],
+          "chipOk": [
+            "{name} sees the keeper off his line — chipped over him and in!",
+            "A delicate chip from {name} drops into the goal!",
+            "{name} humiliates him — chip and goal!"
+          ],
+          "chipNo": [
+            "{name}'s chip is too soft — the keeper catches it.",
+            "{name} tries the chip — over the bar.",
+            "{name} gets too clever and loses it."
+          ],
+          "counterOk": [
+            "{name} runs from your half all the way — goal!",
+            "{name} on the break — one on one, and in!",
+            "{name} is faster than everyone — and finishes calmly!"
+          ],
+          "counterNo": [
+            "{name} is stopped by the last defender.",
+            "{name} runs — but the keeper comes out and saves.",
+            "{name} loses the ball on the way."
+          ],
+          "crossOk": [
+            "A pinpoint cross from {name} — header, goal!",
+            "{name} crosses to the far post — assist!",
+            "{name} reaches the byline and crosses — the striker scores!"
+          ],
+          "crossNo": [
+            "{name}'s cross is blocked.",
+            "{name} crosses — the keeper collects easily.",
+            "{name}'s cross sails over everyone."
+          ],
+          "slideOk": [
+            "{name} slides in clean and takes the ball. Our end roars!",
+            "A perfect tackle from {name} — the attack is over.",
+            "{name} clears it at the last moment!"
+          ],
+          "slideNo": [
+            "{name} slides — and misses. Their striker is through.",
+            "{name} is late to the tackle and they get a chance.",
+            "{name} goes to ground too early — he skips over him."
+          ],
+          "nutmegOk": [
+            "{name} nutmegs him — right in front of their end! They're stunned.",
+            "A nutmeg from {name}! Our whole end is on its feet.",
+            "{name} humiliates him with a nutmeg — the clip's already viral."
+          ],
+          "nutmegNo": [
+            "{name} tries a nutmeg and loses it. Their end laughs.",
+            "{name} gets too clever — he takes the ball off him.",
+            "{name}'s nutmeg gets stuck on a shin."
+          ],
+          "rallyOk": [
+            "{name} shouts at everyone — the team wakes up and scores!",
+            "{name} gathers the lads at a stoppage — and the goal comes straight away!",
+            "{name} sparks the dressing room on the pitch — goal!"
+          ],
+          "rallyNo": [
+            "{name} shouts, but the team is too tired.",
+            "{name} tries to rally them, but nobody's listening.",
+            "{name} argues with teammates — the ref takes note."
+          ],
+          "pressOk": [
+            "{name} presses the keeper — steals it and scores!",
+            "{name} chases the centre-back — a steal and a goal for you!",
+            "Crazy pressing from {name} — they slip up and you score!"
+          ],
+          "pressNo": [
+            "{name} presses — they go round him and break.",
+            "{name} runs at the keeper too late.",
+            "{name}'s press is broken with one pass."
+          ],
+          "rushOutOk": [
+            "{name} comes off his line and closes the angle — save!",
+            "{name} beats the striker to the ball!",
+            "{name} flies out and grabs it."
+          ],
+          "rushOutNo": [
+            "{name} comes out — and the striker lifts it over him into an empty net.",
+            "{name} is late coming out — goal for them.",
+            "{name} comes out too early. Their end goes mad."
+          ],
+          "quickThrowOk": [
+            "{name} throws it out fast — a counter and a goal! A keeper's assist!",
+            "{name} spots the striker free — a throw and a goal!",
+            "{name} starts the counter — net!"
+          ],
+          "quickThrowNo": [
+            "{name}'s throw is intercepted.",
+            "{name} throws too fast — straight to their feet.",
+            "{name} looks for a counter that isn't there."
+          ]
         }
-      }
+      },
+      "chants": [
+        "Olé, olé, olé — {club} is here for you!",
+        "If you don't jump you're {them}!",
+        "{name}! {name}! {name}!",
+        "Always with you, {club}, no matter what!",
+        "Oh, oh, oh — {them} are going home!",
+        "We'll sing till our throats tear — {club}!",
+        "The whole city's ours, the whole city in our colours!",
+        "{them} — cry, cry, cry!",
+        "Give us a goal, {name}, give us a goal!",
+        "{club} till we die, {club} to the end!",
+        "{them}, {them}, where are your trophies?",
+        "No brothers in this derby!",
+        "Who are we? Who are we? {club}'s here!",
+        "Three points, three points!",
+        "{name} on the ball — everybody up!",
+        "{them}, {them}, you're only guests!",
+        "We don't care about the score — we care about {them}!",
+        "Ah-ah-ah, {club} on top!"
+      ],
+      "atmosphere": [
+        "A police helicopter over the stadium, 300 officers at the gates.",
+        "Their fans got in two hours early — the stand is already full of smoke.",
+        "Tickets sold out in four minutes. Thousands more outside without one.",
+        "Pouring rain, and nobody's moving.",
+        "Someone painted your bench in their colours overnight.",
+        "The drums haven't stopped since the morning. The whole city can hear the derby.",
+        "Their end waved black balloons — mourning your club.",
+        "Pyro before kick-off: the ref waits for the smoke to clear.",
+        "The team bus got pelted with eggs on the way. Everyone's on edge.",
+        "Your capo is up on the fence with a megaphone and the whole end sings.",
+        "The floodlights went off for a moment — and thousands of phone lights came on.",
+        "Thousands of paper rolls are waiting for kick-off.",
+        "A battle of voices: the two ends have been singing at each other for an hour.",
+        "After the anthem — huge boos for your badge.",
+        "A TV pundit: 'the hottest derby of the decade'.",
+        "Kids in scarves on their dads' shoulders — the next generation of hate.",
+        "A sign at the gate: 'You shall not pass'.",
+        "Two hours before kick-off, the first flare has already flown.",
+        "The referee was changed on Friday — because of threats.",
+        "Half the city called in sick today. Everyone's here."
+      ]
     },
     "teams": {
       "title": "Teams of the year",
@@ -3671,6 +4089,10 @@
       "youIn": "⭐ You made the team!",
       "notIn": "Not this time",
       "made": "Named in: {list}"
+    },
+    "scout": {
+      "title": "A scout in the stands 🔭",
+      "text": "A {club} scout came to watch you. This is how the climb starts: another half like this and they'll call your agent."
     }
   },
   "notFound": {

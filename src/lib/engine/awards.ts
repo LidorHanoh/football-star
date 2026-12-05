@@ -1,4 +1,5 @@
-import { isLeague } from "./competitions";
+import { isLeague, runOf } from "./competitions";
+import { sortTable } from "./season";
 import { hash } from "./people";
 import { clamp, Rng } from "./rng";
 import type { CareerSave, Position } from "./types";
@@ -27,6 +28,10 @@ export interface LeaderLine {
   cleanSheets: number;
   /** Games the club has played (for "played enough" rules). */
   games: number;
+  /** The club's place in the table. */
+  place?: number;
+  /** Cups / Europe won this season (only known for your club). */
+  silver?: number;
   you?: boolean;
 }
 
@@ -55,7 +60,9 @@ export function leagueLeaders(save: CareerSave): LeaderLine[] {
   const avgPpg = rows.reduce((t, r) => t + r.pts / r.p, 0) / rows.length;
   const youth = save.contract.level === "youth" ? "y" : "";
   const lines: LeaderLine[] = [];
+  const order = sortTable(s.table).map((r) => r.clubId);
   for (const row of rows) {
+    const place = order.indexOf(row.clubId) + 1;
     const attack = clamp(row.gf / row.p / avgGf, 0.4, 2.2);
     const defence = row.ga / row.p;
     const form = row.pts / row.p - avgPpg;
@@ -68,7 +75,7 @@ export function leagueLeaders(save: CareerSave): LeaderLine[] {
       const assists = Math.round(slot.a * attack * Math.exp(talent + rng.normal() * 0.15) * apps);
       const cleanSheets = slot.pos === "GK" ? Math.round(apps * clamp(0.3 + (avgGa - defence) * 0.28 + rng.normal() * 0.04, 0.04, 0.62)) : 0;
       const rating = Math.round(clamp(6.55 + form * 0.35 + slot.r + talent * 0.6 + ((goals + assists * 0.7) / Math.max(apps, 1)) * 0.55, 5.8, 8.3) * 100) / 100;
-      lines.push({ id: `${row.clubId}:${i}`, clubId: row.clubId, slot: i, position: slot.pos, apps, goals, assists, rating, cleanSheets, games: row.p });
+      lines.push({ id: `${row.clubId}:${i}`, clubId: row.clubId, slot: i, position: slot.pos, apps, goals, assists, rating, cleanSheets, games: row.p, place });
     });
   }
   // You.
@@ -87,9 +94,20 @@ export function leagueLeaders(save: CareerSave): LeaderLine[] {
     rating: ratings.length ? Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 100) / 100 : 0,
     cleanSheets: save.player.position === "GK" ? played.filter((m) => m.goalsAgainst === 0).length : 0,
     games: mine?.p ?? league.length,
+    place: order.indexOf(save.contract.clubId) + 1 || undefined,
+    silver: (runOf(s.matches, "cup").won ? 0.05 : 0) + (s.europe && runOf(s.matches, s.europe.comp).won ? (s.europe.comp === "cl" ? 0.15 : 0.08) : 0),
     you: true,
   });
   return lines;
+}
+
+/**
+ * Like the real juries: the player of the season usually comes from a side
+ * that won something. Champions, the top three, cups and Europe all count.
+ */
+export function teamBonus(l: LeaderLine) {
+  const place = l.place === 1 ? 0.2 : l.place === 2 ? 0.1 : l.place === 3 ? 0.05 : 0;
+  return Math.round((place + (l.silver ?? 0)) * 100) / 100;
 }
 
 /** Played enough to be judged on ratings (60% of the club's games). */
@@ -107,9 +125,9 @@ export function awardTable(lines: LeaderLine[], key: AwardKey): LeaderLine[] {
     case "goldenGlove":
       return by((l) => l.cleanSheets, (l) => l.position === "GK" && regular(l));
     case "wall":
-      return by((l) => l.rating, (l) => DEFENDERS.includes(l.position) && regular(l));
+      return by((l) => l.rating + teamBonus(l), (l) => DEFENDERS.includes(l.position) && regular(l));
     case "playerOfSeason":
-      return by((l) => l.rating, regular);
+      return by((l) => l.rating + teamBonus(l), regular);
   }
 }
 

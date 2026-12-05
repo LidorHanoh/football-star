@@ -1,9 +1,11 @@
 import { BALANCE } from "./balance";
 import { contractFor, offerRole, roundWage, seniorWage, youngPay } from "./career";
 import { signingBonus } from "./negotiation";
+import { canStepTo } from "./lower-leagues";
 import { hash } from "./people";
 import { clamp, Rng } from "./rng";
 import { simulatedTable } from "./season";
+import { transferFee } from "./season-end";
 import type { CareerSave, Offer, World, WorldClub } from "./types";
 
 /**
@@ -36,7 +38,7 @@ export function dinnerHijack(save: CareerSave, world: World, half: number): Offe
   const chance = clamp(0.3 + (rating - mine.teamRating) * 0.04 + save.bars.fans / 250 + q * 0.04, 0.2, 0.75);
   if (!rng.chance(chance)) return null;
   const top = Math.max(mine.teamRating, rating) + 5;
-  const pool = world.clubs.filter((c) => c.id !== mine.id && c.teamRating >= mine.teamRating - 1 && c.teamRating <= top);
+  const pool = world.clubs.filter((c) => c.id !== mine.id && c.teamRating >= mine.teamRating - 1 && c.teamRating <= top && canStepTo(world, mine, c));
   if (!pool.length) return null;
   const home = countryOf(world, mine);
   const weighted = pool.flatMap((c) => (countryOf(world, c) === home ? [c, c, c, c] : rating >= mine.teamRating + 3 ? [c] : []));
@@ -61,8 +63,10 @@ export function acceptHijack(save: CareerSave, world: World): CareerSave {
   // Another league: its table so far (the first half was played without you).
   const table = club.leagueKey === season.leagueKey ? season.table : simulatedTable(world, club.leagueKey, rng);
   const bonus = signingBonus(offer, save.agent);
+  const fee = transferFee(save, world, club.id, { winter: true });
   return {
     ...save,
+    transfers: [...(save.transfers ?? []), { year: season.year, from: save.contract.clubId, to: club.id, fee }],
     contract: contractFor(offer, season.year),
     bars: { ...save.bars, trust: offer.trust, chemistry: 35 },
     season: { ...season, leagueKey: club.leagueKey, table, europe: null, cupTied: true, movedFrom: save.contract.clubId },

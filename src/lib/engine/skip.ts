@@ -9,7 +9,7 @@ import type { CareerSave, World, Zone } from "./types";
 
 /** What happens after every half, watched or skipped: a hot streak may bring a club, records may fall. */
 export function afterHalf(save: CareerSave, world: World): CareerSave {
-  return checkRecords(withStreakOffer(captainAfterHalf(save, world), world));
+  return checkRecords(withStreakOffer(captainAfterHalf(save, world), world), world);
 }
 
 /**

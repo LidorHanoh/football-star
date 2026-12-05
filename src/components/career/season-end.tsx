@@ -8,12 +8,13 @@ import { agentSummary } from "@/lib/engine/advice";
 import { negotiate } from "@/lib/engine/negotiation";
 import { agentTierFor, betterAgentAvailable, offerRole, rollAgents, switchAgent } from "@/lib/engine/career";
 import { reactInOffice } from "@/lib/engine/office";
-import { agentReport, canRetire, mustRetire, openExtension, retire, seasonSummary, startNextSeason, type AgentReport } from "@/lib/engine/season-end";
+import { agentReport, bodyReport, canRetire, climbNote, mustRetire, openExtension, retire, seasonSummary, startNextSeason, type AgentReport } from "@/lib/engine/season-end";
 import { clubKit, clubManager } from "@/lib/engine/people";
 import type { ScreenProps } from "./career-app";
 import { AgentCard } from "./agent-picker";
 import { AwardsNight } from "./awards-night";
 import { RecordAlert } from "./records";
+import { checkRecords } from "@/lib/engine/records";
 import { Celebration } from "./celebration";
 import { LeagueLeaders } from "./league-leaders";
 import { QuickRecap } from "./quick-recap";
@@ -56,6 +57,8 @@ export function SeasonEnd({ save, world, t, locale, onChange }: ScreenProps) {
   // On loan: when it ends you go back, and the contract that counts is the owning club's.
   const parent = contract.parent;
   const loanOver = !!parent && contract.until <= summary.year;
+  const climb = climbNote(save, world);
+  const body = bodyReport(save);
   const contractOver = loanOver ? parent!.until <= summary.year : contract.until <= summary.year;
   const stayClub = loanOver ? parent!.clubId : contract.clubId;
   const stayUntil = loanOver ? parent!.until : contract.until;
@@ -235,6 +238,16 @@ export function SeasonEnd({ save, world, t, locale, onChange }: ScreenProps) {
                 </Bubble>
               )}
 
+              {climb && (
+                <Bubble who={save.agent ? `${s.agentTitle} · ${save.agent.name}` : s.agentTitle} icon={agentFace}>
+                  {climb.scouts.length ? fill(s.climbScouts, { clubs: climb.scouts.map((id) => teamName(world, id, locale, "first", save.player.age + 1)).join(", ") }) : s.climbNoScouts} {s.climbRule}
+                </Bubble>
+              )}
+              {body && (
+                <Bubble who={`🩺 ${s.doctor}`}>
+                  {fill(s.body[body.kind], { n: body.n })}
+                </Bubble>
+              )}
               <h2 className="font-heading text-xl font-bold">{s.chooseClub}</h2>
               <OfferBoard
                 save={save}
@@ -244,12 +257,12 @@ export function SeasonEnd({ save, world, t, locale, onChange }: ScreenProps) {
                 locale={locale}
                 age={save.player.age + 1}
                 best={advice?.pick?.id ?? null}
-                stay={canStay ? { title: fill(loanOver ? s.backFromLoan : s.stay, { club: teamName(world, stayClub, locale, loanOver ? parent!.level : contract.level, save.player.age + 1) }), text: fill(s.underContract, { year: stayUntil + 1 }), button: fill(s.startNext, { year: nextLabel }), onStay: () => onChange(startNextSeason(save, world, null)), club: world.clubs.find((c) => c.id === stayClub), wage: contract.wage, until: stayUntil, role: stayRole, recommended: !!advice && !advice.pick, agentName: save.agent?.name.split(" ")[0], onNegotiate: loanOver ? undefined : () => {
+                stay={canStay ? { title: fill(loanOver ? s.backFromLoan : s.stay, { club: teamName(world, stayClub, locale, loanOver ? parent!.level : contract.level, save.player.age + 1) }), text: fill(s.underContract, { year: stayUntil + 1 }), button: fill(s.startNext, { year: nextLabel }), onStay: () => onChange(checkRecords(startNextSeason(save, world, null), world)), club: world.clubs.find((c) => c.id === stayClub), wage: contract.wage, until: stayUntil, role: stayRole, recommended: !!advice && !advice.pick, agentName: save.agent?.name.split(" ")[0], onNegotiate: loanOver ? undefined : () => {
                       const r = openExtension(save, world);
                       onChange(r.save);
                       return r.id;
                     } } : undefined}
-                onSign={(id) => onChange(startNextSeason(save, world, id))}
+                onSign={(id) => onChange(checkRecords(startNextSeason(save, world, id), world))}
                 onAskMore={(id, ask, withAgent) => {
                   const r = negotiate(save, id, ask, withAgent);
                   onChange(r.save);

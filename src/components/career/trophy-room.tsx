@@ -158,7 +158,7 @@ export function TrophyRoom({ save, world, t, locale }: { save: CareerSave; world
           </Button>
         )}
       </div>
-      <CareerLocker save={save} t={t} />
+      <CareerLocker save={save} t={t} world={world} />
       {pitch && <TrophyPitch all={all} save={save} world={world} t={t} nameOf={nameOf} onClose={() => setPitch(false)} />}
       {detail && (
         <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4 backdrop-blur-sm" onClick={() => setDetail(null)}>

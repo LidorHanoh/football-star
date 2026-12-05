@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { Locale } from "@/i18n/config";
 import { ROLE_START } from "@/lib/engine/attrs";
+import { checkRecords } from "@/lib/engine/records";
 import { acceptHijack, declineHijack, leverageChance, leverageHijack, winterOffer } from "@/lib/engine/hijack";
 import type { CareerSave, World } from "@/lib/engine/types";
 import { cn } from "@/lib/utils";
@@ -95,7 +96,7 @@ export function WinterWindow({ save, world, t, locale, onChange }: { save: Caree
       )}
 
       <div className="mt-5 grid gap-2">
-        <Button size="lg" className="shine h-14 bg-amber-400 text-base font-black text-black hover:bg-amber-300" onClick={() => setResult({ next: acceptHijack(save, world), text: fill(w.moved, { club: clubName(world, club.id, locale) }), good: true })}>
+        <Button size="lg" className="shine h-14 bg-amber-400 text-base font-black text-black hover:bg-amber-300" onClick={() => setResult({ next: checkRecords(acceptHijack(save, world), world), text: fill(w.moved, { club: clubName(world, club.id, locale) }), good: true })}>
           ✍️ {w.accept}
         </Button>
         <Button

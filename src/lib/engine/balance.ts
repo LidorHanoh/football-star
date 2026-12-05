@@ -48,7 +48,8 @@ export const BALANCE = {
 
   growth: {
     /** Rating points gained per half season at age, before potential gap scaling. */
-    perHalfByAge: (age: number) => (age <= 18 ? 2.2 : age <= 21 ? 1.8 : age <= 24 ? 1.1 : age <= 27 ? 0.5 : age <= 30 ? 0 : -(age - 30) * 0.5),
+    /** After `declineFrom` (your body clock, about 30) you lose a little more each half; `fade` < 1 = slower. */
+    perHalfByAge: (age: number, declineFrom = 30, fade = 1) => (age <= 18 ? 2.2 : age <= 21 ? 1.8 : age <= 24 ? 1.1 : age <= 27 ? 0.5 : age <= declineFrom ? 0 : -(age - declineFrom) * 0.25 * fade),
   },
 
   promotion: {
@@ -80,5 +81,6 @@ export const BALANCE = {
     } as Record<string, { days: [number, number]; damage: number; weight: number }>,
   },
 
-  retirementAge: 43,
+  /** Nobody plays past this (your body clock decides when you really stop: see bodyClock). */
+  retirementAge: 45,
 };

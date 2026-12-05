@@ -27,7 +27,7 @@ import { useSquad } from "./use-squad";
 import { celebrate } from "@/lib/engine/derby";
 import type { GoalHow } from "@/lib/engine/body";
 import type { Kit } from "@/lib/engine/people";
-import { CelebrateTakeover, derbyBanners, DerbyPlayTakeover, DerbyTakeover, goalLine, PyroStrip, Tifo } from "./v16";
+import { CelebrateTakeover, derbyBanners, DerbyPlayTakeover, DerbyTakeover, goalLine, PyroStrip, Tifo, type TifoLook } from "./v16";
 import { canPlayRound, DERBY_ROUNDS, derbyAction } from "@/lib/engine/derby-play";
 
 type Step = "pre" | "moment" | "score" | "post" | "setpiece" | "end";
@@ -234,6 +234,7 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
   const tourMoments: Moment[] = tour && (tour.qualified || intlThisSeason) ? [{ kind: "tournament", tour }, ...(tour.won && tour.picked ? [{ kind: "trophy", trophy: tour.comp, subtitle: `${t.intl.comps[tour.comp]} ${tour.year}` } as Moment] : [])] : [];
   const endQueue: Moment[] = [
     ...events.filter((e) => e.key === "callUpStay").map((): Moment => ({ kind: "news", icon: "🌟", good: true, title: t.callUp.stayTitle, text: fill(t.callUp.stayText, { club: clubName(world, myClub.id, locale) }) })),
+    ...events.filter((e) => e.key === "scouted").map((e): Moment => ({ kind: "news", icon: "🔭", good: true, title: t.scout.title, text: fill(t.scout.text, { club: clubName(world, String(e.params!.club), locale) }) })),
     ...events.filter((e) => e.key === "breakthrough").map((e): Moment => ({ kind: "news", icon: "🚀", good: true, title: t.breakthrough.title, text: fill(t.breakthrough.text, { from: e.params!.from, to: e.params!.to }) })),
     ...events.filter((e) => e.key === "roleDown" || e.key === "roleUp").map((e): Moment => ({ kind: "role", up: e.key === "roleUp", to: e.params!.to as Role })),
     ...events.filter((e) => e.key === "positionChanged" || e.key === "positionKept").map((e): Moment => ({ kind: "news", icon: e.key === "positionChanged" ? "🔄" : "↩️", good: e.key === "positionChanged", title: e.key === "positionChanged" ? t.trial.changedTitle : t.trial.keptTitle, text: fill(e.key === "positionChanged" ? t.trial.changedText : t.trial.keptText, { pos: t.positions[e.params!.pos as keyof typeof t.positions] }) })),
@@ -241,7 +242,10 @@ export function SeasonPlay({ before, after, events, world, t, locale, onFinish }
     ...tourMoments,
   ];
   /** The banner their (or our) end holds up mid-match in a derby. */
-  const tifoFor = (x: MatchResult): { kit: Kit; text: string } => derbyBanners(save, x, world, t, locale).theirs;
+  const tifoFor = (x: MatchResult): LiveTifo => {
+    const b = derbyBanners(save, x, world, t, locale);
+    return { ...b.theirs, ours: b.ours };
+  };
   const clipsOf = (k: number) => {
     const x = matches[k];
     return x ? save.season!.highlights.filter((h) => h.half === half && h.round === x.round && h.opponentId === x.opponentId) : [];
@@ -576,7 +580,9 @@ type LiveEvent = { min: number; kind: "goal" | "against" | "chanceMe" | "chance"
 const TICK_MS = 22;
 const HOLD_MS: Record<LiveEvent["kind"], number> = { goal: 700, against: 650, chanceMe: 350, chance: 0, oppChance: 0, saveMe: 350 };
 
-function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed, goalMinutes, clips, hows, tifo, isKeeper, speed, running, t, onDone }: { m: MatchResult; myClub: WorldClub; opp: WorldClub; myName: string; oppName: string; comp: string | null; stage: string | null; surname: string; seed: number; goalMinutes: number[]; clips: Highlight[]; hows?: GoalHow[]; tifo?: { kit: Kit; text: string } | null; isKeeper: boolean; speed: number; running: boolean; t: CareerDict; onDone: () => void }) {
+type LiveTifo = { kit: Kit; text: string; look?: TifoLook; ours?: { kit: Kit; text: string; look?: TifoLook } };
+
+function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed, goalMinutes, clips, hows, tifo, isKeeper, speed, running, t, onDone }: { m: MatchResult; myClub: WorldClub; opp: WorldClub; myName: string; oppName: string; comp: string | null; stage: string | null; surname: string; seed: number; goalMinutes: number[]; clips: Highlight[]; hows?: GoalHow[]; tifo?: LiveTifo | null; isKeeper: boolean; speed: number; running: boolean; t: CareerDict; onDone: () => void }) {
   const [minute, setMinute] = useState(0);
   const [finished, setFinished] = useState(false);
   const assistMinutes = useMemo(() => clips.filter((h) => h.kind === "assist").map((h) => h.minute), [clips]);
@@ -623,7 +629,7 @@ function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed
     // The clock stops for a moment when something happens — longest for your goal.
     const now = events.find((e) => e.min === minute);
     // Fast forward still stops a little on your goals, so you see them.
-    const hold = (now ? (now.me ? Math.max(700, 1600 / speed) : HOLD_MS[now.kind] / speed) : 0 + (m.minutes && !m.started && minute === onMin ? 1200 / speed : 0)) + (tifo && minute === 30 ? Math.max(900, 2600 / speed) : 0);
+    const hold = (now ? (now.me ? Math.max(700, 1600 / speed) : HOLD_MS[now.kind] / speed) : 0 + (m.minutes && !m.started && minute === onMin ? 1200 / speed : 0)) + (tifo && (minute === 30 || minute === 64) ? Math.max(900, 2600 / speed) : 0);
     const timer = setTimeout(() => {
       if (minute >= 90) return setFinished(true);
       setMinute((x) => x + 1);
@@ -728,7 +734,13 @@ function LiveMatch({ m, myClub, opp, myName, oppName, comp, stage, surname, seed
         {/* Derby: their end holds up the banner around the half hour */}
         {tifo && !finished && minute >= 30 && minute <= 42 && (
           <div className="animate-rise mt-3">
-            <Tifo kit={tifo.kit} text={tifo.text} fire label={`😡 ${t.derby.theirEnd}`} />
+            <Tifo kit={tifo.kit} text={tifo.text} look={tifo.look} fire label={`😡 ${t.derby.theirEnd}`} />
+          </div>
+        )}
+        {/* …and around the hour our end answers */}
+        {tifo?.ours && !finished && minute >= 64 && minute <= 76 && (
+          <div className="animate-rise mt-3">
+            <Tifo kit={tifo.ours.kit} text={tifo.ours.text} look={tifo.ours.look} fire label={`💪 ${t.derby.ourEnd}`} />
           </div>
         )}
         {/* Ticker, then the final whistle and your rating */}

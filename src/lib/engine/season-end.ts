@@ -1,5 +1,7 @@
 import { awardsWon, leagueLeaders } from "./awards";
 import { BALANCE } from "./balance";
+import { bodyClock } from "./body";
+import { canStepTo, tierOfClub } from "./lower-leagues";
 import { isLeague, runOf } from "./competitions";
 import { intlTotals } from "./international";
 import { contractFor, loanClubFor, loanClubsFor, netWage, newSeason, offerRole, readPotential, roundWage, seniorWage, youngPay, youthWage } from "./career";
@@ -13,7 +15,8 @@ import { homeMorale } from "./shop";
 import { clamp, Rng } from "./rng";
 import { sortTable } from "./season";
 import { seasonTrophies, sumMatchStats } from "./stats";
-import type { CareerSave, Offer, SeasonSummary, World, WorldClub } from "./types";
+import type { Tournament } from "./international";
+import type { CareerSave, MatchResult, Offer, SeasonSummary, TransferFee, World, WorldClub } from "./types";
 
 export function seasonSummary(save: CareerSave): SeasonSummary {
   const s = save.season!;
@@ -60,7 +63,49 @@ export function seasonSummary(save: CareerSave): SeasonSummary {
     clGoals: s.matches.reduce((t, m) => t + (m.comp === "cl" ? m.goals : 0), 0),
     cards: { yellow: s.matches.filter((m) => m.yellow).length, red: s.matches.filter((m) => m.red).length },
     ...(s.ballon?.place && s.ballon.place <= 10 ? { ballon: s.ballon.place } : {}),
+    ...recordNumbers(s.matches, tour),
   };
+}
+
+/** The numbers the records need from a season's matches. */
+export function recordNumbers(matches: MatchResult[], tour?: Tournament | null) {
+  const cl = matches.filter((m) => m.comp === "cl");
+  let run = 0;
+  let streak = 0;
+  for (const m of matches.filter(isLeague)) {
+    if (!m.minutes) continue;
+    run = m.goals > 0 ? run + 1 : 0;
+    streak = Math.max(streak, run);
+  }
+  return {
+    hatTricks: matches.filter((m) => m.goals >= 3).length + (tour?.picked ? tour.matches.filter((m) => m.goals >= 3).length : 0),
+    derbyGoals: matches.reduce((t, m) => t + (m.derby ? m.goals : 0), 0),
+    streak,
+    clBest: cl.reduce((t, m) => Math.max(t, m.goals), 0),
+    clApps: cl.filter((m) => m.minutes).length,
+    clAssists: cl.reduce((t, m) => t + m.assists, 0),
+    wcGoals: tour?.picked && tour.comp === "wc" ? tour.matches.reduce((t, m) => t + m.goals, 0) : 0,
+  };
+}
+
+/**
+ * What a club pays to take you while you're under contract: your market value,
+ * more when they're desperate (the arch-rival, a winter raid). Free when your deal is up.
+ */
+export function transferFee(save: CareerSave, world: World, toClubId: string, opts: { winter?: boolean; rival?: boolean } = {}) {
+  const c = save.contract;
+  const year = save.season?.year ?? 0;
+  if (!c || c.clubId === toClubId) return 0;
+  const owner = c.parent && c.parent.until >= year + (opts.winter ? 0 : 1) ? c.parent.clubId : c.clubId;
+  const until = c.parent ? c.parent.until : c.until;
+  if (owner === toClubId) return 0;
+  if (until < year + (opts.winter ? 0 : 1)) return 0;
+  if (c.level === "youth") return Math.round(marketValue(save, world) * 0.5 / 1e4) * 1e4;
+  const years = until - year;
+  const premium = (opts.rival ? 1.3 : 1) * (opts.winter ? 1.2 : 1) * (1 + Math.min(0.25, Math.max(0, years - 1) * 0.08));
+  const v = marketValue(save, world) * premium;
+  const step = v >= 1e7 ? 5e5 : v >= 1e6 ? 1e5 : 1e4;
+  return Math.round(v / step) * step;
 }
 
 // ---------------------------------------------------------------------------
@@ -138,13 +183,16 @@ export function agentReport(save: CareerSave, world: World): { save: CareerSave;
   const ceiling = rating + 1 + (strong ? 2 : 0) + reach / 6 + promise;
   // Even a player who stands out mostly hears from home; only one better than the best at home gets a table full of foreign offers.
   const maxAbroad = !standsOut ? 0 : rating >= (homeTop[0] ?? 0) + 1 ? 3 : 1;
-  const fits = (c: WorldClub) => c.id !== myClub.id && c.teamRating <= ceiling && c.teamRating >= rating - 9 && (standsOut || countryOf(c.leagueKey) === myCountry);
+  // The lower divisions: one division up at a time (two after a season that tore the league apart).
+  const dominant = (summary.avgRating ?? 0) >= 7.3 && rating >= myClub.teamRating + 6 && summary.apps >= 10;
+  const scouted = new Set(save.season?.scouts ?? []);
+  const fits = (c: WorldClub) => c.id !== myClub.id && c.teamRating <= ceiling && c.teamRating >= rating - 9 && (standsOut || countryOf(c.leagueKey) === myCountry) && canStepTo(world, myClub, c, dominant);
   // How much a club wants you: a team around your level wants you most; your
   // own country and a bigger reputation help; a strong season opens more doors.
   const weight = (c: WorldClub) => {
     const near = Math.exp(-Math.abs(c.teamRating - (rating - 1)) / 4);
     const home = countryOf(c.leagueKey) === myCountry ? (standsOut ? 1.8 : 1) : 0.55;
-    return near * home * (0.6 + c.reputation / 120);
+    return near * home * (0.6 + c.reputation / 120) * (scouted.has(c.id) ? 4 : 1);
   };
   const pool = world.clubs.filter(fits);
   // A better agent puts more offers on the table; asking to leave makes clubs call too.
@@ -178,7 +226,7 @@ export function agentReport(save: CareerSave, world: World): { save: CareerSave;
   // Elite talent: a big club takes a chance on a young player with a huge future.
   let talent: WorldClub | undefined;
   if (nextAge <= 21 && pot >= 84 && (summary.avgRating ?? 0) >= 6.8 && rng.chance(0.45)) {
-    const big = world.clubs.filter((c) => c.id !== myClub.id && c.teamRating >= myClub.teamRating + 6 && c.teamRating <= rating + 14).sort((a, b) => b.teamRating - a.teamRating).slice(0, 8);
+    const big = world.clubs.filter((c) => c.id !== myClub.id && c.teamRating >= myClub.teamRating + 6 && c.teamRating <= rating + 14 && canStepTo(world, myClub, c, dominant)).sort((a, b) => b.teamRating - a.teamRating).slice(0, 8);
     if (big.length) talent = rng.pick(big);
   }
   const wanted = Math.max(0, room - offers.length - (talent ? 1 : 0));
@@ -243,6 +291,7 @@ export function startNextSeason(save: CareerSave, world: World, offerId: string 
   let contract = save.contract!;
   let trust = save.bars.trust;
   let signed: CareerSave["signed"];
+  let transfers: TransferFee[] = save.transfers ?? [];
   let wallet = save.wallet;
   let betrayal = save.betrayal;
   let fans = save.bars.fans;
@@ -258,7 +307,9 @@ export function startNextSeason(save: CareerSave, world: World, offerId: string 
     if (bonus) wallet = { balance: (wallet?.balance ?? 0) + bonus, earned: (wallet?.earned ?? 0) + bonus };
     contract = contractFor(offer, year);
     trust = offer.trust;
-    signed = { clubId: offer.clubId, level: offer.level, wage: offer.wage, years: offer.years, role: offer.role, tag: offer.tag, year, ...(offer.clubId !== save.contract!.clubId ? { fromClubId: save.contract!.clubId } : {}), ...(offer.loan ? { loanClubId: offer.loan.clubId } : {}) };
+    const fee = offer.clubId !== save.contract!.clubId ? transferFee(save, world, offer.clubId, { rival: offer.tag === "rival" }) : 0;
+    if (offer.clubId !== save.contract!.clubId && !(save.contract!.parent?.clubId === offer.clubId)) transfers = [...transfers, { year, from: save.contract!.parent && save.contract!.parent.until >= year ? save.contract!.parent.clubId : save.contract!.clubId, to: offer.clubId, fee }];
+    signed = { clubId: offer.clubId, level: offer.level, wage: offer.wage, years: offer.years, role: offer.role, tag: offer.tag, year, ...(offer.clubId !== save.contract!.clubId ? { fromClubId: save.contract!.clubId } : {}), ...(offer.loan ? { loanClubId: offer.loan.clubId } : {}), ...(fee ? { fee } : {}) };
   } else if (contract.parent && contract.until < year) {
     // Back from loan.
     if (contract.parent.until < year) return save;
@@ -282,16 +333,43 @@ export function startNextSeason(save: CareerSave, world: World, offerId: string 
     season: newSeason(year, club.leagueKey),
     talks: {},
     ...(signed ? { signed } : {}),
+    ...(transfers.length ? { transfers } : {}),
     updatedAt: new Date().toISOString(),
   };
 }
 
-export const mustRetire = (save: CareerSave) => save.player.age + 1 >= BALANCE.retirementAge;
+/** Your body says stop: next season you'd be past your body clock (never past 45). */
+export const mustRetire = (save: CareerSave) => save.player.age + 1 > Math.min(BALANCE.retirementAge, bodyClock(save.player).lastAge);
 
 /** Hang up the boots: the last season goes into the history and the career is over. */
 export function retire(save: CareerSave): CareerSave {
   if (save.phase === "retired") return save;
   return { ...save, phase: "retired", offers: [], history: save.season ? [...save.history, { ...seasonSummary(save), teams: madeTeams(save.season.xis) }] : save.history, updatedAt: new Date().toISOString() };
+}
+
+/**
+ * The club doctor's word on your body (from 30): roughly how many seasons it
+ * has left, "this is the last one", or the rare iron body that goes on and on.
+ */
+export function bodyReport(save: CareerSave): { kind: "years" | "last" | "iron"; n: number } | null {
+  const age = save.player.age;
+  if (age < 30) return null;
+  const clock = bodyClock(save.player);
+  const left = Math.min(BALANCE.retirementAge, clock.lastAge) - age; // seasons still to play, the next one included
+  if (left <= 0) return null;
+  if (left === 1) return { kind: "last", n: 1 };
+  if (clock.iron && age >= 34) return { kind: "iron", n: left };
+  // Doctors aren't exact: give or take a season.
+  const off = (hash(`${save.id}:${age}:doc`) % 3) - 1;
+  return { kind: "years", n: Math.max(2, left + off) };
+}
+
+/** The lower divisions: clubs that scouted you this season, and how far a move can climb. */
+export function climbNote(save: CareerSave, world: World): { tier: number; scouts: string[] } | null {
+  const club = save.contract && world.clubs.find((c) => c.id === save.contract!.clubId);
+  if (!club || save.contract!.level !== "first") return null;
+  const tier = tierOfClub(world, club);
+  return tier >= 2 ? { tier, scouts: [...new Set(save.season?.scouts ?? [])] } : null;
 }
 
 /** Old enough to choose to retire (from 33). */

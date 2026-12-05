@@ -114,6 +114,14 @@ export function ContractScreen({ save, world, t, locale, onDone }: { save: Caree
         </div>
       </div>
 
+      {/* The fee paid for you */}
+      {!!s.fee && (
+        <p className="animate-pop -mt-1 rounded-2xl border border-amber-400/50 bg-amber-400/10 p-3 text-center text-sm font-bold" style={{ animationDelay: "600ms" }}>
+          💶 {fill(c.fee, { fee: money(s.fee, locale) })}
+          {Math.max(0, ...(save.transfers ?? []).map((x) => x.fee)) === s.fee && (save.transfers ?? []).filter((x) => x.fee > 0).length > 1 && <span className="ms-1 text-amber-600 dark:text-amber-300">· {c.feeBest}</span>}
+        </p>
+      )}
+
       {/* The press */}
       <h2 className="flex items-center gap-2 font-heading text-lg font-bold">
         <NewspaperIcon className="size-5" aria-hidden /> {c.pressTitle}

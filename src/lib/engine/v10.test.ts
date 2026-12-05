@@ -37,14 +37,17 @@ describe("v10: three start offers, top-flight interest, call-ups only from the t
     }
   });
 
-  it("a Liga Bet player rated like a top-division player gets top-division offers", () => {
-    let hits = 0;
+  it("a Liga Bet player rated like a top-division player climbs a step at a time (never straight to the top)", () => {
+    let higher = 0;
     for (const seed of [11, 12, 13, 14, 15, 16]) {
       const s = ligaBetSeason(66, seed);
       const { report } = agentReport(s, world);
-      if (report.offers.some((o) => o.clubId.startsWith("isr-"))) hits++;
+      const lowerClub = s.contract!.clubId.startsWith("isr4-") || s.contract!.clubId.startsWith("isr3-");
+      // From Liga Bet: Liga Alef, or Liga Leumit after a season that tore the league apart. Never Ligat Ha'Al.
+      if (s.contract!.clubId.startsWith("isr4-")) expect(report.offers.some((o) => o.clubId.startsWith("isr-"))).toBe(false);
+      if (lowerClub && report.offers.some((o) => o.clubId.startsWith("isr3-") || o.clubId.startsWith("isr2-") || o.clubId.startsWith("isr-"))) higher++;
     }
-    expect(hits).toBeGreaterThanOrEqual(5);
+    expect(higher).toBeGreaterThanOrEqual(5);
   });
 
   it("no national team call-ups below the top division", () => {

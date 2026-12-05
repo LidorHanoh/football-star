@@ -76,3 +76,35 @@ export function withLowerLeagues(world: World): World {
   if (!world.leagues.some((l) => l.country === "Israel") || world.leagues.some((l) => l.key === "isr3")) return world;
   return { leagues: [...world.leagues, ...LOWER_LEAGUES], clubs: [...world.clubs, ...LOWER_CLUBS] };
 }
+
+// ---------------------------------------------------------------------------
+// The climb. Nobody jumps from Liga Bet to a Ligat Ha'Al giant in one summer:
+// from the lower divisions the clubs that call are one division up (two, for a
+// player who tore his league apart), scouts from abroad don't watch amateur
+// football, and small clubs develop you slower (part-time coaches, a pitch
+// shared with the kids, training three evenings a week).
+// ---------------------------------------------------------------------------
+const leagueOf = (world: World, club: WorldClub) => world.leagues.find((l) => l.key === club.leagueKey);
+export const tierOfClub = (world: World, club: WorldClub) => leagueOf(world, club)?.tier ?? 1;
+
+/** Can a move from `from` reach `to`? `dominant` = a season that tore the league apart. */
+export function canStepTo(world: World, from: WorldClub, to: WorldClub, dominant = false) {
+  const lf = leagueOf(world, from);
+  const lt = leagueOf(world, to);
+  if (!lf || !lt || lf.tier <= 1) return true;
+  // Abroad: only a standout from the second tier gets a call; the amateur leagues aren't scouted at all.
+  if (lt.country !== lf.country) return lf.tier === 2 && dominant;
+  return lt.tier >= lf.tier - (dominant ? 2 : 1);
+}
+
+/** How well a club develops you (1 = a professional set-up). */
+export const developFactor = (club: WorldClub) => Math.min(1, Math.max(0.55, 0.55 + (club.teamRating - 38) * 0.026));
+
+/** A club one division up that sends a scout to watch you (only from the lower divisions). */
+export function scoutClub(world: World, from: WorldClub, pick: (list: WorldClub[]) => WorldClub): WorldClub | null {
+  const lf = leagueOf(world, from);
+  if (!lf || lf.tier <= 1) return null;
+  const up = world.leagues.find((l) => l.country === lf.country && l.tier === lf.tier - 1);
+  const list = up ? world.clubs.filter((c) => c.leagueKey === up.key) : [];
+  return list.length ? pick(list) : null;
+}

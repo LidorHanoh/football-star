@@ -1,4 +1,4 @@
-import { AWARD_KEYS, type AwardKey, awardTable, leagueLeaders, type LeaderLine } from "./awards";
+import { AWARD_KEYS, type AwardKey, awardTable, leagueLeaders, type LeaderLine, teamBonus } from "./awards";
 import { isLeague } from "./competitions";
 import { hash } from "./people";
 import { clamp, Rng } from "./rng";
@@ -18,6 +18,8 @@ export interface Nominee {
   you?: boolean;
   /** The number that got them here (goals, assists, rating, clean sheets; points for the champion). */
   value: number;
+  /** What their team's season added (player of the season / defender of the season). */
+  bonus?: number;
 }
 
 /** The night's sections, each with its top three (the winner first). */
@@ -31,7 +33,7 @@ export function awardsNight(save: CareerSave): { key: ShowSection; nominees: Nom
   const value = (k: AwardKey, l: LeaderLine) => (k === "goldenBoot" ? l.goals : k === "playmaker" ? l.assists : k === "goldenGlove" ? l.cleanSheets : l.rating);
   for (const k of AWARD_KEYS) {
     const top = awardTable(lines, k).slice(0, 3);
-    if (top.length) out.push({ key: k, nominees: top.map((l) => ({ line: l, clubId: l.clubId, you: l.you, value: value(k, l) })) });
+    if (top.length) out.push({ key: k, nominees: top.map((l) => ({ line: l, clubId: l.clubId, you: l.you, value: value(k, l), ...((k === "playerOfSeason" || k === "wall") && teamBonus(l) ? { bonus: teamBonus(l) } : {}) })) });
   }
   return out;
 }
@@ -107,12 +109,31 @@ export interface Candidate {
   rating: number;
 }
 
-const TROPHY_POINTS: Record<string, number> = { cl: 28, el: 10, league: 12, cup: 4, wc: 32, euro: 22, copa: 22, goldenBoot: 6, playerOfSeason: 6, playmaker: 4, goldenGlove: 4, wall: 4 };
+const TROPHY_POINTS: Record<string, number> = { cl: 30, el: 11, league: 14, cup: 5, wc: 34, euro: 24, copa: 24, goldenBoot: 6, playerOfSeason: 6, playmaker: 4, goldenGlove: 4, wall: 4 };
+const TEAM_TROPHIES = ["league", "cup", "cl", "el", "wc", "euro", "copa"];
 
-/** How the voters see your season (same scale as the world's best). */
-export function ballonScore(save: CareerSave, world: World, trophies: string[]): number {
+/** How the voters see your season, part by part (same scale as the world's best). */
+export interface BallonParts {
+  /** Your match ratings. */
+  form: number;
+  /** Goals and assists (clean sheets for keepers and defenders). */
+  numbers: number;
+  /** Team trophies — the league, cups, Europe, a national tournament — plus doubles and trebles. */
+  team: number;
+  /** Individual awards from the league's night. */
+  awards: number;
+  /** Your name: how good you are. */
+  name: number;
+  /** Not enough games. */
+  missed: number;
+  /** League strength: a great season in a small league barely registers (0.15–1.05). */
+  stage: number;
+  total: number;
+}
+
+export function ballonParts(save: CareerSave, world: World, trophies: string[]): BallonParts | null {
   const s = save.season;
-  if (!s || !save.contract || save.contract.level !== "first") return 0;
+  if (!s || !save.contract || save.contract.level !== "first") return null;
   const league = world.leagues.find((l) => l.key === s.leagueKey);
   const played = s.matches.filter((m) => m.minutes);
   const ratings = played.map((m) => m.rating ?? 0).filter(Boolean);
@@ -124,11 +145,23 @@ export function ballonScore(save: CareerSave, world: World, trophies: string[]):
   const cleanSheets = played.filter((m) => isLeague(m) && m.goalsAgainst === 0).length;
   // Defenders and keepers are judged on ratings and clean sheets more than numbers.
   const numbers = keeper ? cleanSheets * 2.2 : defender ? goals * 1.6 + assists * 1 + cleanSheets * 0.8 : goals * 1.1 + assists * 0.7;
-  const silver = trophies.reduce((t, k) => t + (TROPHY_POINTS[k] ?? 0), 0);
-  const raw = (avg - 6.5) * 22 + numbers + silver + (save.player.rating - 80) * 3 + (played.length < 15 ? -25 : 0);
-  // The stage matters: a great season in a small league barely registers.
+  const won = trophies.filter((k) => TEAM_TROPHIES.includes(k));
+  const has = (k: string) => trophies.includes(k);
+  // The voters love a double, and a treble most of all; a season with nothing won costs you.
+  const combo = has("league") && has("cup") && has("cl") ? 22 : has("league") && has("cl") ? 12 : has("league") && has("cup") ? 6 : has("cl") && has("cup") ? 6 : 0;
+  const team = won.reduce((t, k) => t + (TROPHY_POINTS[k] ?? 0), 0) + combo - (won.length ? 0 : 10);
+  const awards = trophies.filter((k) => !TEAM_TROPHIES.includes(k)).reduce((t, k) => t + (TROPHY_POINTS[k] ?? 0), 0);
+  const form = (avg - 6.5) * 22;
+  const name = (save.player.rating - 80) * 3;
+  const missed = played.length < 15 ? -25 : 0;
   const stage = clamp(((league?.strength ?? 50) / 90) ** 2, 0.15, 1.05);
-  return Math.round(raw * stage * 10) / 10;
+  const total = Math.round((form + numbers + team + awards + name + missed) * stage * 10) / 10;
+  return { form, numbers, team, awards, name, missed, stage, total };
+}
+
+/** How the voters see your season (same scale as the world's best). */
+export function ballonScore(save: CareerSave, world: World, trophies: string[]): number {
+  return ballonParts(save, world, trophies)?.total ?? 0;
 }
 
 /** The world's best this year (seeded per career and year). */

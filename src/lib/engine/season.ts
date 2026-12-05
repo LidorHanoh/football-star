@@ -1,6 +1,7 @@
 import { growAttrs, overall, roleFor } from "./attrs";
 import { afterLeaguePhase, CUP_STAGES, EURO_KO, europeDraw, europeThisSeason, euroPoints, isLeague, knockoutOpponent, qualification, wonTie } from "./competitions";
 import { BALANCE } from "./balance";
+import { developFactor, scoutClub } from "./lower-leagues";
 import { hidePotential, netWage, readPotential } from "./career";
 import { injuryFactor, payHalf } from "./shop";
 import { internationalBreaks, playTournament } from "./international";
@@ -8,7 +9,7 @@ import { FIRE_BOOST, fireLevel } from "./fire";
 import { clamp, Rng } from "./rng";
 import { PLACE_BONUS } from "./rival";
 import type { Attrs, CareerSave, Comp, EuroComp, Highlight, InjuryKind, KnockoutStage, MatchResult, MatchStats, Position, SetPieceKind, TableRow, World, WorldClub } from "./types";
-import { aerial, bodyOf, goalHow, playingAttrs, styleFx } from "./body";
+import { aerial, bodyClock, bodyOf, goalHow, playingAttrs, styleFx } from "./body";
 import { rivalryOf, traitorVs } from "./derby";
 import { coachDeployment, learnFromHalf, playingRating, settleSwitch, switchChance } from "./position";
 
@@ -251,6 +252,8 @@ export function playHalf(save: CareerSave, world: World): HalfResult {
       player.attrs = { ...player.attrs, pace: Math.round(player.attrs.pace * 10) / 10, physical: Math.round(player.attrs.physical * 10) / 10 };
       player.rating = overall(player.attrs, player.position);
       player.injury = { kind, matches: n, days };
+      // A long one leaves its mark on the body (and on how long you'll play).
+      if (days >= 45) player.wear = (player.wear ?? 0) + (days >= 150 ? 2 : 1);
       bars.form = Math.max(0, bars.form - 8);
       events.push({ key: "injured", params: { kind, n, days } });
       return { ...m, injured: kind, injuryDays: days };
@@ -366,8 +369,10 @@ export function playHalf(save: CareerSave, world: World): HalfResult {
   const minutesShare = played.reduce((s, m) => s + (m.minutes ?? 0), 0) / Math.max(matches.length * 90, 1);
   let pot = readPotential(player.p);
   const gap = pot - player.rating;
-  let growth = BALANCE.growth.perHalfByAge(player.age);
-  if (growth > 0) growth *= clamp(gap / 12, 0, 2.2) * (0.7 + (bars.training / 100) * 0.6) * (0.6 + minutesShare * 0.6);
+  const clock = bodyClock(player);
+  let growth = BALANCE.growth.perHalfByAge(player.age, clock.declineFrom, clock.fade);
+  if (growth > 0) growth *= clamp(gap / 12, 0, 2.2) * (0.7 + (bars.training / 100) * 0.6) * (0.6 + minutesShare * 0.6) * developFactor(myClub);
+  // (A small amateur club develops you slower: part-time coaches, three evenings a week.)
   growth += rng.normal() * 0.6;
   // Breakthrough: sometimes it all clicks at once. Most often young, but late
   // bloomers exist too (for them the ceiling moves as well). Once a season at most.
@@ -375,7 +380,7 @@ export function playHalf(save: CareerSave, world: World): HalfResult {
   const formAvg = ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : 6;
   const sinceLast = (save.player.lastBreakthrough === undefined ? 99 : season.year - save.player.lastBreakthrough);
   const btBase = player.age <= 18 ? 0.11 : player.age <= 21 ? 0.09 : player.age <= 25 ? 0.05 : player.age <= 29 ? 0.03 : player.age <= 31 ? 0.015 : 0;
-  const btChance = btBase * (formAvg >= 7.4 ? 2 : formAvg >= 7 ? 1.4 : 1) * (sinceLast >= 3 && gap >= 4 ? 1.5 : 1);
+  const btChance = developFactor(myClub) * btBase * (formAvg >= 7.4 ? 2 : formAvg >= 7 ? 1.4 : 1) * (sinceLast >= 3 && gap >= 4 ? 1.5 : 1);
   let breakthrough = false;
   if (!season.breakthrough && rng.chance(btChance)) {
     breakthrough = true;
@@ -395,6 +400,15 @@ export function playHalf(save: CareerSave, world: World): HalfResult {
   player.rating = overall(player.attrs, player.position);
   // Playing somewhere else: you learn it.
   player.familiar = learnFromHalf(deployedSave, minutesShare);
+  const scouts = [...(season.scouts ?? [])];
+  // The lower divisions: a good half brings a scout from one division up to the stands.
+  if (level === "first" && ratings.length >= 3 && formAvg >= 6.9 && minutesShare >= 0.5 && rng.chance(0.55)) {
+    const scout = scoutClub(world, myClub, (l) => rng.pick(l));
+    if (scout) {
+      events.push({ key: "scouted", params: { club: scout.id } });
+      scouts.push(scout.id);
+    }
+  }
   if (breakthrough) events.push({ key: "breakthrough", params: { from: before, to: player.rating } });
   else if (player.rating > before) events.push({ key: "ratingUp", params: { from: before, to: player.rating } });
   else if (player.rating < before) events.push({ key: "ratingDown", params: { from: before, to: player.rating } });
@@ -509,7 +523,7 @@ export function playHalf(save: CareerSave, world: World): HalfResult {
       trial,
       positionNews,
       deployed,
-      season: { ...season, ...(breakthrough ? { breakthrough: true } : {}), intl, ...(half === 2 ? { tournament } : {}), halvesPlayed: half, matches: [...season.matches, ...matches], table: newTable, highlights: [...season.highlights, ...pickHighlights(highlights)], risk: 0, europe: europe ?? null, ...(half === 2 ? { qualified: qualified ?? null } : {}) },
+      season: { ...season, ...(breakthrough ? { breakthrough: true } : {}), ...(scouts.length ? { scouts } : {}), intl, ...(half === 2 ? { tournament } : {}), halvesPlayed: half, matches: [...season.matches, ...matches], table: newTable, highlights: [...season.highlights, ...pickHighlights(highlights)], risk: 0, europe: europe ?? null, ...(half === 2 ? { qualified: qualified ?? null } : {}) },
       phase: half === 2 ? "season-end" : "season",
       updatedAt: new Date().toISOString(),
     },

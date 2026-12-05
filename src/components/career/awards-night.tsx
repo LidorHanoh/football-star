@@ -4,7 +4,8 @@ import { MicIcon, SkipForwardIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { Locale } from "@/i18n/config";
-import { awardsNight, ballonMiss, ballonSpeech, ballonVote, type Candidate, finishAwardsNight, MISS_ANSWERS, MISS_ODDS, type MissAnswer, type Nominee, setBallon, type ShowSection, SPEECH_IDS, SPEECHES, type SpeechId } from "@/lib/engine/ceremony";
+import { seasonSummary } from "@/lib/engine/season-end";
+import { awardsNight, ballonMiss, ballonParts, ballonSpeech, ballonVote, type Candidate, finishAwardsNight, MISS_ANSWERS, MISS_ODDS, type MissAnswer, type Nominee, setBallon, type ShowSection, SPEECH_IDS, SPEECHES, type SpeechId } from "@/lib/engine/ceremony";
 import { checkRecords } from "@/lib/engine/records";
 import { hash } from "@/lib/engine/people";
 import { Rng } from "@/lib/engine/rng";
@@ -24,7 +25,9 @@ import { TeamsOfYearView } from "./v16";
 import { isCaptain } from "@/lib/engine/captain";
 
 type Stage =
+  | { kind: "silver" }
   | { kind: "intro" }
+  | { kind: "ballonOut" }
   | { kind: "section"; i: number; open: boolean }
   | { kind: "speech"; pick?: SpeechId }
   | { kind: "ballonLoading" }
@@ -48,7 +51,7 @@ export function AwardsNight({ save, world, t, locale, trophies, onDone }: { save
   const b = t.ballon;
   // Only the awards you're up for: the rest of the night happens without you.
   const sections = useMemo(() => awardsNight(save).filter((x) => x.nominees.some((n) => n.you)), [save]);
-  const [stage, setStage] = useState<Stage>({ kind: "intro" });
+  const [stage, setStage] = useState<Stage>({ kind: save.contract?.level === "first" ? "silver" : "intro" });
   // The save as the night goes on (speech, the vote): stored when the show ends.
   const [cur, setCur] = useState(save);
   const won = sections.filter((x) => x.nominees[0]?.you);
@@ -70,7 +73,7 @@ export function AwardsNight({ save, world, t, locale, trophies, onDone }: { save
   };
   const afterVote = (s: CareerSave): Stage => {
     const v = s.season?.ballon;
-    return v && v.place >= 1 && v.place <= 10 ? { kind: "invite" } : endOr(s);
+    return v && v.place >= 1 && v.place <= 10 ? { kind: "invite" } : v && v.place > 10 ? { kind: "ballonOut" } : endOr(s);
   };
   /** The teams of the year come last — when you made at least one of them. */
   const endOr = (s: CareerSave): Stage => (madeTeams(s.season?.xis).length ? { kind: "teams" } : { kind: "end" });
@@ -105,17 +108,18 @@ export function AwardsNight({ save, world, t, locale, trophies, onDone }: { save
   // Done: store the night (records like a Ballon d'Or can fall here too).
   useEffect(() => {
     if (stage.kind !== "end") return;
-    const final = checkRecords(cur.season?.ceremony?.done ? cur : finishAwardsNight(cur));
+    const final = checkRecords(cur.season?.ceremony?.done ? cur : finishAwardsNight(cur), world, trophies);
     onDone(final);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage.kind]);
 
   const skipAll = () => {
+    if (stage.kind === "silver") return setStage({ kind: "intro" });
     if (stage.kind === "intro" || stage.kind === "section") return afterAwards(cur);
     if (stage.kind === "invite" || stage.kind === "ballon") return setStage(ballon?.place === 1 ? { kind: "ballonSpeech" } : ballon && ballon.place <= 5 ? { kind: "miss" } : endOr(cur));
   };
-  const skippable = stage.kind === "intro" || stage.kind === "section" || stage.kind === "invite" || stage.kind === "ballon";
-  const ballonStage = ["invite", "ballon", "ballonSpeech", "miss"].includes(stage.kind);
+  const skippable = stage.kind === "silver" || stage.kind === "intro" || stage.kind === "section" || stage.kind === "invite" || stage.kind === "ballon";
+  const ballonStage = ["invite", "ballon", "ballonSpeech", "miss", "ballonOut"].includes(stage.kind);
 
   return (
     <div role="dialog" aria-modal="true" aria-label={ballonStage ? b.title : sh.title} className={cn("fixed inset-0 z-50 overflow-y-auto overscroll-contain text-white", ballonStage ? "bg-[radial-gradient(circle_at_50%_0%,#5b4210_0%,#120c02_55%,#000_100%)]" : "bg-[radial-gradient(circle_at_50%_0%,#312e81_0%,#0b0a1f_55%,#000_100%)]")}>
@@ -133,6 +137,20 @@ export function AwardsNight({ save, world, t, locale, trophies, onDone }: { save
         </div>
 
         <div className="flex flex-1 flex-col justify-center py-4">
+          {stage.kind === "silver" && <Silverware save={save} world={world} t={t} locale={locale} trophies={trophies} onNext={() => setStage({ kind: "intro" })} />}
+
+          {stage.kind === "ballonOut" && ballon && (
+            <div className="animate-rise text-center">
+              <TrophyArt kind="ballonDor" className="mx-auto h-24 opacity-60 grayscale" />
+              <h2 className="mt-2 font-heading text-3xl font-black">{fill(b.outPlace, { n: ballon.place })}</h2>
+              <p className="mt-1 text-white/70">{fill(b.outText, { name: ballon.winner })}</p>
+              <BallonWhy save={cur} world={world} t={t} trophies={trophies} />
+              <Button size="lg" className="mt-5 h-14 w-full bg-white text-base font-black text-black hover:bg-white/90" onClick={() => setStage(endOr(cur))} autoFocus>
+                {t.next}
+              </Button>
+            </div>
+          )}
+
           {stage.kind === "intro" && (
             <div className="animate-rise text-center">
               <p className="text-6xl" aria-hidden>
@@ -169,6 +187,7 @@ export function AwardsNight({ save, world, t, locale, trophies, onDone }: { save
                   <TrophyArt kind={TROPHY_OF[x.key]} className={cn("mx-auto h-36 drop-shadow-[0_14px_18px_rgba(0,0,0,0.7)]", stage.open && "animate-pop")} />
                   <h2 className="mt-2 font-heading text-3xl font-black">{sh.sections[x.key]}</h2>
                   <p className="text-sm text-white/60">{stage.open ? sh.winnerIs : sh.nominees}</p>
+                  {x.nominees.some((n) => n.bonus) && <p className="mt-1 text-xs text-amber-200/80">🏆 {sh.teamBonusNote}</p>}
                   <ul className="mt-4 grid gap-2">
                     {(stage.open ? [winner, ...x.nominees.slice(1)] : new Rng(hash(`${save.id}:${save.season?.year}:${x.key}:order`)).shuffle([...x.nominees])).map((n, k) => {
                       const club = world.clubs.find((c) => c.id === n.clubId);
@@ -183,6 +202,7 @@ export function AwardsNight({ save, world, t, locale, trophies, onDone }: { save
                             </span>
                             {n.line && <span className={cn("block truncate text-xs", isWinner ? "text-black/70" : "text-white/60")}>{clubName(world, n.clubId, locale)}</span>}
                           </span>
+                          {n.bonus ? <span className={cn("rounded-full px-1.5 py-0.5 text-[10px] font-black", isWinner ? "bg-black/15" : "bg-amber-400/20 text-amber-200")} title={sh.teamBonus} dir="ltr">🏆 +{n.bonus.toFixed(2)}</span> : null}
                           {stage.open && <span className="font-heading text-lg font-black tabular-nums">{value(n)}</span>}
                           {isWinner && <span aria-hidden>🏆</span>}
                         </li>
@@ -248,7 +268,7 @@ export function AwardsNight({ save, world, t, locale, trophies, onDone }: { save
             </div>
           )}
 
-          {stage.kind === "ballon" && ballon && <BallonReveal save={cur} world={world} t={t} locale={locale} shown={stage.shown} onShow={(n) => setStage({ kind: "ballon", shown: n })} onDone={() => setStage(ballon.place === 1 ? { kind: "ballonSpeech" } : ballon.place <= 5 ? { kind: "miss" } : endOr(cur))} />}
+          {stage.kind === "ballon" && ballon && <BallonReveal save={cur} world={world} t={t} locale={locale} trophies={trophies} shown={stage.shown} onShow={(n) => setStage({ kind: "ballon", shown: n })} onDone={() => setStage(ballon.place === 1 ? { kind: "ballonSpeech" } : ballon.place <= 5 ? { kind: "miss" } : endOr(cur))} />}
 
           {stage.kind === "ballonSpeech" && (
             <Speech
@@ -333,7 +353,7 @@ function Speech({ t, title, text, pick, scale, trophy, captain, onPick, onNext }
 }
 
 /** Tenth to fourth, then third, second… and the winner. */
-function BallonReveal({ save, world, t, locale, shown, onShow, onDone }: { save: CareerSave; world: World; t: CareerDict; locale: Locale; shown: number; onShow: (n: number) => void; onDone: () => void }) {
+function BallonReveal({ save, world, t, locale, trophies, shown, onShow, onDone }: { save: CareerSave; world: World; t: CareerDict; locale: Locale; trophies: Trophy[]; shown: number; onShow: (n: number) => void; onDone: () => void }) {
   const b = t.ballon;
   const v = save.season!.ballon!;
   const top = v.top;
@@ -388,6 +408,7 @@ function BallonReveal({ save, world, t, locale, shown, onShow, onDone }: { save:
       ) : (
         <>
           {!winner.you && <p className="mt-4 rounded-2xl bg-white/10 p-3 font-bold">{fill(b.yourPlace, { n: v.place })}</p>}
+          <BallonWhy save={save} world={world} t={t} trophies={trophies} />
           <Button size="lg" className="mt-5 h-14 w-full bg-white text-base font-black text-black hover:bg-white/90" onClick={onDone} autoFocus>
             {t.next}
           </Button>
@@ -444,3 +465,84 @@ function MissScreen({ save, t, pick, onPick, onNext }: { save: CareerSave; t: Ca
   );
 }
 
+
+const TEAM_KEYS: Trophy[] = ["league", "cup", "cl", "el", "wc", "euro", "copa"];
+
+/**
+ * Before the awards: what the team won this season — the league, the cup,
+ * Europe, the national team's summer. Trophies count with every jury.
+ */
+function Silverware({ save, world, t, locale, trophies, onNext }: { save: CareerSave; world: World; t: CareerDict; locale: Locale; trophies: Trophy[]; onNext: () => void }) {
+  const sh = t.show;
+  const summary = seasonSummary(save);
+  const club = world.clubs.find((c) => c.id === save.contract?.clubId);
+  const league = world.leagues.find((l) => l.key === save.season?.leagueKey);
+  const won = trophies.filter((k) => TEAM_KEYS.includes(k));
+  const parts = ballonParts(save, world, trophies);
+  type Row = { key: string; icon: string; name: string; result: string; trophy?: Trophy; won: boolean };
+  const rows: Row[] = [];
+  if (summary.leaguePosition) rows.push({ key: "league", icon: "🏟️", name: league ? (league.name[locale] ?? league.name.en) : t.comps.league, result: summary.leaguePosition === 1 ? sh.champions : fill(sh.place, { n: summary.leaguePosition }), trophy: "league", won: trophies.includes("league") });
+  if (summary.cup) rows.push({ key: "cup", icon: "🏆", name: t.comps.cup, result: trophies.includes("cup") ? sh.winners : fill(sh.outIn, { stage: t.stages[summary.cup] }), trophy: "cup", won: trophies.includes("cup") });
+  if (summary.europe) rows.push({ key: "europe", icon: summary.europe.comp === "cl" ? "⭐" : "🟠", name: t.comps[summary.europe.comp], result: trophies.includes(summary.europe.comp) ? sh.winners : fill(sh.outIn, { stage: t.stages[summary.europe.last] }), trophy: summary.europe.comp, won: trophies.includes(summary.europe.comp) });
+  if (summary.tournament?.picked) rows.push({ key: "intl", icon: "🌍", name: t.intl.comps[summary.tournament.comp], result: summary.tournament.won ? sh.winners : fill(sh.outIn, { stage: t.intl.stages[summary.tournament.last] }), trophy: summary.tournament.comp, won: summary.tournament.won });
+  const double = won.includes("league") && won.includes("cup");
+  const treble = double && won.includes("cl");
+  return (
+    <div className="animate-rise text-center">
+      {club && (
+        <span className="mx-auto grid size-16 place-items-center rounded-2xl bg-white">
+          <Crest club={club} className="size-12" />
+        </span>
+      )}
+      <h2 className="mt-3 font-heading text-3xl leading-tight font-black">{sh.silverTitle}</h2>
+      <p className="mt-1 text-white/70">{won.length === 1 ? sh.silverWonOne : won.length ? fill(sh.silverWon, { n: won.length }) : sh.silverNone}</p>
+      {(treble || double) && <p className="animate-pop mt-2 inline-block rounded-full bg-amber-400 px-3 py-1 text-sm font-black text-black">✨ {treble ? sh.treble : sh.double}</p>}
+      <ul className="mt-4 grid gap-2 text-start">
+        {rows.map((r, i) => (
+          <li key={r.key} className={cn("animate-rise flex items-center gap-3 rounded-2xl px-3 py-2.5", r.won ? "bg-gradient-to-r from-amber-300 to-amber-500 text-black shadow-[0_0_30px_rgba(251,191,36,0.35)]" : "bg-white/10")} style={{ animationDelay: `${i * 140}ms` }}>
+            {r.won && r.trophy ? <TrophyArt kind={r.trophy} className="h-10 w-8 shrink-0" /> : <span className="grid w-8 shrink-0 place-items-center text-2xl" aria-hidden>{r.icon}</span>}
+            <span className="min-w-0 flex-1 truncate font-bold">{r.name}</span>
+            <span className={cn("shrink-0 text-sm font-black", r.won ? "" : "text-white/70")}>{r.won ? `🏆 ${r.result}` : r.result}</span>
+          </li>
+        ))}
+      </ul>
+      {parts && (
+        <p className="mt-4 rounded-2xl bg-white/10 p-3 text-sm text-white/85">
+          🗳️ {won.length ? fill(sh.silverCounts, { n: Math.round(parts.team) }) : sh.silverNothing}
+        </p>
+      )}
+      <Button size="lg" className="shine mt-5 h-14 w-full bg-white text-base font-black text-black hover:bg-white/90" onClick={onNext} autoFocus>
+        {sh.toAwards}
+      </Button>
+    </div>
+  );
+}
+
+/** Why the voters put you where they did: each part of your season. */
+function BallonWhy({ save, world, t, trophies }: { save: CareerSave; world: World; t: CareerDict; trophies: Trophy[] }) {
+  const b = t.ballon;
+  const p = ballonParts(save, world, trophies);
+  if (!p) return null;
+  const rows = ([["form", p.form], ["numbers", p.numbers], ["team", p.team], ["awards", p.awards], ["name", p.name], ["missed", p.missed]] as const).filter(([, v]) => Math.round(v) !== 0);
+  const max = Math.max(10, ...rows.map(([, v]) => Math.abs(v)));
+  return (
+    <div className="mt-4 rounded-2xl bg-white/10 p-3 text-start">
+      <p className="text-xs font-black tracking-wider text-amber-200 uppercase">🗳️ {b.whyTitle}</p>
+      <ul className="mt-2 grid gap-1.5">
+        {rows.map(([k, v]) => (
+          <li key={k} className="grid grid-cols-[7.5rem_1fr_2.5rem] items-center gap-2 text-xs">
+            <span className={cn("truncate font-semibold", k === "team" && "text-amber-300")}>{b.why[k]}</span>
+            <span className="h-2 overflow-hidden rounded-full bg-white/10">
+              <span className={cn("block h-full rounded-full", v < 0 ? "bg-rose-500" : k === "team" ? "bg-amber-400" : "bg-sky-400")} style={{ width: `${(Math.abs(v) / max) * 100}%` }} />
+            </span>
+            <span className={cn("text-end font-bold tabular-nums", v < 0 && "text-rose-300")} dir="ltr">
+              {v > 0 ? "+" : ""}
+              {Math.round(v)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-[11px] text-white/60">{fill(b.whyStage, { pct: Math.round(p.stage * 100) })}</p>
+    </div>
+  );
+}

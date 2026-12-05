@@ -116,6 +116,8 @@ export interface CareerPlayer {
   kit: number;
   /** Seed for the generated portrait (each career looks different). */
   face: number;
+  /** Wear and tear: long injuries add to it, and it shortens the career (see bodyClock). */
+  wear?: number;
   /** Out injured for this many more matches (`days` = how long the doctors said). */
   injury?: { matches: number; kind: InjuryKind; days?: number };
   /** Suspended for this many more matches (a red card, or too many yellows). */
@@ -280,6 +282,8 @@ export interface SeasonState {
   tournament?: Tournament | null;
   /** A breakthrough already happened this season. */
   breakthrough?: boolean;
+  /** Clubs (one division up) that sent a scout to watch you this season. */
+  scouts?: string[];
   /** Trivia answered this season: "half:index" -> right? */
   trivia?: Record<string, boolean>;
   /** You moved clubs in the winter window: no more cup or Europe this season. */
@@ -362,6 +366,22 @@ export interface SeasonSummary {
   value?: number;
   /** The teams of the year you made. */
   teams?: import("./teams").XiBody[];
+  /** For the records: hat-tricks, derby goals, longest league scoring run, most CL goals in one match, CL apps/assists, World Cup goals. */
+  hatTricks?: number;
+  derbyGoals?: number;
+  streak?: number;
+  clBest?: number;
+  clApps?: number;
+  clAssists?: number;
+  wcGoals?: number;
+}
+
+/** A move between clubs, with the fee paid for you (0 = free). */
+export interface TransferFee {
+  year: number;
+  from: string;
+  to: string;
+  fee: number;
 }
 
 export type TriviaTopic = "general" | "cl" | "top5" | "israel";
@@ -378,6 +398,8 @@ export interface Signing {
   year: number;
   /** Signed and sent straight out on loan to this club. */
   loanClubId?: string;
+  /** The fee paid for you (a transfer while under contract). */
+  fee?: number;
 }
 
 export type Phase = "offers" | "agent" | "season" | "season-end" | "retired";
@@ -429,6 +451,8 @@ export interface CareerSave {
   positionNews?: { to: Position; from: Position; ok: boolean; delta?: number; potDelta?: number; asked?: boolean };
   /** Real-world records you beat. */
   records?: RecordBroken[];
+  /** Every transfer of your career and its fee. */
+  transfers?: TransferFee[];
   /** After a Ballon d'Or near miss: fired up, or lost, for the next season. */
   drive?: { year: number; kind: "motivated" | "lost" };
   /** Your farewell after retiring: what you said and where you go next. */
